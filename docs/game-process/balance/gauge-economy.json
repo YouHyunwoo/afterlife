@@ -1,5 +1,5 @@
 {
-  "starting_gold":30,"harvest_base":1,"work_interval":1,"placement_seconds":3,"troop_walk_seconds":8,
+  "starting_gold":0,"harvest_base":1,"work_interval":1,"placement_seconds":3,"troop_walk_seconds":8,
   "auto_construction":0.25,"local_construction_multiplier":1.1,"farm_seconds":5,
   "repair_per_gold":10,"repair_per_work":12,"acceleration_gold_per_second":1,
   "buildings":{
@@ -10,7 +10,7 @@
     "house":{"cost":15,"construction":10},"tower":{"cost":50,"construction":10}
   },
   "days":[
-    {"low":120,"night":25,"menu":15,"harvest_seconds":65,"build":["farm","barracks"],"repair_hp":0,"acceleration_seconds":0},
+    {"low":145,"night":25,"menu":15,"harvest_seconds":90,"build":["farm","barracks"],"repair_hp":0,"acceleration_seconds":0},
     {"low":90,"night":30,"menu":15,"harvest_seconds":45,"build":["archery"],"repair_hp":30,"acceleration_seconds":0},
     {"low":105,"night":35,"menu":15,"harvest_seconds":65,"build":["altar","house","farm"],"repair_hp":40,"acceleration_seconds":0},
     {"low":95,"night":40,"menu":15,"harvest_seconds":50,"build":["barracks","tower"],"repair_hp":60,"acceleration_seconds":10,"research_cost":2,"harvest_yield":1.5},
