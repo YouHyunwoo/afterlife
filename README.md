@@ -20,6 +20,8 @@ Day01은 공개 완료, Day02는97.29초 이야기 필름·음성, Day03은13샷
 |D:/area/archives/Afterlife/backups/|외부 복구 자료; 프로젝트 local-backups는 제거 완료|
 |Temp/ · logs/|로컬 임시 작업·과거 도구 로그, Git 제외|
 
+인크레멘탈 재기획의 재미 가설 웹 프로토타입은 `impls/web/`에 있다. [실행 방법](impls/web/README.md), [가설·검증 기준](docs/game-process/76-incremental-fun-hypotheses.md).
+
 Unity 에셋은 최상위 `Legacy/`, `Prototype/`, `Modules/`, `Samples/`, `Devlog/`로 구분한다. `Plugins/`, `Resources/`, `StreamingAssets/` 등 Unity·패키지 전용 경로는 유지한다. [구조·사용법·검증](docs/architecture/project-organization.md).
 
 영상 편집기 **EVE는 외부 독립 프로젝트로 이전 완료**했다. 이 루트에 EVE 폴더는 없다. 현재 회차 편집 JSON과 같은 이름의 `.media` 폴더는 Afterlife에 보존하며 EVE에서 연다. 이전·검증 연혁은 `devlog/youtube/shared/records/eve-extraction.md`에 있다.
