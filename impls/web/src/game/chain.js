@@ -56,6 +56,7 @@ export class ChainSystem {
   // 고갈·처치가 일어날 때마다 호출된다. wave가 있으면 이어진 연쇄다.
   onPop(e, kind, source, wave) {
     const g = this.g;
+    if (kind === 'resource' && g.p.noHandGather) return; // P15: 자원은 시민 몫이라 연쇄가 숲을 캐지 않는다
     const big = !!(e.core || e.elite) && !g.p.hand; // 손을 비교하는 판에서는 대장도 번개로만 잇는다
     if (!this.active()) {
       if (source === 'player') sfx.pop(0, false);

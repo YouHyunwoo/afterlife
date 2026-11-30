@@ -12,7 +12,7 @@ export class Troops {
 
   get on() { return this.g.f.buildings.includes('barracks'); }
 
-  cap() { return this.g.count('barracks') * this.g.p.barracksCap; }
+  cap() { return this.g.count('barracks') * (this.g.p.barracksCap + this.g.lv('dCap') + [0, 2, 5][Math.min(2, this.g.powers?.rank('rally') || 0)]); }
 
   // 정원에 드는 병사 수(유령 제외)
   size() { return this.list.filter((s) => !s.ghost).length; }
@@ -25,7 +25,7 @@ export class Troops {
 
   stats() {
     const g = this.g;
-    const m = g.defense.mult('troop') * (1 + 0.3 * g.lv('drill'));
+    const m = g.defense.mult('troop') * (1 + 0.3 * g.lv('drill')) * (1 + 0.5 * g.lv('dCharge'));
     return { hp: g.p.soldierHp * m, dmg: g.p.soldierDmg * m };
   }
 
@@ -69,6 +69,20 @@ export class Troops {
   dropGhosts() {
     for (const s of this.list) if (s.ghost) this.g.scene.remove(s.mesh, s.bar);
     this.list = this.list.filter((s) => !s.ghost);
+  }
+
+  // 83번: 병영이 병사를 저절로 채운다(값 없음). 병영 하나가 soldierFill초에 한 명.
+  autoFill(dt) {
+    const g = this.g;
+    if (!g.p.autoSoldiers || g.ended || this.size() >= this.cap()) { this.fillT = 0; return; }
+    const homes = g.buildings.filter((b) => b.built && b.type === 'barracks');
+    if (!homes.length) return;
+    this.fillT = (this.fillT || 0) + dt * homes.length * (1 + 0.3 * g.lv('dTrain')) * [1, 3, 5][Math.min(2, g.powers.rank('rally'))] / (g.p.soldierFill || 8);
+    while (this.fillT >= 1 && this.size() < this.cap()) {
+      this.fillT -= 1;
+      this.add(homes[this.size() % homes.length], false);
+      this.trained++;
+    }
   }
 
   trainMax() {
@@ -139,9 +153,11 @@ export class Troops {
     for (const s of this.list) {
       s.pulse = Math.max(0, s.pulse - dt * 6);
       s.mesh.position.copy(s.pos);
+      const sh = this.g.hAt(s.pos.x, s.pos.z);
+      s.mesh.position.y += sh;
       s.mesh.scale.setScalar(1 + 0.2 * s.pulse);
       s.bar.visible = s.hp < s.maxHp - 0.01;
-      s.bar.position.set(s.pos.x, 1.4, s.pos.z);
+      s.bar.position.set(s.pos.x, 1.4 + sh, s.pos.z);
       s.bar.quaternion.copy(camQ);
       M.setBar(s.bar, s.hp / s.maxHp, 0x7fb6ff);
     }

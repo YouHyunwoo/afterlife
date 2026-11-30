@@ -24,7 +24,7 @@ export class Frenzy {
   show(c) {
     const on = c.frenzy > this.g.t;
     if (on !== !!c.glow) { c.glow = on; M.setCitizenGlow(c.mesh, on); }
-    c.mesh.position.y = on ? Math.abs(Math.sin(this.g.t * 12)) * 0.25 : 0;
+    c.mesh.position.y = on ? Math.abs(Math.sin(this.g.t * 12)) * 0.25 : 0; // 땅 높이는 Game이 뒤에 더한다
   }
 
   dayStart(d) {

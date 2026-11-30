@@ -80,6 +80,23 @@ export function buildingMesh(type, def) {
     const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 0.3), mk(0x5b4636));
     chimney.position.set(w * 0.3, h + 0.3, 0);
     g.add(chimney);
+  } else if (type === 'bolt') {
+    const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 0), mk(0xbfe4ff, { emissive: 0x4f9fff, emissiveIntensity: 1.4 }));
+    orb.position.y = h + 0.45;
+    g.add(orb);
+  } else if (type === 'wall') {
+    for (const dx of [-0.45, 0, 0.45]) {
+      const post = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 5), mk(0x6a4a2a));
+      post.position.set(dx, h + 0.25, 0);
+      g.add(post);
+    }
+  } else if (type === 'ward') {
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), mk(0xd8c8ff, { emissive: 0x8a6aff, emissiveIntensity: 1.1 }));
+    gem.position.y = h + 0.55;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(4.85, 5, 64), new THREE.MeshBasicMaterial({ color: 0xb8a4ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.05;
+    g.add(gem, ring);
   } else if (type === 'altar') {
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), mk(0x9fe7ff, { emissive: 0x3fb6d8, emissiveIntensity: 1.2 }));
     gem.position.y = h + 0.7;
@@ -285,4 +302,30 @@ export function ghostBox(def) {
   g.add(m);
   g.userData.mat = m.material;
   return g;
+}
+
+// 84번: 바이옴 바닥(땅 높이를 따라 깐 원판). 숲은 초록, 바위밭은 회색
+export function biomePatch(type, pos, r, hAt) {
+  const rings = 6;
+  const segs = 28;
+  const P = [];
+  const pt = (ri, si) => {
+    const rr = (ri / rings) * r;
+    const a = (si / segs) * Math.PI * 2;
+    const x = pos.x + Math.cos(a) * rr;
+    const z = pos.z + Math.sin(a) * rr;
+    return [x, hAt(x, z) + 0.09, z];
+  };
+  for (let ri = 0; ri < rings; ri++) {
+    for (let si = 0; si < segs; si++) {
+      const a = pt(ri, si); const b = pt(ri + 1, si); const c = pt(ri + 1, si + 1); const d = pt(ri, si + 1);
+      P.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
+  const mat = new THREE.MeshBasicMaterial({ color: type === 'wood' ? 0x3fa040 : 0x9aa2b0, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(geo, mat);
+  m.renderOrder = 1;
+  return m;
 }

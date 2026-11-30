@@ -84,6 +84,10 @@ export const DEFAULT_PARAMS = {
   // 고리를 닫은 뒤 길이 쉬는 시간, 고리 세기의 기준 넓이(0이면 넓이와 상관없음)
   loopRest: 0,
   loopAreaRef: 0,
+  // 한 고리가 캐는 자원 수 = 쓸기 동시 대상 수 × 이 값(0이면 끝없음)
+  loopResCap: 0,
+  trailResMult: 1, // 자취의 길이 자원을 칠 때 힘 배수
+  trailResCap: 0, // 자취의 길이 한 번(0.12초)에 치는 자원 수의 끝(0이면 끝없음)
   // 각성(P11): 각성하는 밤, 권능을 고르는 밤 수, 날마다 저절로 오르는 손 강화
   awaken: false,
   awakenDay: 3,
@@ -129,6 +133,15 @@ export const DEFAULT_PARAMS = {
   thiefRes: 40,
   thiefSecs: 20,
   thiefEther: 1,
+  // 도둑 마물(MVP): 때릴 때마다 훔침, 훔치는 간격·양(낮 수입 몇 초 몫)·횟수, 잡으면 덤(몇 초 몫)
+  thiefSteal: false,
+  thiefHitEvery: 1.4,
+  thiefStealSecs: 6,
+  thiefSteals: 5,
+  thiefBonusSecs: 10,
+  // MVP: 권능을 고르는 날, 낮 이벤트 선택지 셋
+  powerDays: null,
+  eventThree: false,
   thiefTurn: 1.1,
   dayEvents: false,
   eventModal: false, // 켜면 게임을 멈추고 가운데 창에서 고른다
@@ -625,8 +638,127 @@ export const PROTOS = {
   },
 
   // ---------- 따로 검증하는 판: 새 시스템 하나, 핵심 질문 하나 ----------
-  p14: {
+  p15: {
     now: true,
+    label: 'P15 베이스캠프 루프 · 통과',
+    hypothesis: 'H13',
+    title: '낮은 베이스캠프, 밤은 수확',
+    statement: '핵심 질문: 낮에 손으로 캐지 않고, 시간 제한 없는 베이스캠프에서 에테론으로 짓고 강화한 뒤 원할 때 밤으로 가서 적을 처치해 에테론을 거두는 하루가 지금 MVP보다 재미있는가?',
+    how: '밤 여섯 번(15~20분). 낮은 베이스캠프라 밤까지 시간 제한이 없습니다. 시민이 캔 나무·돌로 건물을 짓고(바로 섭니다), 에테론으로 바이옴과 강화 트리(T)를 산 뒤 준비되면 "밤 부르기"(N)를 누르세요. 83번: 적은 열 종류이고 한 종류는 늘 같은 세기입니다. 밤이 갈수록 수가 많아집니다(마지막 밤 약 270마리). 방어 건물은 망루(한 마리)·벼락탑(무리)·목책(길 막기)·결계석(늦추기)·병영(병사가 저절로 채워짐)입니다. 망루·병사가 처치해도 경험치가 들어오고, 레벨이 오르면 권능을 고릅니다(손·시민·경제·건물·방어). 손은 번개 하나입니다.',
+    pass: ['"베이스캠프에서 무엇을 할지 고민하는 시간이 즐거웠다" 4 이상', '"밤이 수확처럼 느껴져 기다려졌다" 4 이상', '"밤으로 가는 때를 내가 정하는 것이 좋았다" 4 이상', '"하루만 더" 4 이상', '"낮에 손으로 캐지 못해 아쉬웠다" 2 이하'],
+    fail: ['베이스캠프가 메뉴 화면처럼 느껴짐', '밤만 하고 싶음', '에테론이 늘 남거나 늘 모자람', '정산을 기다리는 것이 지루함'],
+    features: { tree: true, buildings: ['house', 'workshop', 'tower', 'bolt', 'wall', 'ward', 'barracks', 'altar', 'forest', 'rocks'], citizens: true, night: true, rewards: false, preset: 'village' },
+    params: {
+      // 83번: 적 열 종류(종류마다 같은 능력치, 수로 어려워짐), 병사 자동, 새 권능, 누가 처치해도 경험치
+      enemyTypes: true, autoSoldiers: true, soldierFill: 8, altarPer: 0.001,
+      days: 6, dayLength: 99999, randomSeed: true, theme: 'orb', mvpTree: true, branchNames: ['손', '마을', '방어'],
+      // 쿼터뷰(멀리서, 45도 돌림)와 무작위 지형(산 덩어리·절벽 줄기, 마을 둘레 10은 비움)
+      iconBar: true, camYaw: Math.PI / 4, camDistance: 72, terrain: true, terrainBlobs: 6, terrainRidges: 3, terrainClear: 10,
+      woodCount: 56, stoneCount: 30, respawnTime: 14, yieldScale: true, citizenCapacity: 8, citizenSpeed: 2.8,
+      // 베이스캠프: 낮에 시간이 흐르지 않고 손은 캐지 않는다. 건물은 에테론, 지으면 바로 선다.
+      basecamp: true, noHandGather: true, citizenXp: false, xpPerInteract: 0,
+      // 82번: 건물은 나무·돌(4.4), 바이옴은 에테론(4.5), 망루 값 오름 1.15(4.3)
+      startEther: 12, startWood: 40, startStone: 20, etherPerNight: 0, houseCostGrowth: 1.2, buildCostGrowth: 1.15,
+      woodClusters: 1, stoneClusters: 1, woodCount: 9, stoneCount: 6, biomeCost: 12, biomeGrowth: 1.2, biomeTrees: 7, biomeRocks: 5,
+      // 에테론: 처치(대장 4배), 새벽 정산(시민 한 명 0.4 × 작업장 배수, 제단 하나 3). 트리 값 2.5배.
+      // 시민이 캔 나무·돌은 바로 쓴다(하루 몫 제한 없음). 제단은 낮·밤 계속 에테론(제단 하나 1분에 3, 82번 3절)
+      etherPerKill: 1, eliteEther: 4, workPerCitizen: 0, altarRate: 0.05, treeBuyAnytime: true,
+      // 새 강화 트리(81번): 표 값 ×0.5, 노드 하나 살 때마다 모든 값 ×1.04, 권능 가지, 짝 권능 가지를 다 강화하면 각성(쓸기 위에 얹힘)
+      treeV2: true, treeRamp: 1.02, treeCostMult: 0.5, awaken: true, bigAwaken: true, bigPairs: 2, awakenStack: true, awakenDay: 99,
+      // 레벨업 = 권능(최대 8), 처치 경험치로만 오른다.
+      levelPowers: true, maxLevel: 8, xpBase: 18, xpGrowth: 1.45,
+      // 83번 11절: 강화 카드(가진 권능만 Ⅱ로 다시 나옴)
+      powerUps: true,
+      powers: true, judgeTouch: true, powerPool: ['pull', 'judge', 'frost', 'second', 'echo', 'nightwork', 'citizenArms', 'swell', 'harvest', 'tithe', 'plenty', 'mason', 'revive', 'livingWall', 'warcry', 'ghosts', 'beacon', 'rally'],
+      hand: 'bolt', chain: true, chainGate: false, lightning: true, boltRange: 2.2,
+      boltJumps: [2, 3, 4, 4, 5, 6], boltBranches: [1, 1, 1, 1, 2, 2],
+      packSize: 6, packElite: true, enemyDmg: 2, crisis: true, barracksCap: 3,
+      // 82번 4.1: 1~2밤은 손만으로(체력 합 60·126), 3밤부터 밤마다 2배 넘게 커져 5·6밤은 망루·병력 없이는 못 막는다
+      enemyHpByDay: [5, 7, 12, 30, 60, 110], enemyCountByDay: [12, 18, 26, 36, 46, 60], towerDamage: 12, towerEvery: 2, soulMult: 1.15, altarCost: 25, altarCostGrowth: 1.6, spawnByDay: [20, 24, 28, 32, 36, 40],
+    },
+    questions: [
+      '베이스캠프에서 무엇을 할지 고민하는 시간이 즐거웠다',
+      '밤이 수확처럼 느껴져 기다려졌다',
+      '밤으로 가는 때를 내가 정하는 것이 좋았다',
+      '낮에 손으로 캐지 못해 아쉬웠다 (낮을수록 좋음)',
+      '하루만 더 하고 싶었다',
+      '레벨업으로 권능을 고르는 것이 끝까지 기다려졌다',
+      '에테론을 어디에 쓸지(바이옴·트리) 고민됐다',
+      '지금 MVP 판보다 재미있었다',
+      '방어 건물을 무엇으로 어디에 지을지 고민됐다',
+      '적의 종류를 보고 막는 방법을 바꿨다',
+    ],
+    memoHint: '권능(늦은 레벨업), 방어 건물 조합, 적 종류, 끊김·느려짐, 손과 마을 중 누가 막았는지',
+    checks: [
+      { label: '에테론이 온 곳(처치 · 시민 · 제단, 참고)', eval: (m) => [m.etherFrom ? `${m.etherFrom.kill} · ${m.etherFrom.citizen} · ${m.etherFrom.altar}` : '-', true] },
+      { label: '끝까지 버팀', eval: (m) => [m.result === 'defeat' ? '실패' : '유지', m.result === 'victory'] },
+    ],
+  },
+
+  mvp: {
+    label: 'MVP 2~4단계 · 전체 묶음',
+    hypothesis: 'MVP',
+    title: '열흘 · 세 손 · 권능과 각성 · 도둑과 이벤트',
+    statement: 'MVP: 10일 판에서 클릭으로 시작해 쓸기를 얻고, 첫 밤 뒤 손(번개·응시·자취)을 고른다. 1·3·5·7·9일 새벽에 권능 세 장 가운데 하나를 고르고, 트리의 "각성 준비"와 손의 짝 권능이 모이면 새벽에 큰 각성을 한다. 방어는 망루·병력·영혼 세 갈래, 낮에는 이벤트(선택지 셋), 밤에는 도둑 마물이 건물을 때리며 자원을 훔친다. 밸런스는 봇으로 1차만 맞췄다.',
+    how: '낮 75초, 밤 열 번입니다(20~30분). 처음에는 누를 때마다 손길이 닿습니다(한 번이 1.5배). 강화 트리(T) 맨 위 "저절로 뻗는 손"으로 쓸기가 됩니다. 첫 밤 뒤 손을 고르고, 홀수 날 새벽마다 권능을 고릅니다. 왼쪽 위 "각성" 줄이 각성까지 남은 것을 알려 줍니다. 도둑 마물(자루를 진 적)은 손으로만 잡을 수 있고, 잡으면 훔친 것과 덤을 돌려받습니다. 밤 세기는 봇으로 1차만 맞췄습니다.',
+    pass: ['10일을 멈춤·오류 없이 끝까지 감', '각성을 했고 "각성이 기다려졌다" 4 이상', '"하루만 더" 4 이상'],
+    fail: ['진행이 막힘', '도둑이 의무·짜증으로만 느껴짐', '할 일이 너무 많아 정신없음'],
+    features: { tree: true, buildings: ['house', 'workshop', 'tower', 'altar', 'barracks'], citizens: true, night: true, rewards: true, preset: 'village' },
+    params: {
+      days: 10, dayLength: 75, etherPerNight: 2, xpGrowth: 1.25, randomSeed: true,
+      woodCount: 56, stoneCount: 30, respawnTime: 14, yieldScale: true,
+      houseCostGrowth: 1.22, citizenCapacity: 8, citizenSpeed: 2.8,
+      packSize: 6, packElite: true, enemyDmg: 2, crisis: true,
+      // 5단계 밸런스(봇): 1~2일 피해 0, 가운데 작은 피해, 10일 고비에 손실 0~3(가끔 더)
+      enemyHpByDay: [4, 5, 16, 34, 55, 80, 110, 150, 195, 260],
+      enemyCountByDay: [10, 19, 30, 38, 44, 50, 56, 62, 68, 86],
+      spawnByDay: [22, 22, 24, 26, 28, 30, 32, 34, 36, 40],
+      chain: false, chainGate: false, lightning: false, boltRange: 2.2,
+      boltJumps: [2, 3, 4, 4, 5, 5, 6, 6, 7, 7], boltBranches: [1, 1, 1, 1, 2, 2, 2, 2, 2, 2],
+      offerWood: 20, altarCost: 180, altarCostGrowth: 1.22, altarPer: 0.15,
+      treeBuyAnytime: true, treeNotice: true,
+      startClick: true, holdMult: 1.5,
+      mvpTree: true, branchNames: ['손', '마을', '방어'], theme: 'orb',
+      hand: null, handChoiceDay: 1, handPool: ['bolt', 'gaze', 'trail'],
+      // 자취: 고리 하나가 캐는 자원은 쓸기 동시 대상 수까지, 큰 고리는 약하게, 닫은 뒤 쉼(P11c 값)
+      // 길이 자원을 칠 때는 힘 1/4, 한 번(0.12초)에 자원 하나까지
+      loopResCap: 1, loopAreaRef: 14, loopRest: 1.2, trailResMult: 0.25, trailResCap: 1,
+      // 2단계: 권능 다섯 번, 큰 각성(손마다 짝 둘)
+      powers: true, awaken: true, bigAwaken: true, bigPairs: 2, judgeTouch: true, awakenDay: 99, powerDays: [1, 3, 5, 7, 9],
+      powerPool: ['pull', 'judge', 'frost', 'second', 'echo', 'harvest', 'golden', 'nightwork', 'revive', 'shield'],
+      // 3단계: 방어 세 갈래(망루·병력·영혼)
+      research: true, barracksCap: 3,
+      // 4단계: 낮 이벤트 선택지 셋, 도둑 마물
+      dayEvents: true, eventModal: true, eventThree: true,
+      thieves: true, thiefSteal: true, thiefByDay: [0, 1, 1, 1, 2, 2, 2, 2, 3, 3], thiefStealSecs: 12, thiefBonusSecs: 15,
+    },
+    questions: [
+      '하루만 더 하고 싶었다',
+      '팡팡 터지는 맛이 있었다',
+      '중간(4~7일)이 지루했다 (낮을수록 좋음)',
+      '정신없었다 (낮을수록 좋음)',
+      '다시 하면 다른 손·권능을 고르고 싶다',
+      '각성이 기다려졌다',
+      '각성은 쉽고 셌다',
+      '도둑을 쫓아야만 해서 의무 같았다 (낮을수록 좋음)',
+      '털려서 짜증났다 (낮을수록 좋음)',
+      '도둑을 쫓을지 무리를 막을지 고민했다',
+      '낮 이벤트 셋 가운데 고르는 것이 고민됐다',
+      '이벤트가 있어서 낮이 더 재미있었다',
+      '처음 클릭이 불편했다 (낮을수록 좋음)',
+    ],
+    memoHint: '고른 손·권능·각성과 까닭, 도둑을 쫓았는지, 지루하거나 정신없던 때',
+    checks: [
+      { label: '고른 손 · 각성(참고)', eval: (m) => [`${m.handPick || '없음'} · ${m.awaken?.id || '각성 없음'}`, !!m.awaken?.id] },
+      { label: '각성 준비를 산 날(참고)', eval: (m) => [m.awakenReadyDay ? `${m.awakenReadyDay}일차` : '안 삼', !!m.awakenReadyDay] },
+      { label: '잡은 도둑(참고)', eval: (m) => [`${(m.thieves?.log || []).filter((x) => x.caught).length} / ${(m.thieves?.log || []).length}`, true] },
+      { label: '받은 이벤트(참고)', eval: (m) => [`${(m.events?.log || []).filter((x) => x.took).length} / ${(m.events?.log || []).length}`, true] },
+      { label: '플레이 시간 20~30분(참고)', eval: (m) => [`${Math.round(m.time / 60)}분`, m.time >= 1200 && m.time <= 1800] },
+      { label: '끝까지 버팀', eval: (m) => [m.result === 'defeat' ? '실패' : '유지', m.result === 'victory'] },
+    ],
+  },
+
+  p14: {
     label: 'P14 클릭 시작',
     hypothesis: 'H12',
     title: '누르다가 저절로',
@@ -1174,4 +1306,35 @@ export const PROTOS = {
       { label: '끝까지 버팀', eval: (m) => [m.result === 'defeat' ? '실패' : '유지', m.result === 'victory'] },
     ],
   },
+};
+
+// P16(84번): 통과한 P15 위에 지형·바이옴만 바꾼다. 다른 것은 P15와 같아서 점수 차이는 지형·바이옴 때문이다.
+PROTOS.p16 = {
+  ...PROTOS.p15,
+  now: true,
+  nowFirst: true,
+  label: 'P16 지형과 바이옴',
+  hypothesis: 'H14',
+  title: '산맥·대지·비탈길, 다하는 바이옴',
+  statement: '핵심 질문: 막힌 곳과 오르는 길이 또렷한 높낮이 땅과, 몇 번 캐면 다하는 바이옴이 "어디에 짓고 어디를 막을지", "에테론을 바이옴에 쓸지"를 고민하게 만드는가? (루프·권능·적은 P15와 같다)',
+  how: 'P15와 같은 판에 땅만 바뀝니다. 맵이 넓고(120), 바위빛 산맥은 못 지나가고, 높은 대지는 모래빛 비탈길로만 오릅니다. 주황 선이 막힌 곳의 경계이고, 건물을 놓을 때는 막힌 칸이 빨갛게 보입니다. 바이옴(숲 초록·바위밭 회색)은 처음 돋은 수의 두 배만큼 다시 자라고, 다하면 바닥색이 원래대로 돌아옵니다.',
+  pass: ['"어디가 막히고 어디로 오르는지 한눈에 보였다" 4 이상', '"어디에 지을지(대지·비탈길 입구 등) 고민됐다" 4 이상', '"에테론을 바이옴에 쓸지 고민됐다" 4 이상', '"지형 때문에 막는 방법을 바꿨다" 4 이상', '"P15보다 재미있었다" 4 이상'],
+  fail: ['지형이 그냥 배경 같음', '막힌 곳을 몰라 헤맴', '맵이 넓기만 하고 빔', '바이옴을 여전히 안 씀'],
+  params: {
+    ...PROTOS.p15.params,
+    // 84번: 높낮이 땅(구부린 평면, 가파른 곳만 막힘), 산맥(못 오름)·높은 대지(비탈길로 오름)·언덕, 넓은 맵(56 → 120)
+    terrainHeight: true, mapSize: 120, terrainClear: 12, terrainHills: 10, terrainRanges: 4, terrainBlobs: 4, terrainPlateaus: 7, cliffSlope: 1.25,
+    // 처음 자원을 늘리고 마을 가까이, 적은 마을에서 44 떨어진 고리에서, 바이옴은 처음 수의 두 배만큼 다시 자람
+    woodClusters: 3, stoneClusters: 2, woodCount: 26, stoneCount: 16, clusterRange: 16, spawnRadius: 44, biomeRegrow: 2,
+  },
+  questions: [
+    '어디가 막히고 어디로 오르는지 한눈에 보였다',
+    '어디에 지을지(대지·비탈길 입구 등) 고민됐다',
+    '에테론을 바이옴에 쓸지 고민됐다',
+    '지형 때문에 막는 방법을 바꿨다',
+    '맵이 넓어서 둘러보는 것이 즐거웠다',
+    '하루만 더 하고 싶었다',
+    'P15보다 재미있었다',
+  ],
+  memoHint: '막힘·비탈길이 보였는지, 어디에 지었는지, 바이옴을 몇 번 썼는지, 맵 크기, P15와 비교',
 };

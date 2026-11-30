@@ -214,3 +214,22 @@ textarea { width: 100%; min-height: 70px; background: #0f1520; color: var(--text
 @keyframes cut-in { 0% { background: rgba(255, 255, 255, 0.95); } 18% { background: rgba(var(--cut), 0.85); } 100% { background: rgba(var(--cut), 0.82); } }
 @keyframes cut-name { 0% { transform: scale(2.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes cut-text { 0% { opacity: 0; } }
+
+/* 83번 12절: 적 종류 목록과 새 적 소개 */
+.foes { position: absolute; right: 12px; top: 96px; width: 228px; background: var(--panel); border-radius: 8px; padding: 7px 9px; font-size: 12px; pointer-events: auto; }
+.foes .fh { color: var(--muted, #aab); font-size: 11px; margin-bottom: 4px; }
+.foes .fr { display: grid; grid-template-columns: 10px 1fr auto; column-gap: 6px; align-items: center; padding: 2px 0; }
+.foes .fr i { width: 9px; height: 9px; border-radius: 50%; display: block; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.foes .fr b { font-weight: 600; color: #eee; }
+.foes .fr .n { color: #ffd6d6; font-variant-numeric: tabular-nums; }
+.foes .fr .tp { grid-column: 2 / 4; color: #b8b0d0; font-size: 11px; margin-top: -1px; }
+.foes .fr .tp em { font-style: normal; color: #ffd166; }
+.foes .fr.gone { opacity: .35; }
+.foeintro { position: absolute; left: 50%; top: 18%; transform: translate(-50%, 0); display: flex; gap: 12px; align-items: center; background: rgba(20,14,30,.92); border: 1px solid rgba(255,140,140,.45); border-radius: 10px; padding: 12px 18px; pointer-events: none; opacity: 0; min-width: 300px; max-width: 460px; }
+.foeintro i { width: 26px; height: 26px; border-radius: 50%; flex: none; box-shadow: 0 0 12px rgba(255,120,120,.5); }
+.foeintro .k { font-size: 11px; color: #ff9a9a; }
+.foeintro b { font-size: 19px; color: #fff; }
+.foeintro .d { font-size: 13px; color: #e8e0f8; margin-top: 2px; }
+.foeintro .st { font-size: 11px; color: #a8a0c0; margin-top: 3px; }
+.foeintro.show { animation: foeintro 3.4s ease-out forwards; }
+@keyframes foeintro { 0% { opacity: 0; transform: translate(-50%, -8px); } 8% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; } }

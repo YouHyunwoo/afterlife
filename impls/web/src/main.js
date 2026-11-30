@@ -1,4 +1,5 @@
 import './style.css';
+import './theme-orb.css';
 import { PROTOS, DEFAULT_PARAMS, CORE_HYPOTHESIS } from './protos.js';
 import { loadRuns, clearRuns, loadTuned } from './storage.js';
 import { syncRuns } from './recorder.js';
@@ -60,7 +61,7 @@ function renderHub() {
       <div style="margin-top:auto"><a class="btn primary" href="?p=${pid}">플레이</a></div>
     </div>`;
   const shown = Object.entries(PROTOS).filter(([, p]) => !p.hidden);
-  const now = shown.filter(([, p]) => p.now).map(cardOf).join('');
+  const now = shown.filter(([, p]) => p.now).sort((a, b) => (b[1].nowFirst ? 1 : 0) - (a[1].nowFirst ? 1 : 0)).map(cardOf).join('');
   const past = shown.filter(([, p]) => !p.now).map(cardOf).join('');
   const runRows = runs.map((r) => {
     const p = PROTOS[r.proto];

@@ -41,7 +41,7 @@ export class Awaken {
   is(id) { return this.id === id; }
 
   // 쓸기와 손의 성질을 갈아 끼웠는가
-  get replaces() { return !!this.form; }
+  get replaces() { return !!this.form && !this.g.p.awakenStack; }
 
   pairs() {
     const { p } = this.g;
@@ -56,20 +56,23 @@ export class Awaken {
     const g = this.g;
     const take = (list) => list.splice(Math.floor(g.rng() * list.length), 1)[0];
     const pairIds = this.pairs().map((a) => a.power);
-    const missing = pairIds.filter((id) => !g.powers.has(id));
+    // 각성한 뒤에는 짝 권능도 보통 권능처럼 섞여 나온다.
+    const missing = this.id ? [] : pairIds.filter((id) => !g.powers.has(id));
     const unseen = missing.filter((id) => !this.offered.flat().includes(id));
     let out = [];
     if (g.p.bigPairs > 1) {
       // 짝 둘이 저마다 한 번씩 나온다. 같은 날 나오면 하나만 얻을 수 있다.
-      this.pairDays ??= pairIds.map(() => 1 + Math.floor(g.rng() * g.p.awakenDay));
-      out = missing.filter((id) => this.pairDays[pairIds.indexOf(id)] === g.day);
+      const pd = g.p.powerDays;
+      // MVP: 짝은 처음 세 번의 권능 날 가운데 하루씩 나오고, 그 뒤로는 못 얻은 짝이 권능 날마다 나온다.
+      this.pairDays ??= pairIds.map(() => (pd ? pd[Math.floor(g.rng() * Math.min(3, pd.length))] : 1 + Math.floor(g.rng() * g.p.awakenDay)));
+      out = missing.filter((id) => this.pairDays[pairIds.indexOf(id)] === g.day || (pd && g.day > pd[Math.min(2, pd.length - 1)]));
     } else if (g.p.bigAwaken) {
       // 짝이 하나뿐이다. 세 번 가운데 한 번만 나온다.
       this.pairDay ??= 1 + Math.floor(g.rng() * g.p.awakenDay);
       if (g.day === this.pairDay) out = [...missing];
     } else if (g.day >= g.p.awakenDay && missing.length === pairIds.length) out = [...missing];
     else if (unseen.length) out = [take([...unseen])];
-    const rest = POWERS.filter((x) => g.p.powerPool.includes(x.id) && !pairIds.includes(x.id) && !g.powers.has(x.id)).map((x) => x.id);
+    const rest = POWERS.filter((x) => g.p.powerPool.includes(x.id) && (this.id || !pairIds.includes(x.id)) && !g.powers.has(x.id)).map((x) => x.id);
     while (out.length < 3 && rest.length) out.push(take(rest));
     const ids = [];
     while (out.length) ids.push(take(out));
@@ -91,7 +94,9 @@ export class Awaken {
   // 정해진 새벽에 각성한다. 짝이 둘 다 있으면 하나를 고른다.
   dawn(next) {
     const g = this.g;
-    if (!this.on || g.day !== g.p.awakenDay || this.id) { next(); return; }
+    // MVP: 각성 준비 노드를 샀고 짝 권능이 있으면 어느 새벽이든 각성한다.
+    const due = g.p.mvpTree ? g.lv('ready') > 0 && this.ready().length > 0 : g.day === g.p.awakenDay;
+    if (!this.on || !due || this.id || this.declinedDay === g.day) { next(); return; }
     const list = this.ready();
     if (!list.length) {
       g.metrics.log(g.t, 'awaken', { id: null });
@@ -101,7 +106,7 @@ export class Awaken {
     }
     this.could = list.map((a) => a.id);
     g.ui.openAwaken(list, (a) => {
-      if (!a) { g.metrics.log(g.t, 'awaken', { id: null, kept: true }); next(); return; }
+      if (!a) { this.declinedDay = g.day; g.metrics.log(g.t, 'awaken', { id: null, kept: true }); next(); return; }
       this.gain(a.id);
       if (this.form && !g.botUsed) g.ui.awakenCut(a, next);
       else next();
@@ -126,7 +131,7 @@ export class Awaken {
   // 큰 각성: 손을 갈아 끼우고 온 화면의 빛깔을 바꾼다.
   change(a) {
     const { g } = this;
-    g.hands.sleep();
+    if (!g.p.awakenStack) g.hands.sleep();
     this.form = makeForm(g, a.id);
     g.ui.el.querySelector('.hint').innerHTML = `<b>${a.name}</b><br>${a.desc.split('. ').join('<br>')}<br>건물은 손을 올려 두면 고쳐집니다`;
     g.world.bgNight.set(a.sky[0]);

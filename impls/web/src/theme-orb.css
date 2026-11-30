@@ -1,0 +1,113 @@
+/* MVP 테마: 보랏빛 오브(docs 79번 4.1). .game.orb 안에서만 적용되어 다른 판은 그대로다. */
+.game.orb {
+  --bg: #050409; --panel: rgba(12, 9, 24, 0.62); --panel-solid: rgba(12, 9, 24, 0.94); --line: rgba(200, 176, 255, 0.2);
+  --text: #f2ecff; --muted: #a99ccf; --spirit: #c9b2ff; --wood: #d9b58c; --stone: #b4bdd6; --ether: #d7b8ff;
+  --good: #9ef0c4; --bad: #ff9aa8; --warn: #f0d58a;
+  font-family: "Sora", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; color: var(--text);
+}
+.game.orb::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse at 50% 52%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.45) 82%, rgba(0,0,0,0.75) 100%); }
+.game.orb .hud { z-index: 2; }
+.game.orb .modal-back { z-index: 30; background: rgba(3, 2, 8, 0.72); }
+.game.orb .res, .game.orb .phase { background: transparent; border: 0; box-shadow: none; text-shadow: 0 1px 6px rgba(0,0,0,0.9); }
+.game.orb .res .row span:last-child { font-variant-numeric: tabular-nums; }
+.game.orb .xpbar { height: 3px; background: rgba(200,176,255,0.14); }
+.game.orb .xpbar > div { background: #c9b2ff; box-shadow: 0 0 8px #c9b2ff; }
+.game.orb .phase .title { font-size: 20px; letter-spacing: 0.16em; }
+.game.orb .phase .time { letter-spacing: 0.08em; }
+.game.orb .btn { background: rgba(12,9,24,0.6); border: 1px solid rgba(200,176,255,0.22); border-radius: 18px; color: #cdbfff; }
+.game.orb .btn:hover { border-color: #c9b2ff; }
+.game.orb .btn.primary { background: #c9b2ff; color: #120c24; border: 0; font-weight: 600; box-shadow: 0 0 18px rgba(201,178,255,0.45); }
+.game.orb .bbtn, .game.orb .info, .game.orb .hint, .game.orb .autohand { background: rgba(12,9,24,0.6); border: 1px solid rgba(200,176,255,0.18); border-radius: 12px; }
+.game.orb .bbtn.active { border-color: #c9b2ff; box-shadow: 0 0 12px rgba(201,178,255,0.3); }
+.game.orb .toast { background: rgba(12,9,24,0.88); border: 1px solid rgba(200,176,255,0.24); }
+.game.orb .modal { background: rgba(12,9,24,0.94); border: 1px solid rgba(200,176,255,0.24); border-radius: 16px; box-shadow: 0 0 60px rgba(120,90,220,0.18); }
+.game.orb .modal h2 { font-weight: 600; letter-spacing: 0.04em; }
+.game.orb .choice { background: rgba(20,14,40,0.7); border: 1px solid rgba(200,176,255,0.2); border-radius: 14px; }
+.game.orb .choice:hover { border-color: #c9b2ff; box-shadow: 0 0 16px rgba(201,178,255,0.25); }
+.game.orb .choice.paired { border-color: rgba(240,213,138,0.7); }
+.game.orb .thief-label { color: #f0d58a; }
+
+/* 강화 트리: 오브 중심에서 퍼지는 2D 보드. 보드 = 트리 + 상하좌우로 화면 절반의 여백 */
+.game.orb .modal.orbtree { width: 100vw; height: 100vh; max-height: none; max-width: none; border: 0; border-radius: 0; padding: 0;
+  background: radial-gradient(circle at 50% 50%, #0d0a1a 0%, #050409 70%); overflow: hidden; position: relative; box-shadow: none; }
+.orbtree .view { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+/* 끌 때 글자가 선택되거나 버튼·그림이 브라우저 기본 끌기로 따라오지 않게 한다 */
+.orbtree, .orbtree * { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.orbtree .view.drag { cursor: grabbing; }
+.orbtree .board { position: absolute; left: 0; top: 0; }
+.orbtree svg.lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.orbtree .glow { position: absolute; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(170,140,255,0.08) 0%, rgba(120,90,220,0.035) 25%, rgba(5,4,9,0) 70%); }
+.orbtree .bname { position: absolute; transform: translate(-50%, -50%); font-size: 12px; letter-spacing: 0.3em; color: #6a5f90; pointer-events: none; }
+.orbtree .tn { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; padding: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;
+  background: rgba(10,8,20,0.94); border: 1px solid rgba(150,130,210,0.28); color: rgba(160,145,205,0.55); }
+.orbtree .tn.avail { border: 1.5px solid rgba(201,178,255,0.85); color: #e3d7ff; box-shadow: 0 0 10px rgba(201,178,255,0.35); }
+.orbtree .tn.own { background: radial-gradient(circle at 36% 30%, #f1eaff 0%, #c2a9ff 45%, #7655cf 100%); border: 1px solid rgba(255,255,255,0.45);
+  color: #1a1033; box-shadow: 0 0 12px rgba(198,170,255,0.45), inset -4px -6px 10px rgba(40,20,90,0.45); }
+.orbtree .tn.own.avail { box-shadow: 0 0 0 3px rgba(201,178,255,0.35), 0 0 14px rgba(198,170,255,0.6); }
+.orbtree .tn.gold { border-color: rgba(240,213,138,0.75); }
+.orbtree .tn.gold:not(.own) { color: rgba(240,213,138,0.85); }
+.orbtree .tn.pw:not(.own) { border: 1.5px dashed rgba(240,213,138,0.75); }
+.orbtree .tn.pwlock { font-size: 15px; color: #8a80a8; background: rgba(30,24,50,0.85); filter: grayscale(0.5); cursor: not-allowed; }
+.orbtree .tn.awk { border: 1.5px dashed rgba(240,213,138,0.85); color: #f0d58a; background: rgba(14,10,30,0.9); box-shadow: 0 0 10px rgba(240,213,138,0.2); pointer-events: none; }
+.orbtree .tn.awk.done { border-style: solid; color: #3a2a08; background: radial-gradient(circle at 36% 30%, #fff6d8 0%, #f0d58a 45%, #a67c2a 100%); box-shadow: 0 0 26px rgba(240,213,138,0.7); }
+.orbtree .tn.awk.other { opacity: 0.35; }
+.orbtree .tl.awkl { color: #f0d58a; font-size: 12px; }
+.orbtree .tn:hover { outline: 2px solid rgba(201,178,255,0.5); outline-offset: 3px; }
+.orbtree .tl { position: absolute; transform: translateX(-50%); font-size: 11px; white-space: nowrap; pointer-events: none; color: #a99ccf; }
+.orbtree .tl.lock { color: #5e5480; }
+.orbtree .tip { position: absolute; width: 230px; padding: 12px 14px; background: rgba(12,9,24,0.94); border: 1px solid rgba(200,176,255,0.28);
+  border-radius: 10px; box-shadow: 0 0 24px rgba(150,118,240,0.16); pointer-events: none; display: none; font-size: 13px; line-height: 1.5; z-index: 3; }
+.orbtree .tip b { font-size: 15px; } .orbtree .tip .s { color: #a99ccf; font-size: 12px; } .orbtree .tip .e { color: #f2ecff; margin: 4px 0; }
+.orbtree .head { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 2; }
+.orbtree .head h2 { margin: 0; font-size: 20px; letter-spacing: 0.16em; }
+.orbtree .head .muted { margin-top: 4px; }
+.orbtree .foot { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; z-index: 2; }
+.orbtree .foot .hintx { font-size: 12px; color: #6f648f; letter-spacing: 0.08em; }
+
+.game.orb .settle { margin-top: 12px; font-size: 15px; }
+.game.orb .settle .row { display: flex; justify-content: space-between; padding: 6px 2px; border-bottom: 1px solid rgba(200,176,255,0.1); }
+.game.orb .settle .total { font-size: 18px; border-bottom: 1px solid rgba(200,176,255,0.3); }
+
+/* P15 건물 아이콘 막대 */
+.game.orb .buildbar.icons { gap: 10px; }
+.game.orb .bbtn.ibtn { width: 58px; height: 58px; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; position: relative; color: #e3d7ff; border-radius: 12px; }
+.game.orb .bbtn.ibtn .k { position: absolute; top: 3px; right: 6px; float: none; font-size: 10px; color: #8f84b5; }
+.game.orb .bbtn.ibtn.biome { color: #f0d58a; border-color: rgba(240,213,138,0.35); }
+.game.orb .bbtn.ibtn.cant { opacity: 0.45; }
+.game.orb .bbtn.ibtn:hover { border-color: #c9b2ff; }
+.game.orb .btip { position: absolute; bottom: 70px; transform: translateX(-50%); width: 230px; padding: 10px 12px; display: none; pointer-events: none;
+  background: rgba(12,9,24,0.94); border: 1px solid rgba(200,176,255,0.28); border-radius: 10px; font-size: 13px; line-height: 1.55; text-align: left; box-shadow: 0 0 20px rgba(150,118,240,0.16); }
+.game.orb .btip b { font-size: 15px; } .game.orb .btip .d { color: #d9d0f5; margin: 2px 0 4px; } .game.orb .btip .m { color: #8f84b5; font-size: 12px; }
+
+/* 유리 오브: 안에서 연보라·보라 잉크가 천천히 돈다 */
+.orbx { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; overflow: hidden; pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, rgba(60,36,120,0.35) 0%, rgba(24,14,52,0.55) 70%, rgba(14,8,30,0.7) 100%);
+  box-shadow: 0 0 14px 2px rgba(180,150,255,0.22), 0 0 40px 8px rgba(120,90,220,0.08); }
+.orbx i { position: absolute; display: block; }
+.orbx .sw { inset: -10%; background: conic-gradient(from 0deg, rgba(201,178,255,0) 0deg, rgba(201,178,255,0.35) 70deg, rgba(110,70,220,0) 140deg, rgba(150,110,255,0.3) 220deg, rgba(201,178,255,0) 300deg);
+  filter: blur(6px); animation: inkSwirl 26s linear infinite; }
+.orbx .a { left: 14px; top: 12px; width: 34px; height: 26px; background: radial-gradient(circle at 40% 45%, rgba(214,196,255,0.9), rgba(190,160,255,0.45) 45%, rgba(190,160,255,0) 75%);
+  filter: blur(3px); mix-blend-mode: screen; transform-origin: 18px 20px; animation: inkA 17s ease-in-out infinite, inkMorph 9s ease-in-out infinite; }
+.orbx .b { left: 18px; top: 26px; width: 36px; height: 24px; background: radial-gradient(circle at 55% 50%, rgba(130,80,240,0.95), rgba(100,55,210,0.55) 45%, rgba(90,50,200,0) 78%);
+  filter: blur(3px); transform-origin: 14px 6px; animation: inkB 23s ease-in-out infinite, inkMorph 11s ease-in-out infinite reverse; }
+.orbx .c { left: 10px; top: 22px; width: 26px; height: 20px; background: radial-gradient(circle, rgba(236,224,255,0.75), rgba(200,176,255,0.3) 50%, rgba(200,176,255,0) 80%);
+  filter: blur(2.5px); mix-blend-mode: screen; transform-origin: 22px 10px; animation: inkC 31s linear infinite, inkMorph 7s ease-in-out infinite; }
+.orbx .d { left: 26px; top: 16px; width: 22px; height: 30px; background: radial-gradient(circle, rgba(76,40,170,0.9), rgba(76,40,170,0) 75%);
+  filter: blur(3px); transform-origin: 6px 16px; animation: inkB 19s ease-in-out infinite reverse, inkMorph 13s ease-in-out infinite; }
+.orbx .rim { inset: 0; border-radius: 50%; box-shadow: inset 0 0 6px 1px rgba(226,212,255,0.45), inset 0 -8px 14px rgba(40,20,90,0.55); }
+.orbx .hl { left: 13px; top: 8px; width: 22px; height: 11px; border-radius: 50%; transform: rotate(-28deg);
+  background: radial-gradient(ellipse at 50% 40%, rgba(255,255,255,0.85), rgba(255,255,255,0.25) 45%, rgba(255,255,255,0) 72%); }
+.orbx .sp { left: 20px; top: 12px; width: 4px; height: 3px; border-radius: 50%; background: #fff; opacity: 0.9; }
+.orbx .ref { left: 6px; top: 6px; width: 52px; height: 52px; border-radius: 50%; border-bottom: 1.5px solid rgba(220,204,255,0.28); border-right: 1px solid rgba(220,204,255,0.12); transform: rotate(10deg); }
+.orbhalo { position: absolute; width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(190,160,255,0.16) 0%, rgba(140,110,240,0.05) 40%, rgba(0,0,0,0) 70%); animation: orbBreath 6s ease-in-out infinite; }
+.orbtree .olabel { position: absolute; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.12em; color: #cdbfff; pointer-events: none; white-space: nowrap; }
+@keyframes inkA { 0%{transform:rotate(0deg) translate(6px,-3px) scale(1)} 50%{transform:rotate(180deg) translate(9px,2px) scale(1.15)} 100%{transform:rotate(360deg) translate(6px,-3px) scale(1)} }
+@keyframes inkB { 0%{transform:rotate(0deg) translate(-7px,4px) scale(1.1)} 50%{transform:rotate(-180deg) translate(-4px,8px) scale(0.9)} 100%{transform:rotate(-360deg) translate(-7px,4px) scale(1.1)} }
+@keyframes inkC { 0%{transform:rotate(40deg) translate(4px,7px)} 50%{transform:rotate(220deg) translate(-6px,3px)} 100%{transform:rotate(400deg) translate(4px,7px)} }
+@keyframes inkMorph { 0%,100%{border-radius:58% 42% 63% 37% / 45% 58% 42% 55%} 33%{border-radius:38% 62% 44% 56% / 60% 36% 64% 40%} 66%{border-radius:52% 48% 35% 65% / 40% 62% 38% 60%} }
+@keyframes inkSwirl { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes orbBreath { 0%,100%{opacity:0.75} 50%{opacity:1} }

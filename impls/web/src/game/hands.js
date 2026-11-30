@@ -305,12 +305,17 @@ export class Hands {
     const g = this.g;
     const p = g.p;
     if (this.pts.length < 2) return;
+    // 길이 한 번(0.12초)에 치는 자원 수의 끝(0이면 끝없음). 적은 모두 친다.
+    let resLeft = p.trailResCap || Infinity;
     for (const e of this.targets()) {
       if ((e.trailAt ?? -9) + p.trailEvery > g.t) continue;
+      if (e.kind === 'resource' && resLeft <= 0) continue;
       if (distToPath(e.pos, this.pts, false) - e.radius > p.trailWidth) continue;
+      if (e.kind === 'resource') resLeft--;
       e.trailAt = g.t;
       this.stats.trailHits++;
-      this.strike(e, p.trailPower);
+      // 자원에는 길의 힘을 trailResMult만큼만 쓴다(긴 길이 숲을 통째로 캐지 않게).
+      this.strike(e, e.kind === 'resource' ? p.trailPower * p.trailResMult : p.trailPower);
     }
   }
 
@@ -338,8 +343,13 @@ export class Hands {
     // 작은 고리는 세고 큰 고리는 하나하나에 약하다.
     const size = g.p.loopAreaRef ? Math.max(0.4, Math.min(1.4, Math.sqrt(g.p.loopAreaRef / area))) : 1;
     this.restUntil = g.t + g.p.loopRest;
+    // 자원은 한 고리에 쓸기의 동시 대상 수(loopResCap배)까지만 캔다. 적은 모두 친다.
+    const resCap = g.p.loopResCap ? Math.max(1, Math.round(g.s.maxTargets * g.p.loopResCap)) : Infinity;
+    let resHits = 0;
     for (const e of this.targets()) {
       if (!inside(e.pos, poly) && distToPath(e.pos, poly, true) - e.radius > 0.2) continue;
+      if (e.kind === 'resource' && resHits >= resCap) continue;
+      if (e.kind === 'resource') resHits++;
       this.strike(e, g.p.loopPower * size);
       hits++;
     }

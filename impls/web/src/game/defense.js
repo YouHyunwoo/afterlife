@@ -14,9 +14,12 @@ export class Defense {
     this.spend = { soul: 0, tower: 0, troop: 0 };
   }
 
-  get on() { return !!this.g.p.research; }
+  get on() { return !!this.g.p.research || !!this.g.p.basecamp; }
 
-  mult(id) { return this.on ? Math.pow(this.g.p.researchMult, this.levels[id]) : 1; }
+  // P15: 베이스캠프 판에서는 강화 트리의 피해 노드 단계를 쓴다.
+  lvOf(id) { return this.g.p.basecamp ? this.g.lv({ soul: 'dSoul', tower: 'dTower', troop: 'dTroop' }[id]) : this.levels[id]; }
+
+  mult(id) { return this.on ? Math.pow(id === 'soul' && this.g.p.soulMult ? this.g.p.soulMult : this.g.p.researchMult, this.lvOf(id)) : 1; }
 
   cost(id) {
     const p = this.g.p;

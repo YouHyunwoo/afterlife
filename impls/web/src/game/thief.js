@@ -58,14 +58,16 @@ export class Thieves {
     const label = document.createElement('div');
     label.className = 'float thief-label';
     g.ui.el.appendChild(label);
-    e.thief = { base: Math.max(g.p.thiefRes, (this.dayRate || 0) * g.p.thiefSecs), born: g.t, state: 'come', a: Math.atan2(z, x), circleUntil: 0, dir: null, label, sack, hits: 0, firstHit: null };
+    e.thief = { base: Math.max(g.p.thiefRes, (this.dayRate || 0) * g.p.thiefSecs), born: g.t, state: 'come', a: Math.atan2(z, x), circleUntil: 0, dir: null, label, sack, hits: 0, firstHit: null,
+      stolen: { wood: 0, stone: 0 }, steals: 0, target: null, hitTimer: 0 };
     g.metrics.log(g.t, 'thief', { day: g.day });
-    g.ui.toast('보물을 진 적이 나타났습니다 · 손으로만 잡을 수 있습니다');
+    g.ui.toast(g.p.thiefSteal ? '도둑 마물이 숨어들었습니다 · 건물을 때릴 때마다 자원을 훔칩니다 · 손으로만 잡습니다' : '보물을 진 적이 나타났습니다 · 손으로만 잡을 수 있습니다');
   }
 
-  // 오래 살아 있을수록 보물이 커진다.
+  // 오래 살아 있을수록 보물이 커진다. 도둑 마물은 훔친 만큼이다.
   worth(e) {
     const g = this.g;
+    if (g.p.thiefSteal) { const s = e.thief.stolen; return { k: 1 + e.thief.steals * 0.25, res: Math.round(s.wood + s.stone), ether: 0 }; }
     const k = Math.min(g.p.thiefMaxMult, 1 + (g.t - e.thief.born) / g.p.thiefGrow);
     return { k, res: Math.round(e.thief.base * k), ether: Math.floor(g.p.thiefEther * k) };
   }
@@ -76,6 +78,7 @@ export class Thieves {
     const p = g.p;
     const t = e.thief;
     const r = Math.hypot(e.pos.x, e.pos.z);
+    if (p.thiefSteal && t.state !== 'flee') { this.raid(e, dt); return; }
     if (t.state === 'come') {
       // 마을 앞(반지름 thiefRing)까지 곧장 온다.
       if (r <= p.thiefRing) { t.state = 'circle'; t.circleUntil = g.t + p.thiefCircle; t.a = Math.atan2(e.pos.z, e.pos.x); }
@@ -94,6 +97,52 @@ export class Thieves {
     }
   }
 
+  // 도둑 마물: 건물 사이를 누비며 때릴 때마다 훔친다. 몇 번 훔치면 달아난다.
+  raid(e, dt) {
+    const g = this.g;
+    const p = g.p;
+    const t = e.thief;
+    if (!t.target || !t.target.built || t.target.dead || !g.buildings.includes(t.target)) {
+      const list = g.buildings.filter((b) => b.built && b !== t.last);
+      if (!list.length) { this.flee(e); return; }
+      // 가까운 몇 채 가운데 하나로 간다(마을을 누빈다).
+      list.sort((a, b) => Math.hypot(a.pos.x - e.pos.x, a.pos.z - e.pos.z) - Math.hypot(b.pos.x - e.pos.x, b.pos.z - e.pos.z));
+      t.target = list[Math.floor(g.rng() * Math.min(4, list.length))];
+      t.state = 'raid';
+    }
+    const b = t.target;
+    const dx = b.pos.x - e.pos.x;
+    const dz = b.pos.z - e.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > b.radius + 0.6) { this.step(e, dx / d, dz / d, dt); return; }
+    t.hitTimer += dt;
+    if (t.hitTimer < p.thiefHitEvery) return;
+    t.hitTimer = 0;
+    // 한 번에 낮 수입 몇 초 몫을 훔친다(가진 것보다 많이는 못 훔친다).
+    const want = Math.max(p.thiefRes / 4, (this.dayRate || 0) * p.thiefStealSecs);
+    const wood = Math.min(g.res.wood, want * 0.6);
+    const stone = Math.min(g.res.stone, want * 0.4);
+    g.res.wood -= wood;
+    g.res.stone -= stone;
+    t.stolen.wood += wood;
+    t.stolen.stone += stone;
+    t.steals++;
+    b.pulse = 1;
+    g.ui.float(b.pos, `훔침 −${Math.round(wood + stone)}`, 'var(--bad)');
+    sfx.hit?.();
+    t.last = b;
+    t.target = null;
+    if (t.steals >= p.thiefSteals) this.flee(e);
+  }
+
+  flee(e) {
+    const t = e.thief;
+    const r = Math.hypot(e.pos.x, e.pos.z) || 1;
+    t.state = 'flee';
+    t.dir = { x: e.pos.x / r, z: e.pos.z / r };
+    this.g.ui.toast(`도둑 마물이 달아납니다 · 훔친 것 ${this.worth(e).res}`);
+  }
+
   step(e, dx, dz, dt) {
     const lim = this.g.world.half - 0.6;
     const s = e.speed * dt * (e.thief.state === 'flee' ? this.g.p.thiefFlee : 1);
@@ -109,6 +158,7 @@ export class Thieves {
     t.hits++;
     if (t.firstHit == null) t.firstHit = g.t;
     if (t.state === 'come') return;
+    if (this.g.p.thiefSteal) return; // 도둑 마물은 손이 닿아도 하던 짓을 한다(잡아야 되찾는다)
     const turn = (g.rng() < 0.5 ? -1 : 1) * g.p.thiefTurn;
     const base = t.dir ? Math.atan2(t.dir.z, t.dir.x) : Math.atan2(e.pos.z, e.pos.x);
     const a = base + turn;
@@ -123,6 +173,19 @@ export class Thieves {
   onKill(e) {
     const g = this.g;
     const w = this.worth(e);
+    if (g.p.thiefSteal) {
+      // 잡으면 훔친 것을 모두 돌려받고 덤을 얹어 받는다.
+      const s = e.thief.stolen;
+      const bonus = Math.max(g.p.thiefRes, (this.dayRate || 0) * g.p.thiefBonusSecs);
+      g.addRes('wood', s.wood + bonus * 0.6, 'event');
+      g.addRes('stone', s.stone + bonus * 0.4, 'event');
+      g.res.ether += g.p.thiefEther;
+      g.ui.float(e.pos, `되찾음 +${Math.round(s.wood + s.stone)} · 덤 +${Math.round(bonus)}${g.p.thiefEther ? ` · 에테론 +${g.p.thiefEther}` : ''}`, 'var(--ether)');
+      g.juice.burstAt(e.pos, 3, 30, GOLD);
+      sfx.level();
+      this.close(e, true, { ...w, res: Math.round(s.wood + s.stone + bonus), ether: g.p.thiefEther });
+      return;
+    }
     g.addRes('wood', w.res * 0.6, 'event');
     g.addRes('stone', w.res * 0.4, 'event');
     g.res.ether += w.ether;
@@ -137,7 +200,7 @@ export class Thieves {
   escape(e) {
     const g = this.g;
     const w = this.worth(e);
-    g.ui.toast(`보물을 진 적이 달아났습니다 (보물 ${w.res})`);
+    g.ui.toast(g.p.thiefSteal ? `도둑 마물이 달아났습니다 · 잃은 것 ${w.res}` : `보물을 진 적이 달아났습니다 (보물 ${w.res})`);
     this.close(e, false, w);
     e.dead = true;
     g.scene.remove(e.mesh, e.bar);
@@ -166,6 +229,7 @@ export class Thieves {
       t.label.style.display = p.visible ? '' : 'none';
       t.label.style.left = `${p.x}px`;
       t.label.style.top = `${p.y}px`;
+      if (g.p.thiefSteal) { t.label.textContent = `도둑 · 훔친 것 ${w.res}${t.state === 'flee' ? ' · 도망' : ''}`; continue; }
       const left = t.state === 'circle' ? ` · ${Math.ceil(t.circleUntil - g.t)}초` : t.state === 'flee' ? ' · 도망' : '';
       t.label.textContent = `보물 ${w.res}${w.ether ? ` · 에테론 ${w.ether}` : ''}${left}`;
     }

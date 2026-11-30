@@ -8,12 +8,30 @@ import { LINES } from './defense.js';
 import { POWERS } from './powers.js';
 import { HANDS } from './hands.js';
 import { awakenOf } from './awaken.js';
+import { ENEMY_TYPES, NIGHT_MIX } from './enemies.js';
 import { EVENTS } from './events.js';
 
 const EVENT_NAME = Object.fromEntries(EVENTS.map((e) => [e.id, e.name]));
 
 const costText = (cost) =>
-  Object.entries(cost).map(([k, v]) => `${k === 'wood' ? '나무' : '돌'} ${v}`).join(' · ') || '무료';
+  Object.entries(cost).map(([k, v]) => `${{ wood: '나무', stone: '돌', ether: '에테론' }[k] || k} ${v}`).join(' · ') || '무료';
+
+// 건물 아이콘(선 그림, 24칸). 79번 시안과 같은 굵기.
+const ICON = {
+  house: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5',
+  workshop: 'M3 20V9l5 3V9l5 3V6h8v14zM15 10h2M15 14h2',
+  tower: 'M7 21V10h10v11M5 10V5h3v2h3V5h2v2h3V5h3v5M11 14h2',
+  altar: 'M5 20h14M7 20v-6h10v6M9 14V9h6v5M12 9V4M10 6h4',
+  barracks: 'M3 20V10l9-6 9 6v10zM9 20v-5h6v5M14 4l3-2',
+  forest: 'M8 21v-4M16 21v-3M8 17l-4 0 4-6-3 0 3-5 3 5-3 0 4 6zM16 18h-3l3-4h-2l2-4 2 4h-2l3 4z',
+  rocks: 'M3 19l3-6 4 2 3-5 4 3 4 6zM9 15l2 4M14 13l1 6',
+  lumber: 'M4 18l12-12M8 6l10 10M3 21h18',
+  quarry: 'M3 19l3-6 4 2 3-5 4 3 4 6z',
+  bolt: 'M8 21h8M10 21V12h4v9M13 3l-4 6h4l-3 5',
+  wall: 'M3 20V9l2-2 2 2v11M10 20V9l2-2 2 2v11M17 20V9l2-2 2 2v11M3 13h18M3 17h18',
+  ward: 'M12 3l5 6-5 12-5-12zM7 9h10M4 21h16',
+};
+const icon = (t) => `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[t] || ICON.house}"/></svg>`;
 
 const PHASE_NAME = { day: '낮', night: '밤', dawn: '새벽', tree: '정비' };
 
@@ -35,7 +53,7 @@ export class UI {
         <div class="row sub" data-k="rates"></div>
         <div class="row sub" data-k="citizens"></div>
         ${game.p.workSeats ? '<div class="vs"><div data-k="vshand"></div></div><div class="row sub" data-k="seats"></div>' : ''}
-        ${game.p.lightning ? '<div class="row sub" data-k="bolt"></div>' : ''}
+        ${game.p.lightning || game.p.handChoiceDay ? '<div class="row sub" data-k="bolt"></div>' : ''}
         ${game.p.awaken ? '<div class="row sub" data-k="awk"></div>' : ''}
       </div>
       <div class="phase"><div class="title" data-k="phase"></div><div class="time" data-k="time"></div></div>
@@ -58,6 +76,7 @@ export class UI {
       <div class="banner"></div>
       ${game.p.research ? '<div class="defense"></div>' : ''}
       ${game.p.powers ? '<div class="powers"></div>' : ''}
+      ${game.p.enemyTypes ? '<div class="foes"></div><div class="foeintro"></div>' : ''}
       <div class="hint">${this.hintText()}</div>
     `;
     this.initDefense();
@@ -127,7 +146,7 @@ export class UI {
 
   hintText() {
     const g = this.g;
-    const mode = { sweep: '마우스를 움직이면 반경 안 대상과 자동 상호작용', hold: '좌버튼을 누르고 있으면 상호작용', click: '원이 차면 클릭해 상호작용' }[g.inputMode];
+    const mode = { sweep: '마우스를 움직이면 반경 안 대상과 자동 상호작용', hold: '좌버튼을 누르고 있으면 상호작용', click: g.p.startClick ? '누를 때마다 손길이 닿습니다(한 번이 1.5배) · 강화 트리의 "저절로 뻗는 손"을 사면 쓸기' : '원이 차면 클릭해 상호작용' }[g.inputMode];
     const lines = [`<b>${g.proto.hypothesis} · ${g.proto.title}</b>${g.variant ? ` · ${g.variant}` : ''}`, mode, '카메라: WASD · 휠'];
     if (g.p.hand) lines.push(`<b>${HANDS[g.p.hand].name}</b>: ${HANDS[g.p.hand].tip}`, g.p.bigPairs > 1 ? '권능은 세 번 고릅니다 · 어울리는 권능 둘이 한 번씩 나옵니다 · 3번째 밤 뒤 각성' : g.p.bigAwaken ? '권능은 세 번 고릅니다 · 어울리는 권능은 한 번만 나옵니다 · 3번째 밤 뒤 각성' : g.p.awaken ? '권능은 세 번 고릅니다 · 손과 어울리는 권능이 있으면 3번째 밤 뒤 각성' : '시민을 쓸면 신의 은총(6초 동안 2배로 일함)');
     else if (g.p.lightning) lines.push('번개는 첫 밤 뒤 강화에서 열리고 날마다 더 튑니다 · 노란 결정은 크게 터짐');
@@ -158,6 +177,35 @@ export class UI {
   // ---------- 하단 건설 막대 ----------
   renderBuildBar() {
     const g = this.g;
+    // P15: 정사각형 아이콘 단추, 자세한 것은 마우스를 올리면 뜨는 툴팁으로
+    if (g.p.iconBar) {
+      this.buildBar.classList.add('icons');
+      this.buildBar.innerHTML = g.f.buildings.map((type, i) => {
+        const d = BUILDINGS[type];
+        return `<button class="bbtn ibtn${d.biome ? ' biome' : ''}" data-type="${type}" aria-label="${d.name}"><span class="k">${(i + 1) % 10}</span>${icon(type)}<span class="c" data-cost hidden></span><span data-now hidden></span></button>`;
+      }).join('') + '<div class="btip"></div>';
+      const tip = this.buildBar.querySelector('.btip');
+      const show = (b) => {
+        const type = b.dataset.type;
+        const d = BUILDINGS[type];
+        const cost = g.costOf(type);
+        const parts = Object.entries(cost).map(([k, v]) => `<span style="color:${(g.res[k] || 0) >= v ? 'var(--text)' : 'var(--bad)'}">${{ wood: '나무', stone: '돌', ether: '에테론' }[k]} ${v}</span>`).join(' · ') || '무료';
+        const now = this.nowText(type);
+        tip.innerHTML = `<b>${d.name}</b><div class="d">${this.descOf(d)}</div><div>${parts}</div>${now ? `<div class="m">${now}</div>` : ''}<div class="m">${d.biome ? '눌러서 놓을 자리를 고르세요' : `단축키 ${(g.f.buildings.indexOf(type) + 1) % 10}`}</div>`;
+        const r = b.getBoundingClientRect();
+        const pr = this.buildBar.getBoundingClientRect();
+        tip.style.left = `${r.left - pr.left + r.width / 2}px`;
+        tip.style.display = 'block';
+        this.tipFor = b;
+      };
+      this.buildBar.querySelectorAll('.bbtn').forEach((b) => {
+        b.addEventListener('click', () => { if (g.placing?.type === b.dataset.type) g.cancelPlacing(); else g.startPlacing(b.dataset.type); });
+        b.addEventListener('pointerenter', () => show(b));
+        b.addEventListener('pointerleave', () => { tip.style.display = 'none'; this.tipFor = null; });
+      });
+      this.showBuildTip = show;
+      return;
+    }
     this.buildBar.innerHTML = g.f.buildings.map((type, i) => {
       const d = BUILDINGS[type];
       return `<button class="bbtn" data-type="${type}"><span class="k">${i + 1}</span><div class="n">${d.name}</div><div class="c" data-cost>${costText(g.costOf(type))}</div><div class="c" style="color:var(--muted)">${this.descOf(d)}</div><div class="c now" data-now></div></button>`;
@@ -169,6 +217,9 @@ export class UI {
   }
 
   descOf(def) {
+    // P15: 베이스캠프 판의 건물 설명(에테론 경제)
+    const camp = this.g.p.basecamp && { house: '시민 +1 · 시민이 나무·돌을 캐 온다', workshop: '하나마다 시민 채집 +25%', altar: `에테론이 1분에 ${Math.round(this.g.p.altarRate * 60 * 10) / 10}씩 오른다(낮·밤)`, tower: '밤에 가까운 적을 자동 공격', barracks: this.g.p.autoSoldiers ? `병사 ${this.g.p.barracksCap}명이 저절로 채워진다(${this.g.p.soldierFill || 8}초에 한 명)` : `병사 정원 +${this.g.p.barracksCap}`, bolt: BUILDINGS.bolt.desc, wall: BUILDINGS.wall.desc, ward: BUILDINGS.ward.desc, forest: `나무 ${this.g.p.biomeTrees}그루가 돋는 숲(다시 자람)`, rocks: `바위 ${this.g.p.biomeRocks}개가 돋는 바위밭(다시 자람)` }[Object.keys(BUILDINGS).find((k) => BUILDINGS[k] === def)];
+    if (camp) return camp;
     if (def === BUILDINGS.altar && this.g.p.altarPer) return `하나마다 경험치 +${Math.round(this.g.p.altarPer * 100)}%, 재물 바치기 가능`;
     if (def === BUILDINGS.workshop && this.g.p.workSeats) return `시민 일터 ${this.g.p.workSeats}자리 · 시민 생산 +25%, 손 수입 +${Math.round(this.g.p.handWorkPer * 100)}%`;
     if (def.prod) return `시민 일터 ${this.g.p.workSeats}자리 · ${def.prod === 'wood' ? '나무' : '돌'} 생산 속도·양 +${Math.round(def.per * 100)}%, 손 채집 +${Math.round(this.g.p.handWorkPer * 100)}%`;
@@ -193,6 +244,7 @@ export class UI {
       b.classList.toggle('cant', !g.canAfford(cost));
       b.disabled = g.phase === 'night';
     });
+    if (this.tipFor) this.showBuildTip(this.tipFor); // 열린 툴팁의 값도 갱신
   }
 
   // ---------- 매 프레임 ----------
@@ -206,10 +258,11 @@ export class UI {
     const g = this.g;
     this.q('wood').textContent = fmt(g.res.wood);
     this.q('stone').textContent = fmt(g.res.stone);
-    this.q('ether').textContent = g.res.ether;
+    this.q('ether').textContent = Math.floor(g.res.ether);
     this.q('level').textContent = g.level;
     this.q('xp').textContent = `${Math.floor(g.xp)} / ${Math.ceil(g.xpNeed())}`;
     this.q('xpbar').style.width = `${Math.min(100, (g.xp / g.xpNeed()) * 100)}%`;
+    if (g.p.enemyTypes) this.updateFoes();
     const ps = g.metrics.perSec.slice(-15);
     const d = ps.reduce((a, s) => a + s.direct, 0) / Math.max(1, ps.length);
     const c = ps.reduce((a, s) => a + s.citizen, 0) / Math.max(1, ps.length);
@@ -227,19 +280,25 @@ export class UI {
     if (g.p.awaken) {
       const mine = awakenOf(g.awaken.id);
       const have = g.awaken.ready().map((a) => POWERS.find((x) => x.id === a.power).name);
-      const text = mine ? mine.name : g.day > g.p.awakenDay ? '없음' : have.length ? `짝 ${have.join('·')} · ${g.p.awakenDay}번째 밤 뒤` : '짝 권능 필요';
+      const text = g.p.treeV2
+        ? (mine ? `${mine.name} (쓸기 위에 얹힘)` : have.length ? `짝 ${have.join('·')} · 트리의 권능 가지를 다 강화하면 각성` : `짝 권능 필요(${g.awaken.pairs().map((a) => POWERS.find((x) => x.id === a.power).name).join('·')})`)
+        : g.p.mvpTree
+        ? (mine ? mine.name : !g.p.hand ? '첫 밤 뒤 손을 고릅니다' : have.length ? (g.lv('ready') > 0 ? `짝 ${have.join('·')} · 다음 새벽 각성` : `짝 ${have.join('·')} · 트리의 각성 준비 필요`) : g.lv('ready') > 0 ? '짝 권능 필요' : '짝 권능 + 각성 준비')
+        : mine ? mine.name : g.day > g.p.awakenDay ? '없음' : have.length ? `짝 ${have.join('·')} · ${g.p.awakenDay}번째 밤 뒤` : '짝 권능 필요';
       this.q('awk').innerHTML = `<span>각성</span><span${mine || have.length ? ' class="ether"' : ''}>${text}</span>`;
     }
-    if (g.p.lightning && !g.awaken.replaces) {
+    // MVP는 판 도중에 번개를 고를 수 있어 줄을 미리 만들어 둔다.
+    const boltRow = this.q('bolt');
+    if (boltRow && g.p.lightning && !g.awaken.replaces) {
       const on = g.chain.active();
-      this.q('bolt').innerHTML = `<span>번개</span><span>${on ? `${g.chain.boltJumps()}번 · ${g.chain.boltBranches()}갈래` : '아직 없음'}</span>`;
+      boltRow.innerHTML = `<span>번개</span><span>${on ? `${g.chain.boltJumps()}번 · ${g.chain.boltBranches()}갈래` : '아직 없음'}</span>`;
     }
 
     let title = '';
     let time = '';
     if (g.f.night) {
       title = `${g.day}일차 ${PHASE_NAME[g.phase] || ''} / ${g.p.days}일`;
-      if (g.phase === 'day') time = `밤까지 ${Math.ceil(g.dayTimer)}초${g.enemies.length ? ` · 습격 ${g.enemies.length}마리` : ''}`;
+      if (g.phase === 'day') time = g.p.basecamp ? '베이스캠프 · 준비되면 밤으로 (N)' : `밤까지 ${Math.ceil(g.dayTimer)}초${g.enemies.length ? ` · 습격 ${g.enemies.length}마리` : ''}`;
       else if (g.phase === 'night' && g.night) time = `남은 적 ${g.enemies.length + g.night.spawnLeft}`;
     } else {
       title = g.proto.title;
@@ -274,7 +333,7 @@ export class UI {
     const pw = this.el.querySelector('.powers');
     if (pw && pw.dataset.n !== String(g.powers.own.length)) {
       pw.dataset.n = String(g.powers.own.length);
-      pw.innerHTML = g.powers.own.map((id) => POWERS.find((x) => x.id === id)).map((x) => `<span title="${x.desc}">${x.name}</span>`).join('');
+      pw.innerHTML = [...new Set(g.powers.own)].map((id) => POWERS.find((x) => x.id === id)).map((x) => g.powers.rank(x.id) >= 2 ? `<span title="${x.desc} · Ⅱ: ${x.up}">${x.name} Ⅱ</span>` : `<span title="${x.desc}">${x.name}</span>`).join('');
     }
   }
 
@@ -289,6 +348,41 @@ export class UI {
   }
 
   // 화면 가운데에 크게 알린다.
+  // 83번 12절: 이번 밤(낮에는 다음 밤)의 적 종류 · 수 · 특징
+  updateFoes() {
+    const g = this.g;
+    const el = this.el.querySelector('.foes');
+    if (!el) return;
+    this.foeT = (this.foeT || 0) + 1;
+    if (this.foeT % 3) return; // 0.3초에 한 번
+    const night = g.phase === 'night' && g.night?.mix;
+    const mix = night ? g.night.mix : (g.p.nightMix || NIGHT_MIX)[g.day - 1];
+    if (!mix || g.ended) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    const alive = {};
+    if (night) for (const e of g.enemies) if (e.type) alive[e.type] = (alive[e.type] || 0) + 1;
+    const seen = g.seenTypes || new Set();
+    const rows = Object.keys(mix).map((k) => {
+      const T = ENEMY_TYPES[k];
+      const n = night ? (alive[k] || 0) + (g.night.left?.[k] || 0) : mix[k];
+      const fresh = !seen.has(k);
+      return `<div class="fr${night && n === 0 ? ' gone' : ''}" title="${T.desc}"><i style="background:#${T.color.toString(16).padStart(6, '0')}"></i><b>${T.name}</b><span class="n">${n}</span><span class="tp">${fresh ? '<em>새로</em> ' : ''}${T.tip}</span></div>`;
+    }).join('');
+    const head = night ? `${g.day}일차 밤의 적` : `${g.day}일차 밤에 올 적`;
+    const html = `<div class="fh">${head}</div>${rows}`;
+    if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
+  }
+
+  foeIntro(type) {
+    const T = ENEMY_TYPES[type];
+    const el = this.el.querySelector('.foeintro');
+    if (!el || !T) return;
+    el.innerHTML = `<i style="background:#${T.color.toString(16).padStart(6, '0')}"></i><div><div class="k">새 적</div><b>${T.name}</b><div class="d">${T.desc}</div><div class="st">체력 ${T.hp} · 빠르기 ${T.speed} · 한 대 ${T.dmg}${T.armor ? ` · 막음 ${T.armor}` : ''}</div></div>`;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+  }
+
   banner(title, sub) {
     const el = this.el.querySelector('.banner');
     el.innerHTML = `<b>${title}</b><div>${sub}</div>`;
@@ -334,7 +428,7 @@ export class UI {
     el.textContent = text;
     el.style.color = color;
     this.el.appendChild(el);
-    this.floats.push({ el, pos: pos.clone().setY(1.6), age: 0 });
+    this.floats.push({ el, pos: pos.clone().setY(1.6 + this.g.hAt(pos.x, pos.z)), age: 0 });
   }
 
   // 손맛 판의 +N. 같은 곳의 수입은 0.4초 동안 한 글자로 합쳐지고, 클수록 크게 튄다.
@@ -349,7 +443,7 @@ export class UI {
       const el = document.createElement('div');
       el.className = `float gain ${type}`;
       this.el.appendChild(el);
-      f = { el, key, type, amt, age: 0, pos: pos.clone().setY(y), dx: (Math.random() - 0.5) * (hand ? 46 : 18) };
+      f = { el, key, type, amt, age: 0, pos: pos.clone().setY(y + this.g.hAt(pos.x, pos.z)), dx: (Math.random() - 0.5) * (hand ? 46 : 18) };
       this.floats.push(f);
     }
     f.el.textContent = `+${f.amt >= 10 ? Math.round(f.amt) : fmt(f.amt)}`;
@@ -425,12 +519,27 @@ export class UI {
   openReward(choices, next) {
     const m = this.openModal(`
       <h2>${this.g.p.powers ? '신의 하수인이 권능을 내립니다' : '밤을 넘겼습니다'}</h2>
-      <div class="muted">${this.g.p.powers ? `${this.g.day}일차를 끝냈습니다. 하나를 고르면 이번 판 내내 남습니다. 다른 방법으로는 얻을 수 없습니다.` : '보상 하나를 고르세요.'}</div>
+      <div class="muted">${this.g.p.powers ? `${this.g.p.levelPowers ? `레벨 ${this.g.level}입니다.` : `${this.g.day}일차를 끝냈습니다.`} 하나를 고르면 이번 판 내내 남습니다. 다른 방법으로는 얻을 수 없습니다.` : '보상 하나를 고르세요.'}</div>
       <div class="choices">${choices.map((c, i) => `<button class="choice${c.pair ? ' paired' : ''}" data-i="${i}" data-pid="${c.id}"><div class="n">${c.tag ? `<span class="ptag">${c.tag}</span> ` : ''}${c.name}</div><div class="d">${this.g.p.lightning && c.descBolt ? c.descBolt : c.desc}</div>${c.pair ? `<div class="pair">${c.pair}</div>` : ''}</button>`).join('')}</div>
     `, { closable: false });
     m.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => {
       this.g.pickReward(choices[Number(b.dataset.i)]);
       this.closeModal();
+      next();
+    }));
+  }
+
+  // MVP: 첫 밤 뒤 손의 성질 고르기.
+  openHandChoice(next) {
+    const ids = this.g.p.handPool || ['bolt', 'gaze', 'trail'];
+    const m = this.openModal(`
+      <h2>손의 성질을 고릅니다</h2>
+      <div class="muted">첫 밤을 넘겼습니다. 쓸기는 그대로이고, 손에 하나를 얹습니다. 이번 판 내내 이어지고, 손과 짝인 권능이 모이면 각성합니다.</div>
+      <div class="choices">${ids.map((id) => `<button class="choice" data-pid="${id}"><div class="n">${HANDS[id].name}</div><div class="d">${HANDS[id].tip}</div></button>`).join('')}</div>
+    `, { closable: false });
+    m.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => {
+      this.closeModal();
+      this.g.setHand(b.dataset.pid);
       next();
     }));
   }
@@ -477,12 +586,13 @@ export class UI {
   openTree(isDawn, onDone) {
     const g = this.g;
     g.metrics.treeOpens++;
+    if (g.p.theme === 'orb') { this.openOrbTree(isDawn, onDone); return; }
     const render = () => {
       const nodes = g.treeNodes();
-      const branches = BRANCHES.map((name, bi) => ({ name, nodes: nodes.filter((n) => n.branch === bi).sort((a, b) => a.tier - b.tier) }))
+      const branches = (g.p.branchNames || BRANCHES).map((name, bi) => ({ name, nodes: nodes.filter((n) => n.branch === bi).sort((a, b) => a.tier - b.tier) }))
         .filter((b) => b.nodes.length);
       const window = g.p.treeBuyAnytime || g.phase === 'tree';
-      const note = window ? `에테론 <b style="color:var(--ether)">${g.res.ether}</b> · 노드를 눌러 강화` : '지금은 볼 수만 있습니다. 밤이 지나면 강화할 수 있습니다.';
+      const note = window ? `에테론 <b style="color:var(--ether)">${Math.floor(g.res.ether)}</b> · 노드를 눌러 강화` : '지금은 볼 수만 있습니다. 밤이 지나면 강화할 수 있습니다.';
       m.innerHTML = `
         <h2>강화 트리${isDawn ? ' · 새벽 정비' : ''}</h2>
         <div class="muted">${note}</div>
@@ -513,10 +623,158 @@ export class UI {
     render();
   }
 
+  // MVP 테마(보랏빛 오브): 오브 중심에서 세 갈래가 퍼지는 2D 보드. 8px 넘게 끌면 보드가 움직인다.
+  // 보드 크기 = 트리 크기 + 상하좌우로 화면 절반의 여백(79번 4.1).
+  openOrbTree(isDawn, onDone) {
+    const g = this.g;
+    const m = this.openModal('', { closable: !isDawn, onClose: isDawn ? onDone : undefined });
+    m.classList.add('orbtree');
+    const ANG = [-90, 150, 30];
+    const NAMES = g.p.branchNames || ['손', '마을', '방어'];
+    let pan = this.orbPan || null;
+    const render = () => {
+      const VW = m.clientWidth || innerWidth;
+      const VH = m.clientHeight || innerHeight;
+      const nodes = g.treeNodes();
+      const raw = {};
+      const parent = {};
+      // 새 트리(81번)는 노드마다 자리와 부모가 정해져 있다.
+      if (g.p.treeV2) for (const n of nodes) { raw[n.id] = [n.x, n.y]; parent[n.id] = n.parent; }
+      else for (let b = 0; b < 3; b++) {
+        const list = nodes.filter((n) => n.branch === b).sort((a, c) => a.tier - c.tier);
+        list.forEach((n, i) => {
+          const a = ((ANG[b] + (i === 0 ? 0 : i % 2 ? -10 : 10)) * Math.PI) / 180;
+          const r = 130 + i * 100;
+          raw[n.id] = [Math.cos(a) * r, Math.sin(a) * r];
+          parent[n.id] = n.req && list.some((x) => x.id === n.req) ? n.req : i > 0 ? list[i - 1].id : 'c';
+        });
+      }
+      raw.c = [0, 0];
+      // 손과 짝인 권능 가지: 끝 노드가 보이면 그 너머에 각성 자리(금색)를 보여 준다.
+      const awSpots = [];
+      if (g.p.treeV2 && g.awaken.on) {
+        for (const pair of g.awaken.pairs()) {
+          const last = nodes.find((n) => n.pw === pair.power && n.aw);
+          if (!last || g.lv(last.parent) <= 0) continue;
+          raw['aw_' + pair.id] = last.aw;
+          awSpots.push({ pair, from: last.id, done: g.awaken.id === pair.id, other: g.awaken.id && g.awaken.id !== pair.id });
+        }
+      }
+      const xs = Object.values(raw).map((q) => q[0]);
+      const ys = Object.values(raw).map((q) => q[1]);
+      const pad = 80;
+      const minX = Math.min(...xs) - pad;
+      const minY = Math.min(...ys) - pad;
+      const treeW = Math.max(...xs) + pad - minX;
+      const treeH = Math.max(...ys) + pad - minY;
+      const bw = treeW + VW;
+      const bh = treeH + VH;
+      const ox = VW / 2 - minX;
+      const oy = VH / 2 - minY;
+      const P = (id) => [raw[id][0] + ox, raw[id][1] + oy];
+      const clamp = (x, y) => [Math.min(0, Math.max(VW - bw, x)), Math.min(0, Math.max(VH - bh, y))];
+      if (!pan) pan = clamp(VW / 2 - ox, VH / 2 - oy + 20);
+      pan = clamp(pan[0], pan[1]);
+      const st = {};
+      for (const n of nodes) st[n.id] = g.nodeState(n);
+      // 드러남 규칙(81번 3.3): 처음엔 중심에서 거리 1만, 부모를 한 단계라도 사면 그 아래가 나타난다.
+      const shown = nodes.filter((n) => parent[n.id] === 'c' || (st[parent[n.id]] && st[parent[n.id]].lvl > 0));
+      const own = (id) => id === 'c' || (st[id] && st[id].lvl > 0);
+      const lines = shown.map((n) => {
+        const [x1, y1] = P(parent[n.id]);
+        const [x2, y2] = P(n.id);
+        const on = own(parent[n.id]) && own(n.id);
+        const reach = own(parent[n.id]) && st[n.id].canBuy;
+        const c = on ? 'rgba(214,196,255,0.75)' : reach ? 'rgba(200,176,255,0.45)' : 'rgba(150,130,210,0.18)';
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${on ? 1.6 : 1}"/>`;
+      }).join('');
+      const tns = shown.map((n) => {
+        const s = st[n.id];
+        const [x, y] = P(n.id);
+        const cls = ['tn', s.lvl > 0 ? 'own' : '', s.canBuy ? 'avail' : '', n.id === 'ready' || n.end ? 'gold' : '', n.pw ? 'pw' : ''].join(' ');
+        const lab = s.lvl > 0 || s.canBuy || n.id === 'ready' ? '' : ' lock';
+        if (s.pwLock) return `<button class="${cls} pwlock" data-id="${n.id}" style="left:${x}px;top:${y}px">🔒</button><div class="tl lock" style="left:${x}px;top:${y + 30}px">${g.nodeName(n)}</div>`;
+        return `<button class="${cls}" data-id="${n.id}" style="left:${x}px;top:${y}px">${s.lvl}/${n.max}</button><div class="tl${lab}" style="left:${x}px;top:${y + 30}px">${g.nodeName(n)}</div>`;
+      }).join('') + awSpots.map((a) => {
+        const [x, y] = P('aw_' + a.pair.id);
+        return `<div class="tn awk${a.done ? ' done' : ''}${a.other ? ' other' : ''}" style="left:${x}px;top:${y}px;width:58px;height:58px;margin:-29px 0 0 -29px">${a.done ? '각성' : '?'}</div><div class="tl awkl" style="left:${x}px;top:${y + 34}px">${a.other ? '각성은 한 판에 하나' : `각성 · ${a.pair.name}`}</div>`;
+      }).join('');
+      const awLines = awSpots.map((a) => { const [x1, y1] = P(a.from); const [x2, y2] = P('aw_' + a.pair.id); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(240,213,138,${a.done ? 0.9 : 0.35})" stroke-width="1.4" stroke-dasharray="${a.done ? '' : '4 4'}"/>`; }).join('');
+      const window = g.p.treeBuyAnytime || g.phase === 'tree';
+      m.innerHTML = `
+        <div class="view"><div class="board" style="width:${bw}px;height:${bh}px;transform:translate(${pan[0]}px,${pan[1]}px)">
+          <div class="glow" style="left:${ox}px;top:${oy}px"></div>
+          <svg class="lines" width="${bw}" height="${bh}">${lines}${awLines}</svg>
+          <div class="orbhalo" style="left:${ox}px;top:${oy}px"></div>
+          <div class="orbx" style="left:${ox}px;top:${oy}px"><i class="sw"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="rim"></i><i class="hl"></i><i class="sp"></i><i class="ref"></i></div>
+          <div class="olabel" style="left:${ox}px;top:${oy + 40}px">영혼의 손길</div>
+          ${tns}
+          <div class="tip"></div>
+        </div></div>
+        <div class="head"><h2>강화 트리${isDawn ? ' · 새벽 정비' : ''}</h2><div class="muted">${window ? `에테론 <b style="color:var(--ether)">${Math.floor(g.res.ether)}</b> · 노드를 눌러 강화` : '지금은 볼 수만 있습니다. 밤이 지나면 강화할 수 있습니다.'}</div></div>
+        <div class="foot"><span class="hintx">끌어서 둘러보기</span><button class="btn primary" data-a="close">${isDawn ? `${g.day + 1}일차 시작` : '닫기 (T)'}</button></div>`;
+      const view = m.querySelector('.view');
+      const board = m.querySelector('.board');
+      const tip = m.querySelector('.tip');
+      let drag = null;
+      let moved = false;
+      view.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault(); // 글자 선택·기본 끌기를 막는다(누르기는 click으로 그대로 들어온다)
+        drag = { x: e.clientX, y: e.clientY, p: pan };
+        moved = false;
+      });
+      view.addEventListener('dragstart', (e) => e.preventDefault());
+      view.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        if (!moved && Math.hypot(dx, dy) < 8) return; // 조금 움직인 것은 누르기로 본다
+        if (!moved) { moved = true; view.classList.add('drag'); try { view.setPointerCapture(e.pointerId); } catch (_) { /* 없음 */ } }
+        pan = clamp(drag.p[0] + dx, drag.p[1] + dy);
+        this.orbPan = pan;
+        board.style.transform = `translate(${pan[0]}px,${pan[1]}px)`;
+        tip.style.display = 'none';
+      });
+      const end = () => { drag = null; view.classList.remove('drag'); };
+      view.addEventListener('pointerup', end);
+      view.addEventListener('pointercancel', end);
+      m.querySelectorAll('.tn').forEach((b) => {
+        const n = nodes.find((x) => x.id === b.dataset.id);
+        b.addEventListener('pointerenter', () => {
+          if (drag && moved) return;
+          const s = g.nodeState(n);
+          const [x, y] = P(n.id);
+          const pwName = n.pw && (POWERS.find((x) => x.id === n.pw) || {}).name;
+          const costLine = s.pwLock ? `<span style="color:var(--bad)">🔒 권능 「${pwName}」을(를) 얻어야 강화할 수 있습니다</span><div class="s">레벨업 카드에서 고를 수 있습니다</div>` : s.maxed ? '<span style="color:var(--good)">최대</span>' : !s.reqOk ? `먼저: ${s.reqName}` : s.gated ? `${s.gate}일차 밤 이후` : `<span style="color:${s.canBuy ? 'var(--ether)' : 'var(--bad)'}">에테론 ${s.cost}</span>`;
+          tip.innerHTML = `<b style="color:${n.id === 'ready' ? 'var(--warn)' : 'var(--text)'}">${g.nodeName(n)}</b><div class="s">${NAMES[n.branch] || ''} · 단계 ${s.lvl} / ${n.max}</div><div class="e">${g.nodeDesc(n)}</div><div>${costLine}</div>`;
+          const right = x >= ox;
+          tip.style.left = `${right ? x + 40 : x - 40 - 230}px`;
+          tip.style.top = `${y - 50}px`;
+          tip.style.display = 'block';
+        });
+        b.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+        b.addEventListener('click', () => {
+          if (moved) return;
+          if (g.buyNode(n)) { this.orbPan = pan; render(); }
+        });
+      });
+      m.querySelector('[data-a="close"]').addEventListener('click', () => { this.orbPan = pan; this.closeModal(); });
+    };
+    render();
+  }
+
   openSummary(result) {
     const g = this.g;
     const s = g.metrics.summary(g.t, result);
     s.chainOn = !!g.p.chain;
+    if (g.p.basecamp) s.etherFrom = Object.fromEntries(Object.entries(g.etherFrom).map(([k, v]) => [k, Math.round(v)]));
+    if (g.p.mvpTree) {
+      s.sweepAt = g.sweepAt == null ? null : Math.round(g.sweepAt);
+      s.handPick = g.hands.id || null;
+      const ar = g.metrics.events?.find?.((e) => e.type === 'awakenReady');
+      s.awakenReadyDay = g.awakenReadyAt == null ? null : (ar?.day ?? g.day);
+    }
     s.spend = { ...g.defense.spend };
     s.research = { ...g.defense.levels };
     s.trained = g.troops.trained;

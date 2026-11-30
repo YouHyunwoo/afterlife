@@ -38,7 +38,8 @@ export class DayEvents {
     this.buffs = this.buffs.filter((b) => !b.today);
     this.nightMult = 1;
     this.g.recompute();
-    const id = this.order[d - 1];
+    // MVP: 날마다 나온다(선택지 셋이라 같은 이벤트가 다시 나와도 된다).
+    const id = g.p.eventThree ? EVENTS[Math.floor(g.rng() * EVENTS.length)].id : this.order[d - 1];
     if (!id) { this.plan = null; return; }
     const span = g.p.dayLength - g.p.eventEarly - g.p.eventLate;
     this.plan = { id, at: g.p.dayLength - (g.p.eventEarly + g.rng() * span) };
@@ -116,6 +117,7 @@ export class DayEvents {
     const g = this.g;
     const def = EVENTS.find((e) => e.id === id);
     const o = this.offer(id);
+    if (g.p.eventThree) { this.askThree(id); return; }
     if (g.p.eventModal) { this.ask(def, o); return; }
     const pos = this.spot();
     const color = KIND[def.kind].color;
@@ -160,6 +162,36 @@ export class DayEvents {
       g.ui.closeModal();
       if (b.dataset.pid === 'take') this.accept();
       else this.expire('지나쳐');
+    }));
+  }
+
+  // MVP: 선택지 셋(하나는 선물) + 지나치기. 고른 하나만 받는다.
+  askThree(first) {
+    const g = this.g;
+    const ids = [first];
+    const pool = EVENTS.map((e) => e.id).filter((x) => x !== first);
+    while (ids.length < 3 && pool.length) ids.push(pool.splice(Math.floor(g.rng() * pool.length), 1)[0]);
+    if (!ids.some((x) => EVENTS.find((e) => e.id === x).kind === 'gift')) ids[2] = EVENTS.find((e) => e.kind === 'gift' && !ids.includes(e.id)).id;
+    const defs = ids.map((x) => EVENTS.find((e) => e.id === x));
+    const offers = ids.map((x) => this.offer(x));
+    this.cur = { def: defs[0], offer: offers[0], modal: true, pos: g.cursor.pos.clone(), age: 0, held: 0, shownAt: g.t, real: performance.now(), three: ids };
+    g.metrics.log(g.t, 'event', { id: ids.join('/'), day: g.day });
+    const card = (def, o, i) => `<button class="choice event-modal ${def.kind}" data-pid="${def.id}" data-i="${i}"><div class="k">${KIND[def.kind].name}</div><div class="n">${def.name}</div><div class="rows">${o.gain.map((t) => `<div class="g">+ ${t}</div>`).join('')}${o.cost.map((t) => `<div class="c">− ${t}</div>`).join('') || '<div class="none">잃는 것 없음</div>'}</div></button>`;
+    const m = g.ui.openModal(`
+      <h2>낮에 찾아온 일</h2>
+      <div class="muted">셋 가운데 하나를 받거나 모두 지나칩니다. 지나쳐도 잃는 것은 없습니다.</div>
+      <div class="choices">${defs.map((d, i) => card(d, offers[i], i)).join('')}
+        <button class="choice" data-pid="pass"><div class="n">모두 지나치기</div><div class="d">아무것도 잃지 않습니다</div></button>
+      </div>
+    `, { closable: false });
+    m.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => {
+      this.cur.decideReal = Math.round((performance.now() - this.cur.real) / 100) / 10;
+      g.ui.closeModal();
+      if (b.dataset.pid === 'pass') { this.expire('지나쳐'); return; }
+      const i = Number(b.dataset.i);
+      this.cur.def = defs[i];
+      this.cur.offer = offers[i];
+      this.accept();
     }));
   }
 

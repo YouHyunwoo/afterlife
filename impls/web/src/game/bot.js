@@ -45,7 +45,7 @@ const RATIO = { house: 30, workshop: 14, altar: 17, tower: 12 };
 const byRatio = (g) => [...g.f.buildings].sort((a, b) => countAll(g, a) / RATIO[a] - countAll(g, b) / RATIO[b]);
 const countAll = (g, type) => g.buildings.filter((b) => b.type === type).length;
 
-const PRIORITY = ['awaken', 'radius', 'speed', 'power', 'ripple', 'surge', 'bounty', 'echo', 'villageEcho', 'multi', 'strike'];
+const PRIORITY = ['sweep', 'dSoul', 'j1', 'j2', 'p1', 'p2', 'awaken', 'radius', 'speed', 'power', 'multi', 'ready', 'ripple', 'surge', 'bounty', 'echo', 'villageEcho', 'multi', 'strike'];
 function buyPriority(g) {
   for (let guard = 0; guard < 30; guard++) {
     const opts = g.treeNodes().filter((n) => g.nodeState(n).canBuy);
@@ -310,6 +310,7 @@ export function run(g, seconds, styleName = 'balanced') {
   let retarget = 0;
   let goal = null;
   const moveState = {};
+  const st0 = {};
   const errors = [];
   w.pointerInside = true;
   const ray = w.raycaster.ray;
@@ -319,7 +320,7 @@ export function run(g, seconds, styleName = 'balanced') {
     for (let i = 0; i < seconds / dt; i++) {
       if (g.ended) break;
       if (g.paused) {
-        for (let k = 0; k < 3 && g.paused; k++) handleModal(g, style);
+        for (let k = 0; k < 6 && g.paused; k++) handleModal(g, style);
         if (g.paused) { errors.push(`멈춤: ${g.phase}`); break; }
       }
       retarget -= dt;
@@ -346,6 +347,9 @@ export function run(g, seconds, styleName = 'balanced') {
         const step = Math.min(d, (goal.pos.speed || style.cursorSpeed) * dt);
         if (d > 0.001) { mg.x += (dx / d) * step; mg.z += (dz / d) * step; }
       }
+      if (g.inputMode === 'click') g.cursor.clickQueued = true; // 클릭 시작: 봇은 쉬지 않고 누른다
+      // 베이스캠프: 3초 동안 짓고 강화한 뒤 밤으로 간다
+      if (g.p.basecamp && g.phase === 'day') { st0.camp = (st0.camp || 0) + dt; if (st0.camp > (style.campWait || 3)) { st0.camp = 0; g.startNight(); } }
       if (style.tree === 'cheapest' && g.p.treeBuyAnytime) buyCheapest(g);
       if (retarget === style.retarget) tryBuild(g, style.build(g), style.wide ? WIDE_SPOTS : SPOTS); // 1초에 한 번만 건설을 시도한다
       if (style.tree === 'priority' && g.p.treeBuyAnytime && i % 20 === 0) buyPriority(g);
@@ -365,4 +369,58 @@ export function run(g, seconds, styleName = 'balanced') {
   }
   ray.intersectPlane = orig;
   return { errors, summary: g.metrics.summary(g.t, g.ended ? 'ended' : 'running') };
+}
+
+// ---------- P15 베이스캠프 시험 봇(82·83번) ----------
+// mode 'bal': 1~2일은 손, 3일부터 바이옴·방어 건물·방어 노드에 고르게 쓴다. 'hand': 에테론은 손 노드에만, 방어 건물 없음.
+// 낮은 dayLen초 동안 머문 뒤 밤으로 간다. 밤마다 누가 처치했는지(손/망루/병사 %)와 무너진 건물을 돌려준다.
+const HAND_NODES = ['dSoul', 'radius', 'speed', 'power', 'multi', 'ripple', 'surge', 'echo', 'villageEcho', 'p1', 'p2', 'j1', 'j2', 's1', 's2', 'f1', 'f2'];
+export function campSim(g, mode = 'bal', dayLen = 90) {
+  const ratio = mode === 'hand' ? { house: 8, workshop: 3, altar: 2 } : { house: 8, workshop: 3, altar: 2, tower: 6, bolt: 4, ward: 2, barracks: 2 };
+  const cnt = (t) => g.buildings.filter((b) => b.type === t).length;
+  BOT_STYLES._camp = { ...BOT_STYLES.village, tree: 'none', campWait: 99999, offer: false, build: (gg) => gg.f.buildings.filter((b) => ratio[b]).sort((a, b) => cnt(a) / ratio[a] - cnt(b) / ratio[b]) };
+  const buyTree = () => {
+    for (let k = 0; k < 40; k++) {
+      let opts = g.treeNodes().filter((n) => g.nodeState(n).canBuy);
+      if (mode === 'hand') opts = opts.filter((n) => HAND_NODES.includes(n.id));
+      else if (g.day <= 2) opts = opts.filter((n) => HAND_NODES.includes(n.id) || n.id === 'eKill');
+      if (!opts.length) return;
+      opts.sort((a, b) => g.nodeState(a).cost - g.nodeState(b).cost);
+      g.buyNode(opts[0]);
+    }
+  };
+  const biome = () => {
+    if (mode === 'hand' || g.day < 2) return;
+    for (const type of ['forest', 'rocks']) {
+      const c = g.costOf(type);
+      if (g.res.ether < c.ether + 15) continue;
+      for (let t = 0; t < 40; t++) {
+        const a = g.rng() * 6.28;
+        const r = 12 + g.rng() * 10;
+        g.startPlacing(type);
+        g.placing.ghost.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+        g.placing.valid = g.isFree(g.placing.ghost.position, 2.5);
+        const ok = g.placing.valid;
+        if (ok) g.tryPlace();
+        g.cancelPlacing();
+        if (ok) break;
+      }
+    }
+  };
+  const nights = [];
+  const errors = [];
+  for (let d = 1; d <= g.p.days && !g.ended; d++) {
+    for (let s = 0; s < dayLen; s += 10) { buyTree(); biome(); errors.push(...run(g, 10, '_camp').errors); if (g.phase !== 'day') break; }
+    buyTree();
+    const before = { ...g.metrics.kills };
+    const lost0 = g.metrics.buildingsLost;
+    g.startNight();
+    for (let guard = 0; g.phase === 'night' && !g.ended && guard < 60; guard++) errors.push(...run(g, 5, '_camp').errors);
+    const k = {};
+    for (const key of Object.keys(g.metrics.kills)) k[key] = g.metrics.kills[key] - before[key];
+    const tot = Object.values(k).reduce((a, b) => a + b, 0) || 1;
+    nights.push({ d, hand: Math.round((100 * (k.player + k.chain)) / tot), tower: Math.round((100 * k.tower) / tot), troop: Math.round((100 * k.troop) / tot), lost: g.metrics.buildingsLost - lost0, lv: g.level, ether: Math.floor(g.res.ether), def: `${cnt('tower')}/${cnt('bolt')}/${cnt('ward')}/${cnt('barracks')}` });
+    for (let t = 0; t < 4 && g.phase !== 'day' && !g.ended; t++) run(g, 0.1, '_camp');
+  }
+  return { mode, result: !g.ended ? 'running' : g.buildings.includes(g.townhall) ? 'victory' : 'defeat', nights, errors: [...new Set(errors)].slice(0, 3), powers: g.powers.own.join(',') };
 }

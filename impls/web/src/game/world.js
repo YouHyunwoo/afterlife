@@ -25,6 +25,7 @@ export class World {
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 400);
     this.target = new THREE.Vector3();
     this.distance = 50;
+    this.yaw = 0; // 0이면 정면, π/4면 쿼터뷰
     this.shake = 0;
 
     this.hemi = new THREE.HemisphereLight(0xcfe0ff, 0x202018, 1.0);
@@ -117,24 +118,41 @@ export class World {
     const speed = this.distance * 0.9 * dt;
     let dx = 0;
     let dz = 0;
-    if (k.has('w') || k.has('arrowup')) dz -= 1;
-    if (k.has('s') || k.has('arrowdown')) dz += 1;
-    if (k.has('a') || k.has('arrowleft')) dx -= 1;
-    if (k.has('d') || k.has('arrowright')) dx += 1;
+    let f = 0;
+    let r = 0;
+    if (k.has('w') || k.has('arrowup')) f += 1;
+    if (k.has('s') || k.has('arrowdown')) f -= 1;
+    if (k.has('a') || k.has('arrowleft')) r -= 1;
+    if (k.has('d') || k.has('arrowright')) r += 1;
+    // 카메라가 보는 쪽 기준으로 움직인다
+    const sy = Math.sin(this.yaw);
+    const cy = Math.cos(this.yaw);
+    dx = -sy * f + cy * r;
+    dz = -cy * f - sy * r;
     this.target.x = THREE.MathUtils.clamp(this.target.x + dx * speed, -this.half, this.half);
     this.target.z = THREE.MathUtils.clamp(this.target.z + dz * speed, -this.half, this.half);
 
     const cam = this.camera;
+    const flat = Math.cos(ELEVATION) * this.distance;
     cam.position.set(
-      this.target.x,
+      this.target.x + Math.sin(this.yaw) * flat,
       Math.sin(ELEVATION) * this.distance,
-      this.target.z + Math.cos(ELEVATION) * this.distance,
+      this.target.z + Math.cos(this.yaw) * flat,
     );
     cam.lookAt(this.target);
     cam.updateMatrixWorld();
 
     this.raycaster.setFromCamera(this.ndc, cam);
     this.raycaster.ray.intersectPlane(this.plane, this.mouseGround);
+    // 높낮이 땅: 그 자리 높이의 평면에 몇 번 다시 맞춘다. 게임 좌표는 x·z만 쓰므로 y는 0으로 둔다.
+    if (this.heightAt) {
+      for (let k = 0; k < 4; k++) {
+        this.plane.constant = -this.heightAt(this.mouseGround.x, this.mouseGround.z);
+        this.raycaster.ray.intersectPlane(this.plane, this.mouseGround);
+      }
+      this.plane.constant = 0;
+      this.mouseGround.y = 0;
+    }
 
     // 흔들림은 마우스 좌표를 구한 뒤에 적용해 손길 위치가 튀지 않게 한다.
     if (this.shake > 0) {
