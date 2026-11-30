@@ -209,7 +209,7 @@ export class Game {
 
   // ---------- 생성 ----------
   buildCursor() {
-    const c = M.cursorMeshes();
+    const c = M.cursorMeshes(!!this.p.terrainHeight); // 높낮이 땅에서는 지형에 가리지 않게
     this.cursorMesh = c;
     this.scene.add(c.disk, c.ring, c.charge);
   }
@@ -240,7 +240,8 @@ export class Game {
     const addClusters = (type, n) => {
       for (let i = 0; i < n; i++) {
         const ang = this.rng() * Math.PI * 2;
-        const dist = 9 + this.rng() * (this.p.clusterRange ?? this.world.half - 13); // 84번: 맵이 넓어도 처음 자원은 마을 가까이
+        const near = i < (this.p.clustersNear || 0); // 처음 몇 무리는 마을 가까이
+        const dist = near ? 9 + this.rng() * 11 : (this.p.clusterMin ?? 9) + this.rng() * (this.p.clusterRange ?? this.world.half - 13); // 84번: 맵이 넓어도 처음 자원은 마을 가까이
         let x = Math.cos(ang) * dist;
         let z = Math.sin(ang) * dist;
         if (this.terrain) ({ x, z } = this.terrain.nearestOpen(x, z)); // 무리 가운데는 지나갈 수 있는 땅에
@@ -259,7 +260,9 @@ export class Game {
         const pos = new THREE.Vector3(c.x + (this.rng() * 2 - 1) * 4, 0, c.z + (this.rng() * 2 - 1) * 4);
         if (pos.length() < 6) continue;
         if (!this.isFree(pos, 0.5)) continue;
-        this.addResource(type, pos);
+        const e = this.addResource(type, pos);
+        // 84번 8절: 자연 자원은 자원을 훨씬 많이 갖는다(크게 그림)
+        if (e && this.p.naturalRich) { e.max *= this.p.naturalRich; e.remaining = e.max; e.baseScale *= 1.5; e.radius = 0.7; e.natural = true; }
         placed++;
       }
     };
@@ -635,7 +638,7 @@ export class Game {
     // 84번: 바이옴은 수치가 있다. 캔 것이 다시 자랄 때마다 1씩 줄고, 0이 되면 더 자라지 않는다.
     // 바닥은 숲이면 초록, 바위밭이면 회색. 수치가 줄수록 옅어지고, 다하면 원래 땅색으로 돌아간다.
     const lifeOn = this.p.biomeRegrow != null;
-    const biome = lifeOn ? { type, x: pos.x, z: pos.z, alive: 0, life: 0, max: 0, pending: 0 } : null;
+    const biome = lifeOn ? { type, x: pos.x, z: pos.z, alive: 0, life: 0, max: 0, pending: 0, born: this.t } : null;
     if (lifeOn) (this.biomeList = this.biomeList || []).push(biome);
     else this.clusters.push({ type, x: pos.x, z: pos.z }); // P15: 자원 무리 하나가 늘어난다
     const n = ((type === 'wood' ? this.p.biomeTrees : this.p.biomeRocks) + 2 * this.lv('bioSize')) * (1 + (this.powers.rank('plenty') || 0));
@@ -646,7 +649,7 @@ export class Game {
       const q = new THREE.Vector3(pos.x + Math.cos(a) * r, 0, pos.z + Math.sin(a) * r);
       if (!this.isFree(q, 0.5)) continue;
       const res = this.addResource(type, q);
-      if (res && biome) { res.home = biome; biome.alive++; }
+      if (res && biome) { res.home = biome; biome.alive++; res.base = res.max; res.scale0 = res.baseScale; }
       made++;
     }
     this.juice.burstAt(pos, 3, 30, type === 'wood' ? 0x7bd88f : 0xc0c8d8);
@@ -839,6 +842,7 @@ export class Game {
     const heard = picked.find((c) => c.e.kind === 'enemy' || c.e.kind === 'resource')?.e;
     if (heard && (!this.juice.on || heard.kind === 'enemy')) sfx.touch(heard.kind === 'enemy' ? 'enemy' : heard.type);
     for (const c of picked) this.interact(c.e, 'player', s.power);
+    if (this.p.hideDayTouch && this.phase === 'day') return; // 84번(P16): 낮에는 손길 효과를 숨긴다
     this.frenzy.touch(cp);
     this.hands.touch(cp);
     this.powers.onTouch(cp);
@@ -967,11 +971,24 @@ export class Game {
       b.alive--;
       if (b.life > 0) { b.life--; b.pending++; this.respawnQueue.push({ type: e.type, at: this.t + this.s.respawn, home: b }); }
       this.biomeLook(b);
-    } else if (!e.grove && !(e.core && this.p.coreByDay)) this.respawnQueue.push({ type: e.type, at: this.t + this.s.respawn });
+    } else if (!e.grove && !(e.core && this.p.coreByDay) && !(e.natural && this.p.naturalNoRegrow)) this.respawnQueue.push({ type: e.type, at: this.t + this.s.respawn });
     this.chain.onPop(e, 'resource', source, wave);
   }
 
   updateRespawn() {
+    // 84번 8절: 바이옴은 오래 둘수록 자원이 커져(biomeMature초에 자연 자원만큼) 다시 돋는 것도 크다
+    if (this.p.biomeMature && this.biomeList?.length) {
+      if (this.t >= (this.biomeGrowAt || 0)) {
+        this.biomeGrowAt = this.t + 1;
+        const rich = this.p.naturalRich || 1;
+        for (const r of this.resources) {
+          if (!r.home || !r.base) continue;
+          const m = Math.min(1, (this.t - r.home.born) / this.p.biomeMature);
+          const target = r.base * (1 + (rich - 1) * m);
+          if (target > r.max) { r.remaining += target - r.max; r.max = target; r.baseScale = r.scale0 * (1 + 0.5 * m); }
+        }
+      }
+    }
     for (let i = this.respawnQueue.length - 1; i >= 0; i--) {
       const q = this.respawnQueue[i];
       if (this.t < q.at) continue;
@@ -984,7 +1001,7 @@ export class Game {
         const pos = new THREE.Vector3(c.x + (this.rng() * 2 - 1) * spread, 0, c.z + (this.rng() * 2 - 1) * spread);
         if (pos.length() > 6 && this.isFree(pos, 0.5)) {
           const r = this.addResource(q.type, pos);
-          if (r && q.home) { r.home = q.home; q.home.alive++; q.home.pending--; }
+          if (r && q.home) { r.home = q.home; q.home.alive++; q.home.pending--; r.base = r.max; r.scale0 = r.baseScale; }
           placed = true;
           break;
         }
@@ -1415,6 +1432,15 @@ export class Game {
     let x = side === 0 ? -h : side === 1 ? h : u;
     let z = side === 2 ? -h : side === 3 ? h : u;
     if (this.p.spawnRadius) { const a = this.rng() * Math.PI * 2; x = Math.cos(a) * this.p.spawnRadius; z = Math.sin(a) * this.p.spawnRadius; } // 84번: 넓은 맵에서는 마을 둘레 고리에서
+    const paths = this.terrain?.paths;
+    if (paths?.length) {
+      // 84번 8절: 길 하나를 골라, 마을 범위(또는 산맥 고리) 바로 바깥의 길 위에서 나온다
+      const want = Math.max(this.villageRadius(), (this.terrain.ringR || 0) + 4) + 4;
+      const path = paths[Math.floor(this.rng() * paths.length)];
+      const pt = path.find((q) => Math.hypot(q.x, q.z) >= want) || path[path.length - 1];
+      x = pt.x;
+      z = pt.z;
+    }
     const spread = 1 + Math.sqrt(size) * 0.6;
     for (let i = 0; i < size; i++) {
       const pos = new THREE.Vector3(x + (this.rng() * 2 - 1) * spread, 0, z + (this.rng() * 2 - 1) * spread);
@@ -1437,12 +1463,22 @@ export class Game {
   // 등불: +25%, 등불 Ⅱ: +60%
   beaconK() { return [1, 1.25, 1.6][Math.min(2, this.powers.rank('beacon'))]; }
 
-  towerRangeK() { return this.beaconK(); }
+  towerRangeK(b) { return this.beaconK() * (b && this.highGround(b) ? 1.3 : 1); }
+
+  // 84번 8절: 높은 곳(highGround 이상)에 선 방어 건물
+  highGround(b) { return this.p.highGround != null && this.hAt(b.pos.x, b.pos.z) >= this.p.highGround; }
+
+  // 마을 범위: 회관에서 가장 먼 건물 + 여유(84번 8절). 적은 이 바깥에서 나온다
+  villageRadius() {
+    let r = 0;
+    for (const b of this.buildings) if (!b.def.biome) r = Math.max(r, Math.hypot(b.pos.x, b.pos.z) + b.radius);
+    return r + (this.p.villageMargin ?? 6);
+  }
 
   towerFire(b, dt) {
     b.towerTimer += dt * this.hands.rate(b) * (1 + 0.12 * this.lv('dRate')) / (this.p.towerEvery || 1);
     if (b.towerTimer < 1) return;
-    const range = this.p.towerRange * (1 + 0.15 * this.lv('dRange')) * this.towerRangeK();
+    const range = this.p.towerRange * (1 + 0.15 * this.lv('dRange')) * this.towerRangeK(b);
     const shots = this.lv('dDouble') ? 2 : 1;
     const dmg = this.s.towerDamage * this.beaconK() * this.powers.blessing(b);
     const picked = [];
@@ -1473,7 +1509,7 @@ export class Game {
     const big = this.lv('zBig') ? 1.3 : 1;
     b.towerTimer += dt * this.hands.rate(b) * (1 + 0.12 * this.lv('zRate')) / 2;
     if (b.towerTimer < 1) return;
-    const range = 4.5 * big * this.towerRangeK();
+    const range = 4.5 * big * this.towerRangeK(b);
     let cur = this.nearest(this.enemies, b.pos, (e) => !e.thief && !e.dead && Math.hypot(e.pos.x - b.pos.x, e.pos.z - b.pos.z) <= range);
     if (!cur) return;
     b.towerTimer = 0;

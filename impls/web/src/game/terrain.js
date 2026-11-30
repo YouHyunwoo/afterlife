@@ -109,6 +109,53 @@ export class Terrain {
         this.ramps.push({ ci, cj, a, t0, t1 });
       }
     }
+    // 4) 마을을 두른 산맥 고리와, 고리를 뚫고 바깥까지 이어지는 길 여러 갈래(84번 8절)
+    //    길목(고리의 틈)이 막는 자리가 되고, 길 바깥은 자원이 많은 들판이다.
+    this.paths = [];
+    this.pathCell = new Uint8Array(n * n);
+    const np = p.terrainPaths || 0;
+    if (np) {
+      const ringR = (p.terrainRing || 34) / this.cell;
+      this.ringR = ringR * this.cell;
+      const base = rnd() * Math.PI * 2;
+      const angs = [];
+      for (let k = 0; k < np; k++) angs.push(base + (k / np) * Math.PI * 2 + (rnd() - 0.5) * (Math.PI / np) * 0.6);
+      const gap = 3.2 / ringR; // 틈의 반너비(라디안)
+      const steps = Math.ceil(Math.PI * 2 * ringR / 2.2);
+      for (let s = 0; s < steps; s++) {
+        const a = (s / steps) * Math.PI * 2;
+        if (angs.some((q) => Math.abs(Math.atan2(Math.sin(a - q), Math.cos(a - q))) < gap)) continue;
+        const rr = ringR + (rnd() - 0.5) * 2.5;
+        bump(mid + Math.cos(a) * rr, mid + Math.sin(a) * rr, 2.6 + rnd() * 1.4, 7 + rnd() * 2.5, 2.6, 1.8);
+      }
+      // 길: 마을에서 맵 끝까지 구불구불, 너비 약 4칸을 낮게 편다
+      for (const a0 of angs) {
+        let a = a0;
+        let ci = mid;
+        let cj = mid;
+        const pts = [];
+        while (ci > 1 && cj > 1 && ci < n - 1 && cj < n - 1) {
+          for (let jj = Math.floor(cj - 3); jj <= cj + 3; jj++) {
+            for (let ii = Math.floor(ci - 3); ii <= ci + 3; ii++) {
+              if (!hIn(ii, jj)) continue;
+              const d = Math.hypot(ii - ci, jj - cj);
+              if (d > 2.6) continue;
+              const k = this.hIdx(ii, jj);
+              H[k] = Math.min(H[k], 0.25 + d * 0.15);
+              if (d <= 1.6 && ii < n && jj < n) this.pathCell[this.idx(ii, jj)] = 1;
+            }
+          }
+          pts.push({ x: -this.half + ci * this.cell, z: -this.half + cj * this.cell });
+          const r = Math.hypot(ci - mid, cj - mid);
+          // 고리를 지날 때는 곧게(틈과 맞게), 바깥에서는 조금 구불구불
+          if (r > ringR + 4) a += (rnd() - 0.5) * 0.5;
+          a += Math.atan2(Math.sin(a0 - a), Math.cos(a0 - a)) * 0.15;
+          ci += Math.cos(a);
+          cj += Math.sin(a);
+        }
+        this.paths.push(pts);
+      }
+    }
     // 마을 둘레는 평평하게
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) H[this.hIdx(i, j)] *= ss((Math.hypot(i - mid, j - mid) - clear) / 3);
     this.markSteep();
@@ -162,7 +209,7 @@ export class Terrain {
     const col = new Float32Array(n * n * 18);
     const C = {
       low: new THREE.Color(0x4f6a3e), hill: new THREE.Color(0x7d8a52),
-      ramp: new THREE.Color(0xc29a5c),
+      ramp: new THREE.Color(0xc29a5c), road: new THREE.Color(0x9a8a6a),
       rock: new THREE.Color(0x3d3850), peak: new THREE.Color(0x6a6480), snow: new THREE.Color(0xd8dcea),
     };
     const c = new THREE.Color();
@@ -183,6 +230,9 @@ export class Terrain {
           c.copy(C.rock).lerp(C.peak, Math.min(1, hm / 7));
           if (hm > 8) c.lerp(C.snow, Math.min(1, (hm - 8) / 2));
           bad.push(i, j);
+        } else if (this.pathCell?.[k] && Math.hypot(i + 0.5 - n / 2, j + 0.5 - n / 2) > (this.g.p.terrainClear || 10) / this.cell + 2) {
+          // 마을로 오는 길: 흙길(적이 오는 길이자 막을 길목)
+          c.copy(C.road);
         } else if (this.rampCell[k] && sl > 0.2) {
           // 대지로 오르는 비탈길: 모래빛
           c.copy(C.ramp);

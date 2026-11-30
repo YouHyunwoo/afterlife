@@ -227,20 +227,23 @@ export function setBar(bar, ratio, color) {
 }
 
 // 영혼의 손길: 반경 원, 옅은 원판, 주기마다 퍼지는 고리
-export function cursorMeshes() {
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.9, depthWrite: false });
+export function cursorMeshes(onTop = false) {
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: !onTop });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 64), ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.05;
-  const diskMat = new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.08, depthWrite: false });
+  const diskMat = new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.08, depthWrite: false, depthTest: !onTop });
   const disk = new THREE.Mesh(new THREE.CircleGeometry(1, 64), diskMat);
   disk.rotation.x = -Math.PI / 2;
   disk.position.y = 0.04;
   // 다음 상호작용까지 충전 표시(원호)
-  const chargeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+  const chargeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, depthTest: !onTop });
   const charge = new THREE.Mesh(new THREE.RingGeometry(1.03, 1.09, 64, 1, 0, Math.PI * 2), chargeMat);
   charge.rotation.x = -Math.PI / 2;
   charge.position.y = 0.06;
+  ring.renderOrder = 20;
+  disk.renderOrder = 19;
+  charge.renderOrder = 21;
   return { ring, disk, charge };
 }
 
