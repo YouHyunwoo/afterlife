@@ -4,10 +4,14 @@ import { PROTOS, DEFAULT_PARAMS, CORE_HYPOTHESIS } from './protos.js';
 import { loadRuns, clearRuns, loadTuned } from './storage.js';
 import { syncRuns } from './recorder.js';
 import { Game } from './game/Game.js';
+import { Village } from './v18/village18.js';
+import './v18/style18.css';
+import * as bot18 from './v18/bot18.js';
 import * as bot from './game/bot.js';
 import * as sfx from './game/sfx.js';
 
 window.afterlifeBot = bot;
+window.afterlifeBot18 = bot18;
 
 const app = document.getElementById('app');
 const id = new URLSearchParams(location.search).get('p');
@@ -23,7 +27,8 @@ function startProto(protoId) {
   const launch = (patch = {}, variant = '') => {
     app.innerHTML = '';
     const seed = base.randomSeed ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {};
-    window.game = new Game(app, protoId, proto, { ...base, ...patch, ...seed }, variant);
+    const Engine = proto.engine === 'v18' ? Village : Game;
+    window.game = new Engine(app, protoId, proto, { ...base, ...patch, ...seed }, variant);
   };
   if (!proto.startChoice) {
     launch();
