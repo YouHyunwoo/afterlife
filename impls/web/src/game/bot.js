@@ -424,3 +424,29 @@ export function campSim(g, mode = 'bal', dayLen = 90) {
   }
   return { mode, result: !g.ended ? 'running' : g.buildings.includes(g.townhall) ? 'victory' : 'defeat', nights, errors: [...new Set(errors)].slice(0, 3), powers: g.powers.own.join(',') };
 }
+
+// ---------- P17 되돌림 시험 봇(88번) ----------
+// 도전을 되풀이해 도전마다 몇 웨이브까지 가는지 본다. 낮은 다 쓰고(60초) 밤으로 간다.
+// 'ace'는 사람 손의 위쪽 끝을 흉내 낸다: 커서가 아주 빠르고 0.1초마다 가장 빽빽한 곳을 다시 고른다.
+BOT_STYLES.ace = { ...BOT_STYLES.eager, cursorSpeed: 160, retarget: 0.1 };
+export async function trialSim(g, style = 'eager', maxAttempts = 8, opts = {}) {
+  g.botUsed = true;
+  Object.assign(g.p, opts);
+  BOT_STYLES.trialbot = { ...BOT_STYLES[style], campWait: g.p.dayLength };
+  const t = g.trial;
+  const out = [];
+  for (let k = 0; k < maxAttempts && !g.ended; k++) {
+    const before = t.attempts.length;
+    t.startTrial();
+    for (let j = 0; j < 4; j++) tryBuild(g, ['tower', 'house'], WIDE_SPOTS); // 사람처럼 낮이 시작하자마자 망루·집을 짓는다
+    const r = run(g, 1800, 'trialbot');
+    const a = t.attempts.length > before ? t.attempts[t.attempts.length - 1] : null;
+    if (!a) { out.push(`${k + 1}: 끝나지 않음 ${r.errors[0] || ''}`); break; }
+    out.push(`${k + 1}: 웨이브${a.reached} ${a.ok ? '통과' : '실패'} · 막음${a.cleared} · lv${g.level} · 밤${Math.round(a.nightSec)}초 · 거둔에테론${a.ether} · 남은에테론${Math.round(g.res.ether)} · 집${g.count('house')} 망루${g.count('tower')}`);
+    const btn = g.ui.modal?.back?.querySelector('[data-a="camp"]');
+    if (!btn) break;
+    btn.click();
+    await new Promise((res) => setTimeout(res, 30));
+  }
+  return out;
+}

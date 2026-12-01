@@ -17,6 +17,7 @@ import { Juice } from './juice.js';
 import { Defense, LINES } from './defense.js';
 import { Troops } from './troops.js';
 import { Powers } from './powers.js';
+import { Trial } from './trial.js';
 import * as sfx from './sfx.js';
 import { mulberry32 } from './rng.js';
 import { fmt } from './util.js';
@@ -116,7 +117,9 @@ export class Game {
     this.bindInput();
     this.hands.start();
 
-    if (this.f.night && this.f.startAtNight) {
+    if (this.p.trialLoop) {
+      this.trial = new Trial(this); // 88번: 문턱에서 시작한다. 낮은 시험을 받으면 흐른다
+    } else if (this.f.night && this.f.startAtNight) {
       this.metrics.days.push({ day: 1, start: 0 });
       this.startNight();
       this.dayFactor = 0;
@@ -125,6 +128,7 @@ export class Game {
     }
     this.last = performance.now();
     this.loop = this.loop.bind(this);
+    this.speed = 1; // 테스트용 배속(F 또는 상단 단추). 새로고침하면 ×1
     requestAnimationFrame(this.loop);
   }
 
@@ -366,7 +370,7 @@ export class Game {
     this.dayTarget = 1;
     this.metrics.days.push({ day: d, start: this.t });
     this.metrics.log(this.t, 'dayStart', { day: d });
-    if (this.f.night) this.ui.toast(`${d}일차 낮이 밝았습니다`);
+    if (this.f.night && !this.trial) this.ui.toast(`${d}일차 낮이 밝았습니다`);
     const grant = this.p.grantByDay?.[d - 1];
     if (grant) {
       this.res.wood += grant;
@@ -510,6 +514,7 @@ export class Game {
   }
 
   startNight() {
+    if (this.trial) { this.trial.startNight(); return; }
     if (this.phase === 'night') return;
     this.cancelPlacing();
     this.phase = 'night';
@@ -730,13 +735,29 @@ export class Game {
     this.ui.openSummary(result);
   }
 
+  // 테스트용 배속: ×1 → ×2 → ×4 → ×8 → ×1
+  cycleSpeed() {
+    const steps = [1, 2, 4, 8];
+    this.speed = steps[(steps.indexOf(this.speed) + 1) % steps.length];
+    this.metrics.log(this.t, 'speed', { x: this.speed });
+    this.ui.updateSpeed();
+    this.ui.toast(`배속 ×${this.speed}`);
+  }
+
   // ---------- 루프 ----------
   loop(now) {
     if (this.disposed) return;
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    if (this.trial && this.trial.mode !== 'village') { this.trial.frame(dt); requestAnimationFrame(this.loop); return; } // 문턱·오브
     if (this.hitStop > 0) this.hitStop -= dt; // 세게 맞힌 순간 잠깐 멈칫
-    else if (!this.paused && !this.ended) this.update(dt);
+    else {
+      // 테스트용 배속: 한 프레임에 같은 dt로 여러 번 돌린다(dt를 키우지 않아 충돌·연쇄가 그대로다)
+      for (let i = 0; i < this.speed && !this.paused && !this.ended; i++) {
+        if (this.trial && this.trial.mode !== 'village') break;
+        this.update(dt);
+      }
+    }
     this.world.update(dt);
     this.updateVisuals(dt);
     this.world.render();
@@ -750,7 +771,7 @@ export class Game {
       this.finish('time');
       return;
     }
-    const camp = this.p.basecamp && this.phase === 'day';
+    const camp = this.p.basecamp && this.phase === 'day' && !this.trial; // 88번: 시험 루프의 낮은 짧게 흐른다
     if (camp) { /* 베이스캠프: 시간이 흐르지 않는다. 밤으로는 플레이어가 간다 */ }
     else if (this.phase === 'day' && this.f.night) {
       this.dayTimer -= dt;
@@ -1064,8 +1085,9 @@ export class Game {
       this.citizens.splice(this.citizens.indexOf(c), 1);
     }
     this.ui.toast(`${b.def.name}이(가) 무너졌습니다`);
+    this.trial?.onLost(b);
     this.recompute();
-    if (b === this.townhall) this.finish('defeat');
+    if (b === this.townhall) { if (this.trial) this.trial.fail(); else this.finish('defeat'); }
   }
 
   // ---------- 계시(건설) ----------
@@ -1284,6 +1306,7 @@ export class Game {
   }
 
   updateNight(dt) {
+    if (this.trial) { this.trial.updateNight(dt); return; }
     const n = this.night;
     if (this.rage() > 1 && !n.raged) { n.raged = true; this.ui.toast('밤이 길어져 적이 사나워집니다'); }
     if (n.spawnLeft > 0) {
@@ -1336,8 +1359,9 @@ export class Game {
       const K = ENEMY_TYPES[type];
       const { mesh, bar } = this.enemyView.proxy();
       mesh.position.set(pos.x, 0, pos.z);
-      const e = { kind: 'enemy', type, pos, radius: K.radius, maxHp: K.hp, elite: !!K.big, scale: K.scale, fly: !!K.fly,
-        speed: K.speed, dmg: K.dmg, atkTimer: 0, mesh, bar, pulse: 0, _hp: K.hp, blocked: 0, blockT: 0 };
+      const hp0 = K.hp * (n?.hpMult || 1); // 88번: 시험은 웨이브마다 세진다
+      const e = { kind: 'enemy', type, pos, radius: K.radius, maxHp: hp0, elite: !!K.big, scale: K.scale, fly: !!K.fly,
+        speed: K.speed, dmg: K.dmg * (n?.dmgMult || 1), reward: n?.rewardMult || 1, atkTimer: 0, mesh, bar, pulse: 0, _hp: hp0, blocked: 0, blockT: 0 };
       Object.defineProperty(e, 'hp', {
         get() { return this._hp; },
         set(v) {
@@ -1401,7 +1425,7 @@ export class Game {
     if (e.thief) this.thieves.onKill(e);
     const T = e.type && ENEMY_TYPES[e.type];
     if (this.p.etherPerKill) {
-      const v = this.p.etherPerKill * (T ? T.ether * (1 + 0.1 * this.lv('eKill')) * (T.big && this.lv('eBoss') ? 2 : 1) : e.elite ? this.p.eliteEther : 1);
+      const v = this.p.etherPerKill * (e.reward || 1) * (T ? T.ether * (1 + 0.1 * this.lv('eKill')) * (T.big && this.lv('eBoss') ? 2 : 1) : e.elite ? this.p.eliteEther : 1);
       this.res.ether += v;
       this.etherFrom.kill += v;
       if (!T || v >= 1) this.ui.float(e.pos, `+${Math.round(v * 10) / 10}`, 'var(--ether)'); // 수백 마리라 작은 것은 띄우지 않는다
@@ -1636,6 +1660,7 @@ export class Game {
       e.atkTimer = 0;
       const dmg = e.dmg * this.rage();
       if (target.kind === 'soldier') { this.troops.hurt(target, dmg); continue; }
+      if (this.night?.byType) this.night.byType[e.type] = (this.night.byType[e.type] || 0) + dmg; // 88번: 건물을 많이 부순 적
       if (this.night && !e.reached) { e.reached = true; this.night.reached++; }
       // 가시 뱉기: 가시가 날아가서 닿을 때 피해
       if (K.range) { const dist = Math.hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z); this.spits.push({ fx: e.pos.x, fz: e.pos.z, x: e.pos.x, y: 0.8, z: e.pos.z, target, dmg, k: 0, dur: Math.max(0.25, dist / 9) }); continue; }
@@ -1795,7 +1820,7 @@ export class Game {
     this.unlockAudio(); // 이미 입력 권한이 있으면 바로 켜진다
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     cv.addEventListener('pointerdown', (e) => {
-      if (this.paused || this.ended) return;
+      if (this.paused || this.ended || (this.trial && this.trial.mode !== 'village')) return;
       if (e.button === 2) { this.cancelPlacing(); return; }
       if (e.button !== 0) return;
       if (this.placing) { this.tryPlace(); return; }
@@ -1815,9 +1840,10 @@ export class Game {
         else this.ui.closeClosableModal();
         return;
       }
-      if (this.paused || this.ended) return;
+      if (this.paused || this.ended || (this.trial && this.trial.mode !== 'village')) return;
       const k = e.key.toLowerCase();
       if (k === 't' && this.f.tree) this.ui.openTree(false);
+      if (k === 'f') this.cycleSpeed();
       if (k === 'n' && this.f.night && this.phase === 'day') this.startNight();
       const line = LINES.find((l) => l.key === k);
       if (line) this.defense.buy(line.id);
@@ -1892,6 +1918,7 @@ export class Game {
 
   dispose() {
     this.disposed = true;
+    this.trial?.dispose();
     this.autoHand.dispose();
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('pointerdown', this.unlockAudio);

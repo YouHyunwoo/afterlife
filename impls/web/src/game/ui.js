@@ -60,6 +60,7 @@ export class UI {
       <div class="topright">
         ${f.tree ? '<button class="btn" data-a="tree">강화 트리 (T)</button>' : ''}
         ${f.night ? '<button class="btn" data-a="night">밤 부르기 (N)</button>' : ''}
+        <button class="btn" data-a="speed"></button>
         <button class="btn" data-a="mute"></button>
         <button class="btn" data-a="end">결과</button>
         <button class="btn" data-a="restart">다시</button>
@@ -88,6 +89,8 @@ export class UI {
     this.comboEl = this.el.querySelector('.combo');
     this.comboLife = 0;
     this.muteBtn = this.el.querySelector('[data-a="mute"]');
+    this.speedBtn = this.el.querySelector('[data-a="speed"]');
+    this.updateSpeed();
     this.soundLocked = true;
     // 누르는 순간의 잠김 상태를 기억한다(누르면 바로 풀려서 클릭 때는 알 수 없다).
     this.muteBtn.addEventListener('pointerdown', () => { this.lockedAtPress = !sfx.isReady(); });
@@ -169,9 +172,17 @@ export class UI {
       if (this.lockedAtPress && !sfx.isMuted()) sfx.unlock();
       else sfx.toggleMute();
     }
+    if (a === 'speed') g.cycleSpeed();
     if (a === 'end') g.finish('manual');
     if (a === 'restart') location.reload();
     if (a === 'hub') location.href = location.pathname;
+  }
+
+  updateSpeed() {
+    if (!this.speedBtn) return;
+    const x = this.g.speed || 1;
+    this.speedBtn.textContent = `배속 ×${x} (F)`;
+    this.speedBtn.classList.toggle('glow', x > 1);
   }
 
   // ---------- 하단 건설 막대 ----------
@@ -303,6 +314,7 @@ export class UI {
     } else {
       title = g.proto.title;
     }
+    if (g.trial) { title = g.trial.title(); time = g.trial.timeText(); }
     if (g.p.timeLimit) time = `${time ? `${time} · ` : ''}남은 시간 ${fmtClock(g.p.timeLimit - g.t)}`;
     this.q('phase').textContent = title;
     this.q('time').textContent = time;
@@ -356,7 +368,7 @@ export class UI {
     this.foeT = (this.foeT || 0) + 1;
     if (this.foeT % 3) return; // 0.3초에 한 번
     const night = g.phase === 'night' && g.night?.mix;
-    const mix = night ? g.night.mix : (g.p.nightMix || NIGHT_MIX)[g.day - 1];
+    const mix = g.trial ? g.trial.foeMix() : night ? g.night.mix : (g.p.nightMix || NIGHT_MIX)[g.day - 1];
     if (!mix || g.ended) { el.style.display = 'none'; return; }
     el.style.display = '';
     const alive = {};
@@ -364,11 +376,11 @@ export class UI {
     const seen = g.seenTypes || new Set();
     const rows = Object.keys(mix).map((k) => {
       const T = ENEMY_TYPES[k];
-      const n = night ? (alive[k] || 0) + (g.night.left?.[k] || 0) : mix[k];
+      const n = night && mix === g.night.mix ? (alive[k] || 0) + (g.night.left?.[k] || 0) : mix[k];
       const fresh = !seen.has(k);
       return `<div class="fr${night && n === 0 ? ' gone' : ''}" title="${T.desc}"><i style="background:#${T.color.toString(16).padStart(6, '0')}"></i><b>${T.name}</b><span class="n">${n}</span><span class="tp">${fresh ? '<em>새로</em> ' : ''}${T.tip}</span></div>`;
     }).join('');
-    const head = night ? `${g.day}일차 밤의 적` : `${g.day}일차 밤에 올 적`;
+    const head = g.trial ? g.trial.foeHead() : night ? `${g.day}일차 밤의 적` : `${g.day}일차 밤에 올 적`;
     const html = `<div class="fh">${head}</div>${rows}`;
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
@@ -768,6 +780,7 @@ export class UI {
     const g = this.g;
     const s = g.metrics.summary(g.t, result);
     s.chainOn = !!g.p.chain;
+    if (g.trial) s.trial = g.trial.summary();
     if (g.p.basecamp) s.etherFrom = Object.fromEntries(Object.entries(g.etherFrom).map(([k, v]) => [k, Math.round(v)]));
     if (g.p.mvpTree) {
       s.sweepAt = g.sweepAt == null ? null : Math.round(g.sweepAt);
@@ -795,6 +808,8 @@ export class UI {
     const resultName = { victory: '시험 통과', defeat: '시험 실패(회관 붕괴)', time: '시간 종료', manual: '직접 종료' }[result];
     const rows = [
       ['결과', resultName],
+      s.trial ? ['도전 · 도전마다 막은 웨이브', `${s.trial.attempts.length}번 · ${s.trial.attempts.map((x) => x.cleared).join(' → ') || '-'} / ${s.trial.waves}`] : null,
+      s.trial ? ['도전마다 처음 무너진 곳', s.trial.attempts.map((x) => x.lostAt || '-').join(' / ') || '-'] : null,
       ['변형', g.variant || '-'],
       ['플레이 시간', fmtClock(s.time)],
       ['직접 수집(나무/돌)', `${fmt(s.directWood)} / ${fmt(s.directStone)}`],

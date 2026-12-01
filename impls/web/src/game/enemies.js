@@ -12,6 +12,8 @@ export const ENEMY_TYPES = {
   splitter: { name: '갈라지는 마물', hp: 35, speed: 1.6, dmg: 2,   radius: 0.6,  scale: 1.2,  color: 0xc060a8, emissive: 0x401030, shape: 'blob',  ether: 1.2,  xp: 3,   pack: 2,  split: 3, tip: '쓰러지면 셋', desc: '쓰러지면 떼벌레 셋으로 갈라진다' },
   wing:     { name: '날개 마물',   hp: 14,   speed: 2.6, dmg: 1.5, radius: 0.4,  scale: 0.95, color: 0xb0a0f0, emissive: 0x302060, shape: 'wing',  ether: 0.6,  xp: 2,   pack: 4,  fly: true, tip: '날아서 넘음', desc: '날아서 산과 목책을 넘는다' },
   rock:     { name: '바위 마물',   hp: 160,  speed: 1.1, dmg: 5,   radius: 0.85, scale: 1.7,  color: 0x6a5a52, emissive: 0x1a120e, shape: 'shell', ether: 4,    xp: 10,  pack: 1,  big: true, armor: 2, tip: '아주 단단함', desc: '느리고 아주 단단하다(피해 2를 막음)' },
+  // 88번: 시험 중간의 보스. 멀리서 깨어나 천천히 걸어온다
+  giant:    { name: '거인',        hp: 700,  speed: 0.8, dmg: 12,  radius: 1.15, scale: 2.3,  color: 0x5e4a72, emissive: 0x24123a, shape: 'human',   ether: 15,   xp: 15,  pack: 1,  big: true, armor: 3, tip: '보스 · 멀리서 걸어옴', desc: '시험 중간의 보스. 멀리서 깨어나 천천히 걸어온다(피해 3을 막음)' },
   boss:     { name: '우두머리',    hp: 1500, speed: 1.0, dmg: 15,  radius: 1.3,  scale: 2.6,  color: 0x3a1018, emissive: 0x500818, shape: 'blob',  ether: 30,   xp: 30,  pack: 1,  big: true, late: true, armor: 4, tip: '우두머리', desc: '마지막 밤에 나온다(피해 4를 막음)' },
 };
 
@@ -48,13 +50,31 @@ function bodyGeo(shape) {
   if (shape === 'spike') { g = new THREE.ConeGeometry(0.42, 1.0, 5); g.translate(0, 0.5, 0); }
   else if (shape === 'shell') { g = new THREE.DodecahedronGeometry(0.5, 0); g.scale(1, 0.85, 1); g.translate(0, 0.45, 0); }
   else if (shape === 'box') { g = new THREE.BoxGeometry(0.8, 0.8, 0.8); g.translate(0, 0.4, 0); }
+  else if (shape === 'human') {
+    // 거인: 사람 모양(다리 둘·몸통·팔 둘·머리). 키는 1.35쯤
+    const part = (w, h, d, x, y, z) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); return b.toNonIndexed(); };
+    const parts = [
+      part(0.2, 0.55, 0.22, -0.14, 0.275, 0), part(0.2, 0.55, 0.22, 0.14, 0.275, 0), // 다리
+      part(0.56, 0.5, 0.3, 0, 0.8, 0), // 몸통
+      part(0.16, 0.5, 0.18, -0.38, 0.78, 0.02), part(0.16, 0.5, 0.18, 0.38, 0.78, 0.02), // 팔
+      part(0.28, 0.28, 0.28, 0, 1.2, 0.02), // 머리
+    ];
+    g = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'uv']) {
+      const arrs = parts.map((p) => p.attributes[k].array);
+      const out = new Float32Array(arrs.reduce((a, x) => a + x.length, 0));
+      let o = 0;
+      for (const a of arrs) { out.set(a, o); o += a.length; }
+      g.setAttribute(k, new THREE.BufferAttribute(out, parts[0].attributes[k].itemSize));
+    }
+  }
   else if (shape === 'wing') { g = new THREE.OctahedronGeometry(0.5, 0); g.scale(1.5, 0.45, 0.9); g.translate(0, 1.1, 0); }
   else { g = new THREE.IcosahedronGeometry(0.45, 0); g.translate(0, 0.5, 0); }
   return g;
 }
 
-const EYE_Y = { blob: 0.62, spike: 0.55, shell: 0.6, box: 0.6, wing: 1.15 };
-const EYE_Z = { blob: 0.38, spike: 0.3, shell: 0.42, box: 0.41, wing: 0.42 };
+const EYE_Y = { blob: 0.62, spike: 0.55, shell: 0.6, box: 0.6, wing: 1.15, human: 1.23 };
+const EYE_Z = { blob: 0.38, spike: 0.3, shell: 0.42, box: 0.41, wing: 0.42, human: 0.17 };
 
 // 적을 종류마다 InstancedMesh 하나로 그린다(수백 마리여도 그리는 횟수는 종류 수만큼).
 // 적 객체의 mesh·bar는 화면에 넣지 않는 대리 객체라, 다른 코드가 위치·크기·회전을 바꿔도 그대로 따라 그린다.
