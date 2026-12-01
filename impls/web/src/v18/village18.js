@@ -3,13 +3,14 @@ import { World } from '../game/world.js';
 import { Terrain } from '../game/terrain.js';
 import { mulberry32 } from '../game/rng.js';
 import * as sfx from '../game/sfx.js';
-import { BUILDINGS, TOWNHALL_UP, upgradeCost, MONSTERS, FAITH_MAX, josa } from './content18.js';
+import { BUILDINGS, BUILD_ORDER, BUILD_ORDER19, BUILD_KEYS, TOWNHALL_UP, upgradeCost, MONSTERS, FAITH_MAX, josa } from './content18.js';
 import {
   buildingModel, scaffold, rubble, creatureModel, humanoid, animate, treeModel, rockModel, lineMesh, windowMat, holyMat, ROOM_GAP, ROOM_W,
 } from './models18.js';
 import { Adventurers } from './adventurers18.js';
 import { Dungeons } from './dungeon18.js';
 import { Miracles } from './miracles18.js';
+import { Settlements } from './settlements18.js';
 import { UI18 } from './ui18.js';
 
 const RES = ['wood', 'stone', 'food', 'gold'];
@@ -25,6 +26,11 @@ export class Village {
     this.variant = variant;
     this.questions = proto.questions;
     this.rng = mulberry32(params.seed || 1);
+    // P19(90번): 마물 거점, 넓히기, 건물마다 할 결정. 기적은 끈다.
+    this.p19 = !!params.settlements;
+    this.taxRate = 0.25;
+    this.recruitCls = null;
+    this.blessing = null;
     this.world = new World(root, params.mapSize);
     this.scene = this.world.scene;
     this.world.yaw = Math.PI / 4;
@@ -69,6 +75,13 @@ export class Village {
     this.adv = new Adventurers(this);
     this.dungeons = new Dungeons(this);
     this.miracles = new Miracles(this);
+    if (this.p19) {
+      // 큰 땅: 큰 지도(M)에서 끝까지 보이게
+      this.world.camera.far = this.world.mapSize * 3;
+      this.world.camera.updateProjectionMatrix();
+      this.settlements = new Settlements(this);
+      this.stats.zoneStart = this.zoneArea();
+    }
     this.ui = new UI18(this);
     this.bindInput();
     this.world.target.set(0, 0, 4);
@@ -112,8 +125,8 @@ export class Village {
     const inner = (type) => this.nodes.filter((n) => n.type === type && Math.hypot(n.pos.x, n.pos.z) < ring).length;
     for (let k = 0; k < 40 && inner('tree') < 44; k++) { const a = this.rng() * 6.28; const r = 11 + this.rng() * (ring - 14); place('tree', Math.cos(a) * r, Math.sin(a) * r, 8, 3.5); }
     for (let k = 0; k < 40 && inner('rock') < 22; k++) { const a = this.rng() * 6.28; const r = 11 + this.rng() * (ring - 14); place('rock', Math.cos(a) * r, Math.sin(a) * r, 5, 2.6); }
-    for (let k = 0; k < 16; k++) { const a = this.rng() * 6.28; const r = ring + 6 + this.rng() * (half - ring - 6); place('tree', Math.cos(a) * r, Math.sin(a) * r, 12, 5); }
-    for (let k = 0; k < 10; k++) { const a = this.rng() * 6.28; const r = ring + 6 + this.rng() * (half - ring - 6); place('rock', Math.cos(a) * r, Math.sin(a) * r, 7, 3.5); }
+    for (let k = 0; k < (p.outerForests || 16); k++) { const a = this.rng() * 6.28; const r = ring + 6 + this.rng() * (half - ring - 6); place('tree', Math.cos(a) * r, Math.sin(a) * r, 12, 5); }
+    for (let k = 0; k < (p.outerRocks || 10); k++) { const a = this.rng() * 6.28; const r = ring + 6 + this.rng() * (half - ring - 6); place('rock', Math.cos(a) * r, Math.sin(a) * r, 7, 3.5); }
   }
 
   addNode(type, pos) {
@@ -153,17 +166,44 @@ export class Village {
     return { ok: true };
   }
 
-  // 마을 영역: 회관 둘레 10, 지은 집 둘레 7
+  // 마을 영역: 회관 둘레 11, 지은 집 둘레 8, 전초 망루 둘레 12(P19)
+  zoneR(b) { return b.type === 'townhall' ? 11 : b.type === 'house' && b.done ? 8 : b.type === 'outpost' && b.done ? 12 : 0; }
   inZone(pos) {
-    return this.buildings.some((b) => (b.type === 'townhall' && Math.hypot(b.pos.x - pos.x, b.pos.z - pos.z) < 11)
-      || (b.type === 'house' && b.done && Math.hypot(b.pos.x - pos.x, b.pos.z - pos.z) < 8));
+    return this.buildings.some((b) => { const r = this.zoneR(b); return r && Math.hypot(b.pos.x - pos.x, b.pos.z - pos.z) < r; });
+  }
+
+  // 영역 넓이(4칸마다 표본): 처음 대비 몇 배로 넓혔나
+  zoneArea() {
+    let c = 0;
+    const h = this.world.half;
+    for (let x = -h; x < h; x += 4) for (let z = -h; z < h; z += 4) if (this.inZone({ x, z })) c++;
+    return c * 16;
+  }
+
+  // 넓힐수록 비싸진다(P19): 집·전초 망루는 회관에서 40 멀어질 때마다 +50%
+  distMult(type, pos) {
+    if (!this.p19 || !(type === 'house' || type === 'outpost')) return 1;
+    const th = this.townhall;
+    const d = th ? Math.hypot(pos.x - th.pos.x, pos.z - th.pos.z) : 0;
+    return 1 + 0.5 * Math.floor(d / 40);
+  }
+
+  costAt(type, pos) {
+    const k = this.distMult(type, pos);
+    const out = {};
+    for (const [r, v] of Object.entries(BUILDINGS[type].cost)) out[r] = Math.round(v * k);
+    return out;
   }
 
   placeOk(type, pos) {
     const r = BUILDINGS[type].r;
-    if (Math.hypot(pos.x, pos.z) > (this.p.terrainRing || 30) + 6) return false;
-    if (type !== 'house' && !this.inZone(pos)) return false;
-    if (type === 'house' && !this.inZone(pos) && !this.buildings.some((b) => b.done && Math.hypot(b.pos.x - pos.x, b.pos.z - pos.z) < 12)) return false;
+    if (!this.p19 && Math.hypot(pos.x, pos.z) > (this.p.terrainRing || 30) + 6) return false;
+    if (Math.abs(pos.x) > this.world.half - 3 || Math.abs(pos.z) > this.world.half - 3) return false;
+    const edge = type === 'house' || type === 'outpost';
+    if (!edge && !this.inZone(pos)) return false;
+    if (edge && !this.inZone(pos) && !this.buildings.some((b) => b.done && Math.hypot(b.pos.x - pos.x, b.pos.z - pos.z) < (type === 'outpost' ? 14 : 12))) return false;
+    if (this.p19) for (const st of this.settlements.active()) if (Math.hypot(st.pos.x - pos.x, st.pos.z - pos.z) < (st.type === 'fort' ? 9 : 7)) return false;
+    if (this.p19) for (const rn of this.settlements.ruins) if (Math.hypot(rn.pos.x - pos.x, rn.pos.z - pos.z) < r + 1.5) return false;
     if (this.terrain.blockedCircle(pos, r + 0.3)) return false;
     for (const b of this.buildings) if (Math.hypot(b.pos.x - pos.x, b.pos.z - pos.z) < r + b.r + 0.8) return false;
     for (const n of this.nodes) if (Math.hypot(n.pos.x - pos.x, n.pos.z - pos.z) < r + 0.6) return false;
@@ -196,9 +236,13 @@ export class Village {
     const chk = this.canBuild(type);
     if (!chk.ok) { this.ui.toast(chk.why); return; }
     if (!this.placeOk(type, pos)) { this.ui.toast('여기에는 지을 수 없습니다(마을 영역 밖이거나 막힘)'); return; }
-    this.pay(BUILDINGS[type].cost);
+    const cost = this.costAt(type, pos);
+    if (!this.canAfford(cost)) { this.ui.toast(`여기는 멀어서 더 비쌉니다: ${this.costText(cost)}`); return; }
+    this.pay(cost);
     this.addBuilding(type, pos, false);
-    this.logEvent('place', { type });
+    const near = this.p19 ? Math.min(Infinity, ...this.settlements.active().map((st) => Math.hypot(st.pos.x - pos.x, st.pos.z - pos.z))) : Infinity;
+    if (near < 26) this.stats.nearBuilds = (this.stats.nearBuilds || 0) + 1;
+    this.logEvent('place', { b: type, x: Math.round(pos.x), z: Math.round(pos.z), k: this.distMult(type, pos), near: Math.round(Math.min(near, 999)) });
     sfx.built?.(0.3, 0);
     if (BUILDINGS[type].unique || !this.canAfford(BUILDINGS[type].cost)) this.cancelPlacing();
     this.ui.refresh();
@@ -301,11 +345,11 @@ export class Village {
         continue;
       }
       // 망루·회관이 쏜다
-      if (b.type === 'tower' || b.type === 'townhall') {
+      if (b.type === 'tower' || b.type === 'townhall' || b.type === 'outpost') {
         b.fireT -= dt;
         if (b.fireT > 0) continue;
-        const range = b.type === 'tower' ? 11 + 2 * (b.lv - 1) : 9;
-        const dmg = b.type === 'tower' ? 8 * (1 + 0.5 * (b.lv - 1)) : 6;
+        const range = b.type === 'tower' ? 11 + 2 * (b.lv - 1) : b.type === 'outpost' ? 12 + 2 * (b.lv - 1) : 9;
+        const dmg = b.type === 'tower' ? 8 * (1 + 0.5 * (b.lv - 1)) : b.type === 'outpost' ? 7 * (1 + 0.5 * (b.lv - 1)) : 6;
         let best = null;
         let bd = range;
         for (const m of this.monsters) {
@@ -314,8 +358,8 @@ export class Village {
           if (d < bd) { bd = d; best = m; }
         }
         if (best) {
-          b.fireT = b.type === 'tower' ? 1.1 : 1.4;
-          const top = b.type === 'tower' ? 4 + b.lv * 0.8 : 3;
+          b.fireT = b.type === 'townhall' ? 1.4 : 1.1;
+          const top = b.type === 'tower' ? 4 + b.lv * 0.8 : b.type === 'outpost' ? 4.8 + b.lv * 0.8 : 3;
           this.shot({ x: b.pos.x, y: this.hAt(b.pos.x, b.pos.z) + top, z: b.pos.z }, best, 0xffe0a0);
           this.damageMonster(best, dmg, null);
         }
@@ -352,6 +396,9 @@ export class Village {
 
   assignJobs() {
     for (const c of this.citizens) if (c.job && (!this.buildings.includes(c.job) || !c.job.done)) c.job = null;
+    // P19: 시민은 영역 안에서만 캔다(자원이 많은 들판을 쓰려면 그쪽으로 넓혀야 한다)
+    // 영역 끝에서 조금(8) 밖까지는 캐러 나간다
+    if (this.p19) for (const n of this.nodes) n.zone = this.buildings.some((b) => { const r = this.zoneR(b); return r && Math.hypot(b.pos.x - n.pos.x, b.pos.z - n.pos.z) < r + 8; });
     // 자원마다 몇 명이 붙어 있는지 다시 센다(세는 값이 어긋나 가까운 자원을 피하던 문제 방지)
     for (const n of this.nodes) n.busy = 0;
     for (const c of this.citizens) if (c.node && this.nodes.includes(c.node)) c.node.busy++;
@@ -388,7 +435,7 @@ export class Village {
         this.spawnCitizen(homes[Math.floor(this.rng() * homes.length)]);
       }
     }
-    const workK = this.starving ? 0.5 : 1;
+    const workK = (this.starving ? 0.5 : 1) * (this.blessing === 'harvest' ? 1.4 : 1);
     for (const c of this.citizens) {
       c.moving = 0;
       if (c.act > 0) c.act = Math.max(0, c.act - dt * 2);
@@ -425,7 +472,7 @@ export class Village {
           let best = null;
           let bd = 95;
           for (const n of this.nodes) {
-            if (n.type !== want || (n.avoidUntil || 0) > this.t) continue;
+            if (n.type !== want || (n.avoidUntil || 0) > this.t || (this.p19 && !n.zone)) continue;
             const d = Math.hypot(n.pos.x - job.pos.x, n.pos.z - job.pos.z) + n.busy * 4;
             if (d < bd) { bd = d; best = n; }
           }
@@ -553,7 +600,7 @@ export class Village {
   spawnMonster(type, space, pos, role, extra = {}) {
     const def = MONSTERS[type];
     const k = extra.mult || 1;
-    const model = creatureModel(def.look);
+    const model = extra.model || creatureModel(def.look);
     const m = {
       kind: 'mon', type, def, space, pos: { ...pos }, role, hp: def.hp * k, maxHp: def.hp * k, atk: def.atk * (extra.dmgMult || Math.sqrt(k)),
       armor: def.armor, speed: def.speed, range: def.range, cd: def.cd, cdT: Math.random(), value: def.value, model, moving: 0, act: 0,
@@ -575,6 +622,8 @@ export class Village {
   damageMonster(m, dmg, src) {
     if (m.dead) return;
     let d = dmg * (1 - m.armor);
+    // 거점의 중심은 지키는 무리가 남아 있는 동안 단단하다
+    if (m.role === 'core' && this.settlements?.guardsAlive(m.settle)) d *= 0.3;
     m.hp -= d;
     m.hitT = 0.15;
     if (src?.kind === 'adv') { m.lastHitBy = src; if (!m.target || m.target.dead) m.target = src; }
@@ -586,6 +635,7 @@ export class Village {
     this.stats.kills++;
     if (killer?.kind === 'adv') this.adv.onKill(killer, m);
     if (m.role === 'room') this.dungeons.onRoomKill(m);
+    if (m.role === 'core') this.settlements.onCoreDown(m.settle, killer);
     // 쓰러질 때 작게 터지는 효과
     const p = new THREE.Mesh(new THREE.SphereGeometry(0.4, 6, 4), new THREE.MeshBasicMaterial({ color: 0x302018, transparent: true, opacity: 0.6 }));
     p.position.set(m.pos.x, (m.space === 'world' ? this.hAt(m.pos.x, m.pos.z) : 0) + 0.5, m.pos.z);
@@ -604,10 +654,13 @@ export class Village {
     return best;
   }
 
+  // 마물이 향하는 곳: 성벽을 뺀 건물(성벽은 지나는 길에 막히면 부순다)
+  flowTargets() { return this.buildings.filter((b) => !BUILDINGS[b.type].wall).map((b) => ({ x: b.pos.x, z: b.pos.z, r: b.r })); }
+
   updateMonsters(dt) {
     if (this.flowDirty) {
       this.flowDirty = false;
-      this.terrain.buildFlow(this.buildings.map((b) => ({ x: b.pos.x, z: b.pos.z, r: b.r })));
+      this.terrain.buildFlow(this.flowTargets());
     }
     for (const m of [...this.monsters]) {
       if (m.dead) continue;
@@ -616,10 +669,11 @@ export class Village {
       if (m.hitT > 0) m.hitT -= dt;
       if (m.slowT > 0) m.slowT -= dt;
       if (m.def.regen) m.hp = Math.min(m.maxHp, m.hp + m.def.regen * dt);
+      if (m.role === 'core') continue;
       if (m.stunT > 0) { m.stunT -= dt; continue; }
       m.cdT -= dt;
       // 대상: 가까운 모험가
-      const aggro = m.role === 'camp' ? 7 : m.role === 'room' ? 9 : 5;
+      const aggro = m.role === 'camp' || m.role === 'guard' ? 7 : m.role === 'room' ? 9 : 5;
       if (m.target && (m.target.dead || m.target.state === 'dead' || m.target.space !== m.space || m.target.hidden)) m.target = null;
       if (!m.target || (m.retarget = (m.retarget || 0) - dt) < 0) {
         m.retarget = 0.8;
@@ -631,7 +685,7 @@ export class Village {
         const a = m.target;
         const d = Math.hypot(a.pos.x - m.pos.x, a.pos.z - m.pos.z);
         // 진영 마물은 진영에서 너무 멀어지면 돌아간다
-        if (m.role === 'camp' && Math.hypot(m.pos.x - m.camp.x, m.pos.z - m.camp.z) > 16) { m.target = null; continue; }
+        if ((m.role === 'camp' || m.role === 'guard') && Math.hypot(m.pos.x - m.camp.x, m.pos.z - m.camp.z) > 16) { m.target = null; continue; }
         if (d > m.range) this.moveTo(m, a.pos.x, a.pos.z, m.range * 0.9, m.speed, dt);
         else {
           m.face = Math.atan2(a.pos.x - m.pos.x, a.pos.z - m.pos.z);
@@ -673,7 +727,7 @@ export class Village {
         this.moveTo(m, goal.x, goal.z, 0.05, m.speed, dt);
         continue;
       }
-      if (m.role === 'camp') {
+      if (m.role === 'camp' || m.role === 'guard') {
         // 진영 둘레를 천천히 거닌다
         m.wt = (m.wt || 0) - dt;
         if (m.wt <= 0) { m.wt = 3 + Math.random() * 4; m.wander = { x: m.camp.x + (Math.random() - 0.5) * 6, z: m.camp.z + (Math.random() - 0.5) * 6 }; }
@@ -711,7 +765,7 @@ export class Village {
   separate() {
     const ents = [];
     for (const a of this.adv.list) if (a.state !== 'dead' && a.state !== 'gone' && !a.hidden) ents.push(a);
-    for (const m of this.monsters) ents.push(m);
+    for (const m of this.monsters) if (m.role !== 'core') ents.push(m);
     for (let i = 0; i < ents.length; i++) {
       const a = ents[i];
       for (let j = i + 1; j < ents.length; j++) {
@@ -740,20 +794,40 @@ export class Village {
   }
 
   // ---------- 낮과 밤 ----------
+  // P19: 해질녘(낮 끝 30초)에 거점마다 공격대가 떠나고, 오는 길이 붉게 보인다. 밤이 짧아(50초) 미리 떠난다.
+  startDusk() {
+    if (this.duskDone) return;
+    this.duskDone = true;
+    const n = this.nightCount + 1;
+    this.dungeons.onNightStart(n);
+    const glow = Math.min(1.8, 1 + 0.01 * this.citizens.length + 0.03 * this.adv.alive().length);
+    this.nightPlan = [...this.dungeons.nightSpawns(n), ...this.settlements.raids(n, glow)].sort((a, b) => a.t - b.t);
+    this.nightStartT = this.t;
+    this.nightSpawned = 0;
+    this.nightDmg = 0;
+    const from = this.settlements.active().filter((st) => st.raidSize).map((st) => `${st.def.name} ${st.raidSize}`);
+    if (this.nightPlan.length) this.addNews(`해질녘: 공격대가 떠났다(${from.join(', ') || this.nightPlan.length}). 붉은 선이 오는 길이다.`, 'bad');
+    this.logEvent('dusk', { n, spawns: this.nightPlan.length, from });
+  }
+
   startNight() {
+    if (this.p19 && !this.duskDone) this.startDusk();
     this.phase = 'night';
     this.nightCount++;
     this.phaseT = this.p.nightLength;
-    this.nightDmg = 0;
-    this.nightStartT = this.t;
     this.cancelPlacing();
-    this.dungeons.onNightStart();
-    this.nightPlan = this.dungeons.nightSpawns(this.nightCount);
-    this.nightSpawned = 0;
-    this.miracles.onNight();
+    if (!this.p19) {
+      this.nightDmg = 0;
+      this.nightStartT = this.t;
+      this.dungeons.onNightStart();
+      this.nightPlan = this.dungeons.nightSpawns(this.nightCount);
+      this.nightSpawned = 0;
+      this.miracles.onNight();
+    }
     this.ui.nightGuide();
     this.logEvent('night', { n: this.nightCount, spawns: this.nightPlan.length });
-    this.ui.toast(`${this.day}일째 밤 · 마물이 옵니다 (${this.nightPlan.length})`);
+    const left = this.nightPlan.length + this.monsters.filter((m) => m.role === 'night').length;
+    this.ui.toast(`${this.day}일째 밤 · 마물이 옵니다 (${left})`);
     this.ui.refresh();
   }
 
@@ -775,6 +849,13 @@ export class Village {
     if (!this.starving) { const tax = this.citizens.length; this.res.gold += tax; this.stats.citizenTax = (this.stats.citizenTax || 0) + tax; }
     this.adv.onDawn();
     this.dungeons.onDayStart();
+    if (this.p19) {
+      this.duskDone = false;
+      this.settlements.onDayStart();
+      if (this.blessing) this.logEvent('blessEnd', { id: this.blessing });
+      this.blessing = null;
+      if (this.get('church') && this.res.faith >= 25) this.addNews('새벽: 교회에서 오늘의 축복을 고를 수 있다.', 'good');
+    }
     this.logEvent('day', { day: this.day, res: { ...this.res }, adv: advs.length, cit: this.citizens.length });
     this.stats.days.push({ day: this.day, adv: advs.length, cit: this.citizens.length, gold: Math.round(this.res.gold) });
     this.ui.toast(`${this.day}일째 아침`);
@@ -790,12 +871,15 @@ export class Village {
 
   updatePhase(dt) {
     this.phaseT -= dt;
-    if (this.phase === 'night') {
+    if (this.p19 && this.phase === 'day' && this.phaseT <= (this.p.duskLead || 30)) this.startDusk();
+    if (this.phase === 'night' || this.duskDone) {
       while (this.nightPlan.length && this.nightPlan[0].t <= this.t - this.nightStartT) {
         const s = this.nightPlan.shift();
-        this.spawnMonster(s.type, 'world', s.pos, 'night', { mult: s.mult || 1 });
+        this.spawnMonster(s.type, 'world', s.pos, 'night', { mult: s.mult || 1, from: s.from });
         this.nightSpawned++;
       }
+    }
+    if (this.phase === 'night') {
       const left = this.monsters.some((m) => m.role === 'night');
       if (this.phaseT <= 0 || (!this.nightPlan.length && !left && this.t - this.nightStartT > 15)) this.startDay();
     } else if (this.phaseT <= 0) this.startNight();
@@ -805,6 +889,14 @@ export class Village {
   }
 
   // ---------- 흐름 ----------
+  // 시험 통과: 던전을 모두 없애고(P19에서는 거점도 모두 무너뜨리면)
+  checkVictory() {
+    if (this.victoryT > 0 || this.ended) return;
+    const dun = this.dungeons.list.every((d) => d.state === 'cleared');
+    const set = !this.settlements || this.settlements.list.every((st) => st.state === 'cleared');
+    if (dun && set) { this.victoryT = 5; this.addNews(this.p19 ? '이 땅의 거점과 던전이 모두 사라졌다.' : '이 땅의 던전이 모두 사라졌다.', 'good'); }
+  }
+
   finish(result) {
     if (this.ended) return;
     this.ended = true;
@@ -837,12 +929,14 @@ export class Village {
     this.t += dt;
     this.updatePhase(dt);
     if (this.ended) return;
+    if (this.victoryT > 0) { this.victoryT -= dt; if (this.victoryT <= 0) { this.finish('victory'); return; } }
     this.updateBuildings(dt);
     this.updateCitizens(dt);
     this.adv.update(dt);
     this.updateMonsters(dt);
     this.dungeons.update(dt);
-    this.miracles.update(dt);
+    this.settlements?.update(dt);
+    if (!this.p19) this.miracles.update(dt);
     this.separate();
     this.stats.maxAdv = Math.max(this.stats.maxAdv, this.adv.alive().length);
   }
@@ -851,12 +945,12 @@ export class Village {
     const place = (e, space) => {
       const y = space === 'world' ? this.hAt(e.pos.x, e.pos.z) : 0;
       e.model.position.set(e.pos.x, y, e.pos.z);
-      if (e.face != null) {
+      if (e.face != null && e.role !== 'core') {
         let d = e.face - e.model.rotation.y;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         e.model.rotation.y += d * Math.min(1, dt * 10);
       }
-      animate(e.model, dt * this.speed, e.moving || 0, e.act || 0);
+      if (e.model.userData.kind !== 'static') animate(e.model, dt * this.speed, e.moving || 0, e.act || 0);
     };
     for (const c of this.citizens) place(c, 'world');
     for (const a of this.adv.list) if (a.model.visible) place(a, a.space);
@@ -883,7 +977,8 @@ export class Village {
       if (k >= 1) { e.obj.parent?.remove(e.obj); this.effects.splice(this.effects.indexOf(e), 1); }
     }
     this.dungeons.visuals(dt);
-    this.miracles.visuals(dt);
+    this.settlements?.visuals(dt);
+    if (!this.p19) this.miracles.visuals(dt);
   }
 
   // ---------- 입력 ----------
@@ -897,7 +992,7 @@ export class Village {
       if (e.button !== 0) return;
       const pt = this.mousePoint();
       if (!pt) return;
-      if (this.miracles.aiming) { this.miracles.cast(this.miracles.aiming, pt); return; }
+      if (!this.p19 && this.miracles.aiming) { this.miracles.cast(this.miracles.aiming, pt); return; }
       if (this.placing && pt.space === 'world') { this.tryPlace({ x: pt.x, z: pt.z }); return; }
       this.pick(pt);
     });
@@ -913,7 +1008,15 @@ export class Village {
         else this.select(null);
       }
       if (k === 'tab') { e.preventDefault(); this.ui.toggleRoster(); }
-      const mi = this.miracles.list().find((m) => m.key === k);
+      if (k === 'm' && this.p19) this.toggleMap();
+      // 낮: 숫자키로 짓기(같은 키를 다시 누르면 취소). 밤(P18): 숫자키는 기적.
+      const bi = BUILD_KEYS.indexOf(k);
+      if (bi >= 0 && this.phase === 'day' && !this.ended) {
+        const type = (this.p19 ? BUILD_ORDER19 : BUILD_ORDER)[bi];
+        if (type) { if (this.placing === type) this.cancelPlacing(); else this.startPlacing(type); }
+        return;
+      }
+      const mi = !this.p19 && this.phase === 'night' && this.miracles.list().find((m) => m.key === k);
       if (mi) this.miracles.aim(mi.id);
     };
     window.addEventListener('keydown', this.onKey);
@@ -945,12 +1048,17 @@ export class Village {
         if (Math.hypot(a.grave.position.x - pt.x, a.grave.position.z - pt.z) < 1.2) best = { kind: 'grave', ref: a };
       }
       if (!best) for (const d of this.dungeons.list) if (Math.hypot(d.pos.x - pt.x, d.pos.z - pt.z) < 5) best = { kind: 'dungeon', ref: d };
+      if (!best && this.settlements) {
+        for (const st of this.settlements.list) if (st.state === 'active' && Math.hypot(st.pos.x - pt.x, st.pos.z - pt.z) < (st.type === 'fort' ? 6.5 : 4.5)) best = { kind: 'settle', ref: st };
+        if (!best) for (const rn of this.settlements.ruins) if (Math.hypot(rn.pos.x - pt.x, rn.pos.z - pt.z) < 2) best = { kind: 'ruin', ref: rn };
+      }
       if (!best) for (const b of this.buildings) if (Math.hypot(b.pos.x - pt.x, b.pos.z - pt.z) < b.r + 0.4) best = { kind: 'building', ref: b };
     }
     this.select(best);
   }
 
   select(s) {
+    if (s?.kind === 'adv' && s.ref !== this.selected?.ref) { this.stats.advViews = (this.stats.advViews || 0) + 1; this.logEvent('selectAdv', { name: s.ref.name }); }
     this.selected = s;
     this.ui.renderSelection();
   }
@@ -962,6 +1070,28 @@ export class Village {
 
   focus(pos) {
     this.world.target.set(pos.x, 0, pos.z);
+    if (this.bigMap) this.toggleMap();
+  }
+
+  // 큰 지도 보기(M): 멀리 올려 땅 전체와 거점을 본다
+  toggleMap() {
+    if (this.view.mode !== 'world') return;
+    const w = this.world;
+    if (!this.bigMap) {
+      this.bigMap = { d: w.distance, x: w.target.x, z: w.target.z, fn: w.scene.fog.near, ff: w.scene.fog.far };
+      w.distance = this.world.mapSize * 1.3;
+      w.scene.fog.near = w.distance * 1.2;
+      w.scene.fog.far = w.distance * 3;
+      w.target.set(0, 0, 0);
+      this.stats.mapViews = (this.stats.mapViews || 0) + 1;
+    } else {
+      w.distance = this.bigMap.d;
+      w.scene.fog.near = this.bigMap.fn;
+      w.scene.fog.far = this.bigMap.ff;
+      w.target.set(this.bigMap.x, 0, this.bigMap.z);
+      this.bigMap = null;
+    }
+    this.ui.refresh();
   }
 
   dispose() {

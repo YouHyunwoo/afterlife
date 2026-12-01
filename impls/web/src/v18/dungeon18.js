@@ -19,8 +19,9 @@ export class Dungeons {
     const g = this.g;
     const paths = [...(g.terrain.paths || [])];
     const ring = g.p.terrainRing || 30;
-    const radii = [ring + 16, ring + 32];
-    DUNGEONS.slice(0, g.p.dungeonCount).forEach((def, i) => {
+    const radii = g.p.dungeonRadii || [ring + 16, ring + 32];
+    (g.p.dungeonIds ? DUNGEONS.filter((x) => g.p.dungeonIds.includes(x.id)) : DUNGEONS.slice(0, g.p.dungeonCount)).forEach((def0, i) => {
+      const def = g.p.dungeonNames?.[def0.id] ? { ...def0, name: g.p.dungeonNames[def0.id] } : def0;
       let pos = null;
       // 서로 다른 길 위, 마을에서 정해진 거리
       const path = paths.splice(Math.floor(g.rng() * paths.length), 1)[0];
@@ -49,15 +50,15 @@ export class Dungeons {
   front(d) { return { x: d.pos.x + d.dir.x * 1.5, z: d.pos.z + d.dir.z * 1.5 }; }
 
   // ---------- 밤 ----------
-  onNightStart() {
+  onNightStart(n = this.g.nightCount) {
     const g = this.g;
     for (const d of this.list) {
-      if (d.state === 'locked' && d.openNight != null && g.nightCount >= d.openNight) {
+      if (d.state === 'locked' && d.openNight != null && n >= d.openNight) {
         d.state = 'open';
         d.model.userData.lock.visible = false;
         g.world.addShake(0.6);
         g.addNews(`${d.def.name}의 잠금이 풀렸다. 옛 사람들이 목숨으로 건 쇠사슬이 끊어졌다. 이제 밤마다 마물이 나온다.`, 'bad');
-        g.logEvent('dungeonOpen', { id: d.def.id, night: g.nightCount });
+        g.logEvent('dungeonOpen', { id: d.def.id, night: n });
         g.ui.toast(`${d.def.name}이(가) 열렸습니다`);
       } else if (d.state === 'open') d.nightsOpen++;
     }
@@ -71,7 +72,7 @@ export class Dungeons {
     const add = (type, pos, t, mult) => out.push({ type, pos: { x: pos.x + (Math.random() - 0.5) * 2, z: pos.z + (Math.random() - 0.5) * 2 }, t, mult });
     // 마을이 클수록 불빛이 밝아 마물이 더 몰려온다(시민·모험가 수)
     const glow = Math.min(1.8, 1 + 0.01 * g.citizens.length + 0.03 * g.adv.alive().length);
-    if (!open.length) {
+    if (!open.length && !g.p.settlements) {
       // 던전이 잠긴 동안에는 밖에 남은 마물만 온다(약함)
       const ends = (g.terrain.paths || []).map((p) => p.find((q) => Math.hypot(q.x, q.z) > (g.p.terrainRing || 30) + 14)).filter(Boolean);
       const cleared = this.list.some((d) => d.state === 'cleared');
@@ -94,7 +95,7 @@ export class Dungeons {
       }
     }
     // 던전이 열려 있으면 다른 길로도 떠도는 무리가 온다(여러 방향)
-    if (open.length) {
+    if (open.length && !g.p.settlements) {
       const ends = (g.terrain.paths || []).map((p) => p.find((q) => Math.hypot(q.x, q.z) > (g.p.terrainRing || 30) + 14)).filter(Boolean);
       const far = ends.filter((e) => open.every((d) => Math.hypot(e.x - d.pos.x, e.z - d.pos.z) > 25));
       const from = far[n % Math.max(1, far.length)];
@@ -107,12 +108,28 @@ export class Dungeons {
 
   // ---------- 낮 ----------
   onDayStart() {
+    this.spawnCamps(Math.min(6, 2 + Math.floor(this.g.adv.alive().length / 2)));
+    this.warnLocks();
+  }
+
+  // 낮 동안 사냥감이 다 떨어지면 40초마다 진영 하나를 더 놓는다(두 번째 판: 낮 대부분 모험가가 할 일 없이 어슬렁거림)
+  updateCamps(dt) {
+    const g = this.g;
+    if (g.phase !== 'day') return;
+    this.campT = (this.campT || 0) + dt;
+    if (this.campT < 40) return;
+    this.campT = 0;
+    const camps = new Set(g.monsters.filter((m) => m.role === 'camp').map((m) => m.camp));
+    const want = Math.max(1, Math.floor(g.adv.alive().length / 3));
+    if (camps.size < want) this.spawnCamps(Math.min(2, want - camps.size));
+  }
+
+  spawnCamps(want) {
     const g = this.g;
     // 들판의 마물 진영(사냥감). 지금 열린(또는 다음) 던전의 마물
     const camps = g.monsters.filter((m) => m.role === 'camp').length;
     const cur = this.list.find((d) => d.state !== 'cleared');
-    const types = cur ? cur.def.field : ['goblin'];
-    const want = Math.min(6, 2 + Math.floor(g.adv.alive().length / 2));
+    const types = g.p.settlements ? ['goblin', 'wolf', 'goblin'] : cur ? cur.def.field : ['goblin'];
     const ring = g.p.terrainRing || 30;
     for (let k = 0; k < want && camps + k * 3 < 24; k++) {
       let pos = null;
@@ -123,15 +140,20 @@ export class Dungeons {
         if (Math.abs(q.x) > g.world.half - 5 || Math.abs(q.z) > g.world.half - 5) continue;
         if (g.terrain.blockedCircle(q, 1.5)) continue;
         if (this.list.some((d) => Math.hypot(d.pos.x - q.x, d.pos.z - q.z) < 12)) continue;
+        if (g.settlements?.list.some((st) => st.state === 'active' && Math.hypot(st.pos.x - q.x, st.pos.z - q.z) < 22)) continue;
         pos = q;
       }
       if (!pos) continue;
-      const tier = cur && cur.i > 0 ? 1.1 : 0.8;
+      const tier = g.p.settlements ? 0.8 : cur && cur.i > 0 ? 1.1 : 0.8;
       for (let i = 0; i < 3; i++) {
         const type = types[Math.floor(Math.random() * types.length)];
         g.spawnMonster(type, 'world', { x: pos.x + (Math.random() - 0.5) * 3, z: pos.z + (Math.random() - 0.5) * 3 }, 'camp', { camp: pos, mult: tier });
       }
     }
+  }
+
+  warnLocks() {
+    const g = this.g;
     for (const d of this.list) {
       if (d.state !== 'locked' || d.openNight == null) continue;
       const left = d.openNight - g.nightCount;
@@ -201,16 +223,18 @@ export class Dungeons {
       for (const a of g.adv.list) {
         if (q.party.length >= cap) break;
         if (a.state !== 'alive' || a.space !== 'world' || q.party.includes(a)) continue;
-        if (['leave', 'arrive', 'quest', 'flee'].includes(a.goal) || a.hp / a.maxHp < 0.6) continue;
+        if (['leave', 'arrive', 'quest', 'assault', 'flee'].includes(a.goal) || a.bounty || a.hp / a.maxHp < 0.6) continue;
         const w = this.willing(a, q);
         if (w > 0.5) {
           q.party.push(a);
           a.goal = 'quest';
           if (a.inInn) g.adv.leaveInn(a), (a.goal = 'quest');
-          g.adv.say(a, A_JOIN[Math.floor(Math.random() * A_JOIN.length)], 2.6);
+          const tj = g.adv.has(a, 'reckless') ? 'reckless' : g.adv.has(a, 'greedy') && q.reward >= d.def.reward ? 'greedy' : q.party.some((p) => p !== a && (a.friends[p.id] || 0) >= 0.5) ? '우정' : null;
+          g.adv.say(a, tj === '우정' ? '친구가 간다면 나도 간다.' : A_JOIN[Math.floor(Math.random() * A_JOIN.length)], 2.6, tj);
         } else if (!q.asked.has(a.id)) {
           q.asked.add(a.id);
-          g.adv.say(a, w > 0.2 ? '그 돈이면… 좀 더 생각해 보지.' : a.fearOf === d.def.id ? '거긴 다시 안 가.' : '그 값엔 목숨 못 걸어.', 2.6);
+          const why = a.fearOf === d.def.id ? ['거긴 다시 안 가.', '기억'] : g.adv.has(a, 'coward') ? ['그런 데는 무서워서 못 가.', 'coward'] : a.lv < d.def.recLv ? [`나(Lv ${a.lv})한텐 아직 일러.`, null] : w > 0.2 ? ['그 돈이면… 좀 더 생각해 보지.', null] : ['그 값엔 목숨 못 걸어.', null];
+          g.adv.say(a, why[0], 2.8, why[1]);
         }
       }
       // 혼자서는 가지 않는다(첫 판: 한 명씩 들어가 일곱 번 물러남)
@@ -364,13 +388,14 @@ export class Dungeons {
       next.openNight = g.nightCount + 1 + g.p.restDays;
       g.addNews(`정비할 시간이다. ${g.p.restDays + (g.phase === 'night' ? 0 : 1)}밤 뒤 ${next.def.name}의 잠금이 풀린다.`, 'warn');
     }
-    if (this.list.every((x) => x.state === 'cleared')) { this.victoryT = 5; g.addNews('이 땅의 던전이 모두 사라졌다.', 'good'); }
+    g.checkVictory();
     g.ui.refresh();
   }
 
   update(dt) {
     const g = this.g;
     this.updateQuest(dt);
+    this.updateCamps(dt);
     for (const d of this.list) {
       if (d.exitT > 0) {
         d.exitT -= dt;
@@ -380,7 +405,6 @@ export class Dungeons {
         }
       }
     }
-    if (this.victoryT > 0) { this.victoryT -= dt; if (this.victoryT <= 0) g.finish('victory'); }
   }
 
   // ---------- 그리기 ----------
@@ -452,7 +476,7 @@ export class Dungeons {
 
   status(d) {
     const g = this.g;
-    if (d.state === 'locked') return d.openNight == null ? '잠김' : `잠김 · ${Math.max(0, d.openNight - g.nightCount)}밤 뒤 열림`;
+    if (d.state === 'locked') return d.openNight == null ? (g.settlements ? `잠김 · ${g.settlements.lockText()}` : '잠김') : `잠김 · ${Math.max(0, d.openNight - g.nightCount)}밤 뒤 열림`;
     if (d.state === 'cleared') return '사라짐';
     if (this.quest?.d === d) return this.quest.state === 'recruit' ? `열림 · 의뢰 모집 중 (${this.quest.party.length}명)` : this.quest.state === 'travel' ? '열림 · 공략대 이동 중' : `공략 중 · 방 ${this.progress(d)}/${d.rooms}`;
     return d.scene ? `열림 · 방 ${this.progress(d)}/${d.rooms} 정리` : '열림 · 밤마다 마물';

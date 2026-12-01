@@ -22,9 +22,23 @@ export const BUILDINGS = {
     desc: '모험가가 전리품을 팔고 장비·물약을 산다. 판매의 25%가 세금. 모험가가 더 자주 찾아온다. 등급 = 파는 장비 등급.' },
   church: { name: '교회', tier: 2, r: 2.0, hp: 300, cost: { wood: 60, stone: 50 }, build: 16, unique: true, slots: [2, 3, 4],
     desc: '시민이 기도해 영력이 모인다(밤의 기적). 다친 모험가를 고치고, 쓰러진 모험가를 금화로 되살린다. 등급마다 기적이 열린다.' },
+  // P19(90번): 영역을 넓히는 전초 망루와 성벽
+  outpost: { name: '전초 망루', tier: 1, r: 1.1, hp: 320, cost: { wood: 40, stone: 25 }, build: 12, expand: true,
+    desc: '둘레 12가 마을 영역이 된다. 가까운 마물을 쏜다. 영역 끝에 세워 발판으로 쓴다. 마을 중심에서 멀수록 비싸다.' },
+  wall: { name: '성벽', tier: 1, r: 0.9, hp: 500, cost: { stone: 18 }, build: 5, wall: true,
+    desc: '단단한 돌담 한 조각. 마물이 돌아가거나 부수느라 시간을 쓴다. 영역 안 아무 데나.' },
+};
+export const P19_DESC = {
+  house: '시민 둘이 산다(등급마다 +1). 둘레 8이 마을 영역이 된다. 마을 중심에서 멀수록 비싸다.',
+  church: '시민이 기도해 영력이 모인다. 새벽마다 영력으로 오늘의 축복을 고른다. 다친 모험가를 고치고, 쓰러진 모험가를 금화나 영력으로 되살린다.',
+  shop: '모험가가 전리품을 팔고 장비·물약을 산다. 세율을 고른다(높으면 금화가 늘지만 모험가가 덜 오고 불만이 쌓인다). 등급 = 파는 장비 등급.',
+  guild: '모험가가 찾아온다(여관 방이 있어야). 거점마다 현상금을 걸고, 모집 공고로 받고 싶은 직업을 고른다. 새벽마다 모험가 한 명당 일당 3금화.',
 };
 
 export const BUILD_ORDER = ['house', 'lumber', 'quarry', 'farm', 'tower', 'guild', 'inn', 'shop', 'church'];
+// 건설 단축키: 짓기 막대 순서대로 1~9, 0, -
+export const BUILD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'];
+export const BUILD_ORDER19 = ['house', 'outpost', 'lumber', 'quarry', 'farm', 'tower', 'wall', 'guild', 'inn', 'shop', 'church'];
 
 export const TOWNHALL_UP = [
   null,
@@ -80,6 +94,10 @@ export const MONSTERS = {
   orc: { name: '오크 방패병', hp: 90, atk: 10, speed: 2.9, range: 1.5, cd: 1.2, armor: 0.3, value: 8, look: { kind: 'human', skin: 0x3f6a3a, shirt: 0x4a3a30, pants: 0x2a2a2a, scale: 1.05, weapon: 'shield' } },
   troll: { name: '트롤', hp: 240, atk: 18, speed: 2.5, range: 1.9, cd: 1.6, armor: 0.1, regen: 3, value: 15, look: { kind: 'human', skin: 0x6a7f8a, shirt: 0x4a5a52, pants: 0x3a4048, scale: 1.5, weapon: 'club' } },
   goblinKing: { name: '고블린 왕', hp: 1400, atk: 26, speed: 2.6, range: 1.9, cd: 1.3, armor: 0.1, value: 80, boss: true, look: { kind: 'human', skin: 0x6fae44, shirt: 0x7a2a2a, pants: 0x4a2a2a, scale: 1.4, weapon: 'club', hat: 'crown' } },
+  // 거점의 중심 건물(움직이지 않는 과녁). 지키는 무리가 있는 동안에는 단단하다.
+  denCore: { name: '늑대 굴', hp: 400, atk: 0, speed: 0, range: 0, cd: 9, armor: 0, value: 20, core: true, look: null },
+  villageCore: { name: '고블린 촌락 천막', hp: 650, atk: 0, speed: 0, range: 0, cd: 9, armor: 0.1, value: 30, core: true, look: null },
+  fortCore: { name: '오크 요새 성문', hp: 1100, atk: 0, speed: 0, range: 0, cd: 9, armor: 0.25, value: 60, core: true, look: null },
   orcChief: { name: '오크 대장', hp: 2800, atk: 34, speed: 2.4, range: 2.1, cd: 1.4, armor: 0.3, value: 150, boss: true, look: { kind: 'human', skin: 0x3a5f34, shirt: 0x5a1f1f, pants: 0x2a2020, scale: 1.8, weapon: 'axe', hat: 'crown' } },
 };
 
@@ -92,7 +110,35 @@ export const LOOT = {
   troll: ['트롤 피', '트롤 발톱'],
   goblinKing: ['고블린 왕관'],
   orcChief: ['오크 대장의 도끼'],
+  denCore: ['늑대 굴의 뼈 무더기'],
+  villageCore: ['고블린 족장의 상자'],
+  fortCore: ['오크 요새의 전리품 궤짝'],
 };
+
+// ---------- P19 마물 거점(90번 5절) ----------
+// guard: 지키는 무리(세력 0일 때 수, 세력 100이면 ×2). raid: 밤 공격대의 섞임(세력에 따라 늘어남). grow: 하루에 오르는 세력.
+export const SETTLEMENTS = {
+  den: { name: '늑대 굴', icon: '🐺', core: 'denCore', recLv: 1, bounty: 40, grow: 7, guard: { wolf: 4 }, raid: { wolf: 3 }, raidK: 0.6, mult: 0.95, ruins: ['house', 'lumber'] },
+  village: { name: '고블린 촌락', icon: '⛺', core: 'villageCore', recLv: 2, bounty: 60, grow: 9, guard: { goblin: 4, gArcher: 2 }, raid: { goblin: 3, gArcher: 1 }, raidK: 0.8, mult: 1.05, ruins: ['house', 'farm', 'house'], spread: true },
+  fort: { name: '오크 요새', icon: '🏯', core: 'fortCore', recLv: 4, bounty: 130, grow: 6, guard: { orc: 3, gArcher: 2, troll: 0.5 }, raid: { orc: 2, goblin: 2, gArcher: 1, troll: 0.3 }, raidK: 1.0, mult: 1.1, ruins: ['house', 'quarry', 'tower', 'house'] },
+};
+
+// 폐허에서 나오는 옛 사람의 기록(차례대로). 하나 나올 때마다 던전 잠금이 조금 약해진다.
+export const LORE = [
+  '"던전의 문을 잠근 날, 우리는 열한 명이었다. 돌아온 사람은 없다." — 무너진 집 문설주에 새긴 글',
+  '"사슬은 이름으로 묶었다. 우리 이름이 잊히면 사슬도 약해진다." — 우물가 돌판',
+  '"밖에 남은 마물이 굴과 촌락을 세웠다. 우리에겐 그들을 몰아낼 사람이 남지 않았다." — 창고 장부의 마지막 장',
+  '"누군가 이 마을을 다시 세운다면, 동쪽 망루 아래 묻은 칼을 쓰라." — 망루 기둥의 칼자국',
+  '"신의 대리인이 왔다. 몸이 없는 이가 마을을 세울 수 있겠느냐고 우리는 웃었다." — 찢어진 일기',
+];
+
+// 교회의 오늘의 축복(새벽마다 하나, 영력을 쓴다)
+export const BLESSINGS = [
+  { id: 'courage', name: '용기', cost: 25, desc: '모험가의 두려움이 절반만 찬다' },
+  { id: 'mend', name: '회복', cost: 25, desc: '교회·여관 치료가 1.7배 빠르다' },
+  { id: 'harvest', name: '풍요', cost: 25, desc: '시민이 1.4배 캐고 거둔다' },
+];
+export const TAX_RATES = [{ id: 0.1, name: '낮음 10%' }, { id: 0.25, name: '보통 25%' }, { id: 0.4, name: '높음 40%' }];
 
 // ---------- 던전 ----------
 // rooms: 방마다 마물 무리. 마지막 방에 우두머리. night: 밤에 나오는 마물 섞임.

@@ -281,6 +281,23 @@ export function buildingModel(type, lv) {
       for (let i = 0; i < lv + 1; i++) add(box(0.35, 0.3, 0.35, mat([0xb08040, 0x8a6a40, 0xc0a060][i % 3]), -0.7 + i * 0.5, 0.85, 0.95));
       break;
     }
+    case 'outpost': {
+      const t = 4.4 + (lv - 1) * 0.8;
+      add(box(1.4, 1.2, 1.4, stone, 0, 0.6, 0));
+      for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) add(box(0.2, t, 0.2, wood, x, t / 2, z));
+      add(box(1.8, 0.2, 1.8, wood, 0, t, 0));
+      add(box(1.8, 0.5, 0.1, wood, 0, t + 0.35, 0.88), box(1.8, 0.5, 0.1, wood, 0, t + 0.35, -0.88), box(0.1, 0.5, 1.8, wood, 0.88, t + 0.35, 0), box(0.1, 0.5, 1.8, wood, -0.88, t + 0.35, 0));
+      const c = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.1, 4), mat(0x2a5aa0));
+      c.rotation.y = Math.PI / 4; c.position.y = t + 1.4; add(c);
+      flag(0, t + 1.9, 0, 0x2a5aa0);
+      add(box(0.4, 0.3, 0.05, windowMat, 0, 0.7, 0.72));
+      break;
+    }
+    case 'wall': {
+      add(box(2.2, 1.6 + (lv - 1) * 0.4, 0.8, stone, 0, 0.8 + (lv - 1) * 0.2, 0));
+      for (const x of [-0.8, 0, 0.8]) add(box(0.45, 0.35, 0.85, stone, x, 1.75 + (lv - 1) * 0.4, 0));
+      break;
+    }
     case 'church': {
       add(box(2.4, 2.2 * h2, 3.6, mat(0xe0dccc), 0, 1.1 * h2, 0.2));
       add(roof(2.8, 4.0, 1.4, mat(0x4a5a7a), 2.2 * h2)); g.children[g.children.length - 1].position.z = 0.2;
@@ -466,5 +483,84 @@ export function rockModel(rng) {
   m.position.y = 0.35;
   m.rotation.set(rng(), rng() * 6, rng());
   g.add(m);
+  return shadow(g);
+}
+
+// ---------- P19 마물 거점(90번 5절) ----------
+// 늑대 굴 = 바위 틈과 뼈, 고블린 촌락 = 가죽 천막·말뚝 울타리·모닥불, 오크 요새 = 나무 성벽과 망대·해골 깃발.
+// userData.fire: 밤에 밝아지는 불빛 재질.
+export function settlementModel(type) {
+  const g = new THREE.Group();
+  const add = (...o) => o.forEach((x) => g.add(x));
+  const fire = new THREE.MeshStandardMaterial({ color: 0x401000, emissive: 0xff7a30, emissiveIntensity: 0.6 });
+  const bone = mat(0xe8e0c8);
+  const wood = mat(0x5a3a22);
+  if (type === 'den') {
+    const rock = mat(0x55505a);
+    const a = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 0), rock); a.scale.set(1.3, 0.9, 1); a.position.set(-1.2, 0.8, 0); add(a);
+    const b = new THREE.Mesh(new THREE.DodecahedronGeometry(2.0, 0), rock); b.scale.set(1, 1.1, 1.2); b.position.set(1.5, 0.9, -0.4); add(b);
+    add(box(1.2, 1.4, 0.5, mat(0x08060a), 0.2, 0.7, 1.6));
+    add(box(1.0, 1.1, 0.05, fire, 0.2, 0.7, 1.86));
+    for (let i = 0; i < 7; i++) { const bn = box(0.12, 0.08, 0.7, bone, (Math.random() - 0.5) * 4, 0.06, 2.2 + Math.random() * 1.6); bn.rotation.y = Math.random() * 3; add(bn); }
+    add(box(0.35, 0.3, 0.35, bone, -1.4, 0.15, 2.6));
+  } else if (type === 'village') {
+    const hide = mat(0x8a6a48);
+    const hide2 = mat(0x6a5038);
+    for (const [x, z, s, m] of [[-2, -1, 1.3, hide], [1.8, -1.6, 1.1, hide2], [0.4, 1.4, 1.0, hide], [-2.4, 2.0, 0.9, hide2]]) {
+      const t = new THREE.Mesh(new THREE.ConeGeometry(1.3 * s, 2.2 * s, 6), m); t.position.set(x, 1.1 * s, z); add(t);
+      add(box(0.06, 0.6, 0.06, wood, x, 2.2 * s + 0.2, z));
+    }
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * Math.PI * 2;
+      if (Math.abs(Math.sin(a - 0.8)) < 0.15) continue;
+      const st = box(0.16, 1.3 + Math.random() * 0.4, 0.16, wood, Math.cos(a) * 4.6, 0.65, Math.sin(a) * 4.6); st.rotation.z = Math.cos(a) * 0.15; st.rotation.x = -Math.sin(a) * 0.15; add(st);
+    }
+    add(box(0.9, 0.2, 0.9, mat(0x3a3030), 0.2, 0.1, -0.1));
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.9, 5), fire); fl.position.set(0.2, 0.55, -0.1); add(fl);
+  } else {
+    const W = 5.2;
+    const pal = mat(0x4a3422);
+    for (let i = -W; i <= W; i += 0.55) {
+      for (const [x, z] of [[i, -W], [i, W], [-W, i], [W, i]]) {
+        if (z === W && Math.abs(x) < 1.2) continue;
+        add(box(0.5, 2.6, 0.5, pal, x, 1.3, z));
+      }
+    }
+    for (const [x, z] of [[-W, -W], [W, -W], [-W, W], [W, W]]) {
+      add(box(1.4, 4.2, 1.4, pal, x, 2.1, z));
+      add(box(1.7, 0.3, 1.7, wood, x, 4.3, z));
+      add(box(0.3, 0.3, 0.05, fire, x, 3.4, z + 0.72));
+    }
+    add(box(2.4, 2.2, 0.4, mat(0x2a1a12), 0, 1.1, W));
+    add(box(3.4, 2.6, 3.0, mat(0x3a2c22), 0, 1.3, -1));
+    add(box(0.08, 3.0, 0.08, wood, 2.2, 3.8, -1));
+    add(box(0.05, 0.9, 1.2, mat(0x2a2a2a), 2.2, 4.8, -0.4));
+    add(box(0.4, 0.4, 0.4, bone, 2.2, 4.8, 0.3));
+  }
+  shadow(g);
+  g.userData = { fire, kind: 'static' };
+  return g;
+}
+
+// 거점이 무너진 자리: 그을린 흔적
+export function scorchModel(r) {
+  const g = new THREE.Group();
+  g.add(discMesh(r, 0x2a2420, 0.55));
+  const m = mat(0x3a3230);
+  for (let i = 0; i < 8; i++) { const b = box(0.5, 0.2, 0.3, m, (Math.random() - 0.5) * r * 1.4, 0.1, (Math.random() - 0.5) * r * 1.4); b.rotation.y = Math.random() * 3; g.add(b); }
+  return g;
+}
+
+// 옛 마을의 폐허: 무너진 벽과 이끼. 누르면 되살릴 수 있다.
+export function ruinModel(type) {
+  const g = new THREE.Group();
+  const st = mat(0x7a7468);
+  const moss = mat(0x4a6a3a);
+  const w = type === 'farm' ? 3.2 : type === 'tower' ? 1.4 : 2.0;
+  g.add(box(w, 0.9, 0.25, st, 0, 0.45, -w / 2.6));
+  g.add(box(0.25, 0.6, w * 0.8, st, -w / 2, 0.3, 0));
+  g.add(box(w * 0.5, 0.35, 0.25, st, w / 4, 0.18, w / 2.6));
+  g.add(box(w * 0.6, 0.06, w * 0.5, moss, 0.1, 0.03, 0.1));
+  const beam = box(0.15, 0.15, w * 1.1, mat(0x4a3424), 0.2, 0.4, 0); beam.rotation.set(0.3, 0.5, 0.2); g.add(beam);
   return shadow(g);
 }

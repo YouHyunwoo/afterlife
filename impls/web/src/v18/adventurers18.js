@@ -14,7 +14,8 @@ export const GOAL = {
   rest: { icon: '🍺', why: '지쳐서 여관에서 쉬는 중' },
   idle: { icon: '💭', why: '할 일을 찾는 중' },
   flee: { icon: '💦', why: '겁에 질려 물러나는 중' },
-  quest: { icon: '🏰', why: '던전 공략에 나섬' },
+  quest: { icon: '🏰', why: '공략·토벌에 나섬' },
+  assault: { icon: '⚑', why: '현상금 걸린 거점을 치는 중' },
   inside: { icon: '🏰', why: '던전 안에서 싸우는 중' },
   exit: { icon: '🚪', why: '던전에서 빠져나오는 중' },
   leave: { icon: '👋', why: '마을을 떠나는 중' },
@@ -33,6 +34,13 @@ export class Adventurers {
     this.bondT = 0;
   }
 
+  // 모험가가 오가는 길 끝. 큰 땅(P19)에서는 고리 바깥 조금까지만(맵 끝까지 걸으면 너무 오래 걸린다)
+  pathEnds() {
+    const g = this.g;
+    const far = g.p19 ? (g.p.terrainRing || 30) + 26 : Infinity;
+    return (g.terrain.paths || []).map((p) => (p.find((q) => Math.hypot(q.x, q.z) > far) || p[p.length - 1])).filter(Boolean).map((q) => (g.p19 ? q : { x: q.x * 0.92, z: q.z * 0.92 }));
+  }
+
   alive() { return this.list.filter((a) => a.state !== 'dead' && a.state !== 'gone' && a.goal !== 'leave'); }
   rooms() { const inn = this.g.get('inn'); return inn ? ROOMS[inn.lv] : 0; }
 
@@ -43,7 +51,8 @@ export class Adventurers {
     if (!guild || g.phase !== 'day') return;
     this.arrivalT -= dt;
     if (this.arrivalT > 0) return;
-    const attract = 1 + (g.get('shop') ? 0.45 : 0) + (g.get('church') ? 0.25 : 0) + 0.3 * (guild.lv - 1);
+    const taxK = g.taxRate >= 0.4 ? 0.7 : g.taxRate <= 0.1 ? 1.25 : 1;
+    const attract = (1 + (g.get('shop') ? 0.45 : 0) + (g.get('church') ? 0.25 : 0) + 0.3 * (guild.lv - 1)) * (g.get('shop') ? taxK : 1);
     this.arrivalT = g.p.arrivalInterval / attract * (0.7 + Math.random() * 0.6);
     const count = this.list.filter((a) => a.state !== 'gone').length; // 쓰러진 사람도 방을 차지한다(되살릴 수 있으므로)
     if (count >= this.rooms()) {
@@ -57,11 +66,13 @@ export class Adventurers {
     // 부족한 직업을 조금 더 자주
     const have = (c) => this.alive().filter((a) => a.cls === c).length;
     pool.sort((a, b) => have(a) - have(b));
-    const cls = Math.random() < 0.55 ? pool[0] : pool[Math.floor(Math.random() * pool.length)];
+    let cls = Math.random() < 0.55 ? pool[0] : pool[Math.floor(Math.random() * pool.length)];
+    // 길드 모집 공고(P19): 고른 직업이 더 자주 온다
+    if (g.recruitCls && pool.includes(g.recruitCls) && Math.random() < 0.65) cls = g.recruitCls;
     const lv = 1 + (guild.lv - 1) + (Math.random() < 0.3 ? 1 : 0);
-    const ends = (g.terrain.paths || []).map((p) => p[p.length - 1]).filter(Boolean);
+    const ends = this.pathEnds();
     const from = ends.length ? ends[Math.floor(Math.random() * ends.length)] : { x: g.world.half - 3, z: 0 };
-    const a = this.create(cls, lv, { x: from.x * 0.92, z: from.z * 0.92 });
+    const a = this.create(cls, lv, { x: from.x, z: from.z });
     g.stats.advArrived++;
     g.addNews(`${CLASSES[cls].name} ${a.name}(${a.traits.map((t) => TRAITS[t].name).join('·')})이(가) 소문을 듣고 마을로 온다.`, 'adv');
   }
@@ -120,8 +131,10 @@ export class Adventurers {
   has(a, t) { return a.traits.includes(t); }
   bagValue(a) { return a.bag.reduce((s, i) => s + i.value, 0); }
 
-  say(a, text, t = 3.2) {
-    a.bubble = { text: josa(text), t };
+  // trait: 성격이 이 행동을 만들었으면 말풍선 앞에 성격 이름을 붙인다
+  say(a, text, t = 3.2, trait = null) {
+    a.bubble = { text: josa(text), t, trait };
+    if (trait) a.traitMoments = (a.traitMoments || 0) + 1;
     this.g.ui?.bubble(a);
   }
 
@@ -154,7 +167,7 @@ export class Adventurers {
       if (a.healT > 0) { a.healT -= dt; a.hp = Math.min(a.maxHp, a.hp + a.healRate * dt); }
       // 두려움: 체력이 낮을수록 차오르고, 안전하면 가라앉는다
       const hpR = a.hp / a.maxHp;
-      const fearK = this.has(a, 'coward') ? 1.4 : this.has(a, 'reckless') ? 0.5 : 1;
+      const fearK = (this.has(a, 'coward') ? 1.4 : this.has(a, 'reckless') ? 0.5 : 1) * (g.blessing === 'courage' ? 0.5 : 1);
       if (a.blessT > 0) a.fear = 0;
       else if (a.inCombat > 0) a.fear = Math.min(1, Math.max(a.fear, (1 - hpR) * fearK));
       else a.fear = Math.max(0, a.fear - dt * 0.04);
@@ -174,37 +187,61 @@ export class Adventurers {
   }
 
   // ---------- 결정 ----------
+  // 결정: 할 수 있는 일마다 점수를 요인(이유)별로 더하고 가장 높은 것을 고른다.
+  // 요인을 그대로 남겨 패널에 "왜"를 보여 준다(설문 "왜 그렇게 움직이는지" 2점 → 고침).
   decide(a) {
     const g = this.g;
-    if (['arrive', 'quest', 'leave', 'exit'].includes(a.goal)) return;
+    if (['arrive', 'quest', 'assault', 'leave', 'exit'].includes(a.goal)) return;
     if (a.goal === 'flee' && a.hp / a.maxHp < 0.6 && a.fear > 0.2) return;
     const hpR = a.hp / a.maxHp;
     const night = g.phase === 'night';
     const shop = g.get('shop');
     const church = g.get('church');
     const inn = g.get('inn');
-    const sc = {};
+    const T = (t) => TRAITS[t].name;
+    const opts = [];
+    const notes = [];
+    const opt = (k, f) => { const fs = f.filter((x) => x && Math.abs(x[1]) >= 0.01); opts.push({ k, s: fs.reduce((q, x) => q + x[1], 0), f: fs }); };
+    const pct = (v) => `${Math.round(v * 100)}%`;
     if (night) {
-      sc.defend = 1.2 - a.fear * (this.has(a, 'coward') ? 1.2 : 0.6) - (hpR < 0.3 ? 0.6 : 0);
-      sc.heal = (church || inn) && hpR < 0.45 ? 1.0 + (1 - hpR) : 0;
-      sc.flee = a.fear > 0.75 ? a.fear : 0;
+      opt('defend', [['밤이다, 마을을 지킨다', 1.2], a.fear > 0 && [this.has(a, 'coward') ? `${T('coward')}: 두려움 ${pct(a.fear)}` : `두려움 ${pct(a.fear)}`, -a.fear * (this.has(a, 'coward') ? 1.2 : 0.6)], hpR < 0.3 && ['체력 30% 미만', -0.6]]);
+      if ((church || inn) && hpR < 0.45) opt('heal', [['체력 45% 미만', 1.0], [`다친 정도 ${pct(1 - hpR)}`, 1 - hpR]]);
+      if (a.fear > 0.75) opt('flee', [[`두려움 ${pct(a.fear)}`, a.fear]]);
     } else {
-      sc.heal = (church || inn) && hpR < 0.75 ? (1 - hpR) * 1.9 : 0;
-      sc.rest = inn ? a.fatigue * 1.1 + (this.has(a, 'drinker') ? 0.28 : 0) : 0;
+      // 낮에도 마물이 마을 건물을 치면(P19: 거점 가까이 지었을 때) 막으러 간다
+      const raider = g.p19 && g.monsters.some((m) => m.role === 'night' && !m.dead && g.buildings.some((b) => Math.hypot(b.pos.x - m.pos.x, b.pos.z - m.pos.z) < 14));
+      if (raider) opt('defend', [['마물이 마을 건물을 친다', 1.05], a.fear > 0 && [`두려움 ${pct(a.fear)}`, -a.fear * 0.6], hpR < 0.4 && ['다쳐 있음', -0.5], this.has(a, 'reckless') && [T('reckless'), 0.15]]);
+      if (hpR < 0.75) { if (church || inn) opt('heal', [[`다친 정도 ${pct(1 - hpR)}`, (1 - hpR) * 1.9]]); else notes.push('다쳤지만 치료할 곳(교회·여관)이 없다'); }
+      // 쉰 지 얼마 안 됐거나 거의 안 지쳤으면 쉬지 않는다(술꾼이 1초마다 여관을 들락날락하며 돈을 쓰던 문제)
+      const rested = g.t - (a.restedAt ?? -999) < 45;
+      if (inn && !rested && a.fatigue > (this.has(a, 'drinker') ? 0.15 : 0.25)) opt('rest', [[`피로 ${pct(a.fatigue)}`, a.fatigue * 1.1], this.has(a, 'drinker') && [T('drinker'), 0.28]]);
+      else if (a.fatigue > 0.4) notes.push('지쳤지만 쉴 곳(여관)이 없다');
       const bv = this.bagValue(a);
-      sc.sell = shop && bv > 0 ? Math.min(1.3, bv / 28) * (this.has(a, 'greedy') ? 1.25 : 1) : 0;
-      sc.shop = shop && this.wantToBuy(a, shop) ? 0.85 + (this.has(a, 'greedy') ? 0.1 : 0) : 0;
-      const camps = g.monsters.some((m) => m.role === 'camp');
-      sc.hunt = camps ? 0.6 + (a.wallet < 30 ? 0.25 : 0) + (this.has(a, 'greedy') ? 0.15 : 0) + (this.has(a, 'reckless') ? 0.15 : 0) - a.fear * 0.6 - a.fatigue * 0.6 - (hpR < 0.6 ? 0.4 : 0) : 0;
-      sc.idle = 0.15;
+      if (bv > 0) {
+        if (shop) { const v = Math.min(1.3, bv / 28); opt('sell', [[`전리품 ${bv}금화어치`, v], this.has(a, 'greedy') && [T('greedy'), v * 0.25]]); }
+        else notes.push('전리품이 있지만 팔 곳(상점)이 없다');
+      }
+      if (shop && this.wantToBuy(a, shop)) opt('shop', [['살 만한 장비·물약이 있다', 0.85], this.has(a, 'greedy') && [T('greedy'), 0.1]]);
+      else if (shop && a.weapon < shop.lv && a.wallet < GEAR[a.weapon + 1].price) notes.push(`다음 무기(${GEAR[a.weapon + 1].price}금화)를 사려면 돈을 더 모아야 한다`);
+      if (g.monsters.some((m) => m.role === 'camp')) {
+        opt('hunt', [['들판에 사냥감이 있다', 0.6], a.wallet < 30 && [`주머니가 빔(${Math.floor(a.wallet)}금화)`, 0.25], this.has(a, 'greedy') && [T('greedy'), 0.15], this.has(a, 'reckless') && [T('reckless'), 0.15],
+          a.fear > 0 && [`두려움 ${pct(a.fear)}`, -a.fear * 0.6], a.fatigue > 0 && [`피로 ${pct(a.fatigue)}`, -a.fatigue * 0.6], hpR < 0.6 && ['다쳐 있음', -0.4]]);
+      } else notes.push('들판에 사냥감이 없다');
+      opt('idle', [['딱히 할 일이 없다', 0.15]]);
     }
-    let best = 'idle';
-    let bv = -1;
-    for (const [k, v] of Object.entries(sc)) if (v > bv) { bv = v; best = k; }
+    opts.sort((x, y) => y.s - x.s);
+    const top = opts[0] || { k: 'idle', s: 0, f: [] };
+    const second = opts[1];
+    // 성격이 결정을 뒤집었나: 성격 요인을 빼면 두 번째 후보보다 낮아지는가
+    const traitNames = Object.values(TRAITS).map((t) => t.name);
+    const tf = top.f.filter((x) => traitNames.some((n) => x[0].startsWith(n)));
+    const tSum = tf.reduce((q, x) => q + x[1], 0);
+    const traitDecided = second && tf.length && top.s - tSum < second.s ? Object.keys(TRAITS).find((k) => tf[0][0].startsWith(TRAITS[k].name)) : null;
+    a.mind = { t: g.t, best: top.k, opts: opts.slice(0, 4), notes, trait: traitDecided };
+    const best = top.k;
     if (best !== a.goal) {
-      // 왜 그 일을 하는지 말로 보여 준다(첫 판 설문: "왜 그렇게 움직이는지 알 수 있었다" 2점)
       const why = this.reason(a, best, hpR);
-      if (why && (best === 'flee' || g.t - (a.saidAt || -99) > 7)) { this.say(a, why, 2.8); a.saidAt = g.t; }
+      if (why && (best === 'flee' || traitDecided || g.t - (a.saidAt || -99) > 7)) { this.say(a, why, 2.8, traitDecided); a.saidAt = g.t; }
       a.target = null;
     }
     a.goal = best;
@@ -247,10 +284,11 @@ export class Adventurers {
         return;
       }
       case 'defend': {
-        const m = this.pickTarget(a, 28, (m) => m.role === 'night' || (m.role === 'camp' && Math.hypot(m.pos.x, m.pos.z) < 32));
+        const m = this.pickTarget(a, g.p19 ? 55 : 28, (m) => m.role === 'night' || (m.role === 'camp' && Math.hypot(m.pos.x, m.pos.z) < 32));
         if (m) { this.fight(a, m, dt, sp); return; }
-        // 지킬 자리: 회관 둘레를 돈다
-        const th = g.townhall;
+        // 지킬 자리: 회관 둘레를 돈다(P19: 회관·망루·전초 중 하나)
+        const posts = g.p19 ? g.buildings.filter((b) => b.done && ['townhall', 'tower', 'outpost'].includes(b.type)) : [g.townhall];
+        const th = posts[Math.floor(Math.random() * posts.length)] || g.townhall;
         if (!th) return;
         if (!a.post || Math.random() < 0.002) { const ang = Math.random() * 6.28; a.post = { x: th.pos.x + Math.cos(ang) * 7, z: th.pos.z + Math.sin(ang) * 7 }; }
         g.moveTo(a, a.post.x, a.post.z, 1, sp * 0.7, dt);
@@ -278,13 +316,13 @@ export class Adventurers {
         const place = church || g.get('inn') || g.townhall;
         if (!place) return;
         if (g.moveTo(a, place.pos.x, place.pos.z, place.r + 1.2, sp * (a.goal === 'flee' ? 1.15 : 1), dt) <= 0) {
-          const rate = church ? 0.12 + 0.04 * church.lv : 0.05;
+          const rate = (church ? 0.12 + 0.04 * church.lv : 0.05) * (g.blessing === 'mend' ? 1.7 : 1);
           a.hp = Math.min(a.maxHp, a.hp + a.maxHp * rate * dt);
           if (church && !a.paidHeal) {
             a.paidHeal = true;
             const fee = Math.min(a.wallet, 4);
             a.wallet -= fee; g.res.gold += fee; g.stats.taxes += fee;
-            if (this.has(a, 'pious')) { g.addFaith(4); this.say(a, '신께 감사를.'); }
+            if (this.has(a, 'pious')) { g.addFaith(4); this.say(a, '신께 감사를. (영력 +4)', 3, 'pious'); }
           }
           a.fear = Math.max(0, a.fear - dt * 0.15);
           if (a.hp >= a.maxHp * 0.95) { a.goal = 'idle'; a.paidHeal = false; a.decT = 0; }
@@ -302,16 +340,32 @@ export class Adventurers {
             a.wallet -= fee; g.res.gold += fee; g.stats.taxes += fee;
           }
           a.fatigue = Math.max(0, a.fatigue - dt * (0.06 + 0.02 * inn.lv));
-          a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.03 * dt);
+          a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.03 * (g.blessing === 'mend' ? 1.7 : 1) * dt);
           if (a.fatigue <= 0.05) this.leaveInn(a);
         }
         return;
       }
-      case 'quest': return; // 던전 쪽이 움직인다
+      case 'quest': {
+        // 던전 공략은 던전 쪽이 움직인다. 거점 현상금(P19): 모집 중이면 길드 앞에서 기다리고, 떠나면 거점으로.
+        const st = a.bounty;
+        if (!st) return;
+        if (st.state !== 'active' || !st.bounty) { a.bounty = null; a.goal = 'idle'; return; }
+        if (st.bounty.state === 'recruit') { const gd = g.get('guild') || g.townhall; g.moveTo(a, gd.pos.x + (a.pos.x > gd.pos.x ? 2.5 : -2.5), gd.pos.z + gd.r + 1.5, 1.2, sp * 0.6, dt); return; }
+        if (g.moveTo(a, st.pos.x, st.pos.z, 15, sp, dt) <= 0) { a.goal = 'assault'; this.say(a, `${st.def.name}이다. 친다!`, 2.4); }
+        return;
+      }
+      case 'assault': {
+        const st = a.bounty;
+        if (!st || st.state !== 'active') { a.bounty = null; a.goal = 'idle'; return; }
+        const m = this.pickTarget(a, 30, (x) => x.settle === st);
+        if (m) this.fight(a, m, dt, sp);
+        else g.moveTo(a, st.pos.x, st.pos.z, 3, sp, dt);
+        return;
+      }
       case 'leave': {
-        const ends = (g.terrain.paths || []).map((p) => p[p.length - 1]).filter(Boolean);
+        const ends = this.pathEnds();
         if (!a.exitTo) a.exitTo = ends.sort((p, q) => Math.hypot(p.x - a.pos.x, p.z - a.pos.z) - Math.hypot(q.x - a.pos.x, q.z - a.pos.z))[0] || { x: g.world.half, z: 0 };
-        if (g.moveTo(a, a.exitTo.x * 0.92, a.exitTo.z * 0.92, 1.5, sp, dt) <= 0) {
+        if (g.moveTo(a, a.exitTo.x, a.exitTo.z, 1.5, sp, dt) <= 0) {
           a.state = 'gone';
           g.scene.remove(a.model);
         }
@@ -329,6 +383,7 @@ export class Adventurers {
 
   leaveInn(a) {
     if (!a.inInn) return;
+    a.restedAt = this.g.t;
     a.inInn = false; a.hidden = false; a.model.visible = true;
     a.goal = 'idle';
     a.decT = 0;
@@ -343,7 +398,7 @@ export class Adventurers {
       for (const f of this.list) {
         if (f === a || f.space !== a.space || f.state !== 'alive' || f.hp / f.maxHp > 0.5) continue;
         const foe = g.monsters.find((m) => m.target === f && !m.dead && filter(m));
-        if (foe && Math.hypot(foe.pos.x - a.pos.x, foe.pos.z - a.pos.z) < 14) { if (a.target !== foe) this.say(a, `${f.name}, 버텨!`, 2); a.target = foe; return foe; }
+        if (foe && Math.hypot(foe.pos.x - a.pos.x, foe.pos.z - a.pos.z) < 14) { if (a.target !== foe) this.say(a, `${f.name}, 버텨! 내가 간다!`, 2.4, 'loyal'); a.target = foe; return foe; }
       }
     }
     let best = null;
@@ -356,9 +411,11 @@ export class Adventurers {
       if (a.grudge && m.type === a.grudge) s += 25;
       if (this.has(a, 'reckless')) s += m.maxHp / 20;
       if (this.has(a, 'coward')) s -= m.maxHp / 25;
+      if (m.role === 'core') s -= this.has(a, 'reckless') ? m.maxHp / 20 + 12 : 18; // 거점 중심은 지키는 무리를 잡은 뒤에
       if (s > bs) { bs = s; best = m; }
     }
-    if (best && a.grudge === best.type && a.target !== best) this.say(a, `${MONSTERS[best.type].name}… 너희는 용서 못 해!`, 2.4);
+    if (best && this.has(a, 'reckless') && a.target !== best && best.maxHp >= 80 && !a.bubble) this.say(a, `${MONSTERS[best.type].name}부터 잡는다!`, 2, 'reckless');
+    if (best && a.grudge === best.type && a.target !== best) this.say(a, `${MONSTERS[best.type].name}… 너희는 용서 못 해!`, 2.4, '원한');
     a.target = best;
     return best;
   }
@@ -412,7 +469,7 @@ export class Adventurers {
     const lim = this.has(a, 'coward') ? 0.5 : this.has(a, 'reckless') ? 0.12 : 0.25;
     if (hpR < lim && a.potions <= 0 && a.blessT <= 0) {
       a.goal = 'exit';
-      this.say(a, this.has(a, 'coward') ? '난 빠지겠어!' : '더는 무리야, 물러난다!');
+      this.say(a, this.has(a, 'coward') ? `체력 ${Math.round(hpR * 100)}%… 난 빠지겠어!` : '더는 무리야, 물러난다!', 3, this.has(a, 'coward') ? 'coward' : null);
       this.remember(a, `${d.def.name}에서 겨우 빠져나왔다`);
       a.fearOf = d.def.id;
       return;
@@ -441,13 +498,17 @@ export class Adventurers {
     if (a.space === 'world' && a.goal !== 'flee' && a.goal !== 'leave' && a.goal !== 'quest') {
       const hpR = a.hp / a.maxHp;
       const lim = this.has(a, 'coward') ? 0.5 : this.has(a, 'reckless') ? 0.12 : 0.25;
-      if (hpR < lim && a.potions <= 0 && a.blessT <= 0) { a.goal = 'flee'; this.say(a, ['물러난다!', '안 돼, 너무 세!', '다리가 떨려…'][Math.floor(Math.random() * 3)]); }
+      if (hpR < lim && a.potions <= 0 && a.blessT <= 0) {
+        if (a.goal === 'assault' && a.bounty) { a.fearOf = a.bounty.type; this.remember(a, `${a.bounty.def.name}에서 겨우 물러났다`); a.bounty = null; }
+        a.goal = 'flee'; this.say(a, `${['물러난다!', '안 돼, 너무 세!', '다리가 떨려…'][Math.floor(Math.random() * 3)]} (체력 ${Math.round(hpR * 100)}%)`, 2.8, this.has(a, 'coward') && hpR >= 0.25 ? 'coward' : null); }
     }
     if (a.hp <= 0) this.die(a, src);
   }
 
   die(a, src) {
     const g = this.g;
+    const where0 = a.bounty ? a.bounty.def.name : null;
+    a.bounty = null;
     a.state = 'dead';
     a.hp = 0;
     a.goal = 'dead';
@@ -465,7 +526,7 @@ export class Adventurers {
     g.scene.add(a.grave);
     g.stats.advDied++;
     const foe = src ? MONSTERS[src.type]?.name : '';
-    g.addNews(`${CLASSES[a.cls].name} ${a.name}이(가) ${inDungeon ? g.dungeons.list[a.dungeonIdx ?? 0]?.def.name + '에서 ' : ''}${foe ? foe + '에게 ' : ''}쓰러졌다. ${g.get('church') ? `교회에서 ${Math.round(g.p.reviveWindow)}초 안에 되살릴 수 있다.` : ''}`, 'bad');
+    g.addNews(`${CLASSES[a.cls].name} ${a.name}이(가) ${inDungeon ? g.dungeons.list[a.dungeonIdx ?? 0]?.def.name + '에서 ' : where0 ? where0 + '에서 ' : ''}${foe ? foe + '에게 ' : ''}쓰러졌다. ${g.get('church') ? `교회에서 ${Math.round(g.p.reviveWindow)}초 안에 되살릴 수 있다.` : ''}`, 'bad');
     g.logEvent('advDie', { name: a.name, cls: a.cls, lv: a.lv, by: src?.type, inDungeon });
     // 친구들의 슬픔과 복수
     for (const f of this.list) {
@@ -532,7 +593,7 @@ export class Adventurers {
       const names = LOOT[m.type] || ['잡동사니'];
       const item = { name: names[Math.floor(Math.random() * names.length)], value: Math.round(m.value * (1.4 + Math.random() * 0.8)) };
       a.bag.push(item);
-      if (item.value >= 20) this.say(a, `${item.name}! 이건 비싸겠는데.`, 2.5);
+      if (item.value >= 20) this.say(a, `${item.name}! 이건 비싸겠는데.`, 2.5, this.has(a, 'greedy') ? 'greedy' : null);
     }
     // 같이 싸운 동료와 가까워진다
     for (const f of this.list) if (f !== a && f.state === 'alive' && f.space === a.space && Math.hypot(f.pos.x - a.pos.x, f.pos.z - a.pos.z) < 8) this.bondPair(a, f, 0.012);
@@ -575,7 +636,7 @@ export class Adventurers {
     const v = this.bagValue(a);
     if (!v) return;
     const shop = g.get('shop');
-    const taxRate = 0.25;
+    const taxRate = g.taxRate ?? 0.25;
     const tax = Math.round(v * taxRate);
     a.wallet += v - tax;
     g.res.gold += tax;
@@ -640,6 +701,9 @@ export class Adventurers {
       else a.discontent = Math.max(0, a.discontent - 0.05);
       if (a.fear > 0.5) a.discontent += 0.12;
       if (g.starving) a.discontent += 0.25;
+      // 상점 세율(P19): 높으면 불만이 쌓이고, 낮으면 조금 풀린다
+      if (g.get('shop') && g.taxRate >= 0.4) a.discontent += this.has(a, 'greedy') ? 0.14 : 0.08;
+      else if (g.get('shop') && g.taxRate <= 0.1) a.discontent = Math.max(0, a.discontent - 0.05);
       a.walletAtDawn = a.wallet;
       if (a.discontent >= 1) this.startLeave(a);
       else if (a.discontent >= 0.6) this.say(a, earned < 4 ? '여긴 벌이가 영 시원찮군…' : '이 마을, 계속 있어도 될까…', 3.5);
@@ -649,7 +713,7 @@ export class Adventurers {
 
   startLeave(a) {
     const g = this.g;
-    if (g.dungeons.quest?.party.includes(a)) return; // 공략 중에는 떠나지 않는다
+    if (g.dungeons.quest?.party.includes(a) || a.bounty) return; // 공략·토벌 중에는 떠나지 않는다
     a.goal = 'leave';
     g.stats.advLeft++;
     const why = a.wallet < 20 ? '벌이가 시원찮다며' : a.fear > 0.5 ? '겁에 질려' : '마음이 떠나';
