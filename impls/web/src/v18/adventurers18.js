@@ -84,10 +84,19 @@ export class Adventurers {
     if (carry) name = carry.name;
     this.used.add(name);
     let traits;
+    // 지금 명부에 적은 성격일수록 잘 뽑힌다(첫 P19 판: 12명 중 9명이 욕심쟁이, 겁쟁이·무모함 0)
+    const have = {};
+    for (const o of this.list) if (o.state !== 'gone') for (const t of o.traits) have[t] = (have[t] || 0) + 1;
+    const keys = Object.keys(TRAITS);
+    const pickT = () => {
+      const w = keys.map((k) => 1 / (1 + (have[k] || 0)));
+      let r = Math.random() * w.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < keys.length; i++) { r -= w[i]; if (r <= 0) return keys[i]; }
+      return keys[keys.length - 1];
+    };
     for (;;) {
-      const keys = Object.keys(TRAITS);
-      const t1 = keys[Math.floor(Math.random() * keys.length)];
-      let t2 = keys[Math.floor(Math.random() * keys.length)];
+      const t1 = pickT();
+      let t2 = pickT();
       if (t1 === t2) continue;
       if ((t1 === 'coward' && t2 === 'reckless') || (t1 === 'reckless' && t2 === 'coward')) continue;
       if (cls === 'priest' && Math.random() < 0.5) t2 = 'pious';

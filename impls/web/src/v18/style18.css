@@ -121,3 +121,9 @@
 .dlist { max-height: 38vh; overflow-y: auto; }
 .bbar .bbtn { position: relative; padding-left: 17px; }
 .bbar .bbtn .k { position: absolute; left: 5px; top: 3px; font-size: 10px; font-weight: 700; color: #bfe0ff; opacity: 0.85; }
+.rmark .rtag { background: rgba(120, 20, 14, 0.88); border: 1px solid #ff6a50; color: #ffe0d8; border-radius: 10px; padding: 2px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 0 10px rgba(255, 70, 40, 0.6); }
+.rmark .rtag.edge { animation: rpulse 1.2s ease-in-out infinite; }
+.rmark .ar { display: inline-block; margin-right: 4px; color: #ff8a70; }
+@keyframes rpulse { 50% { box-shadow: 0 0 18px rgba(255, 70, 40, 0.95); } }
+.umark .utag { background: rgba(30, 40, 20, 0.85); border: 1px solid #b8d870; color: #e8f4c8; border-radius: 8px; padding: 1px 7px; font-size: 11px; }
+.umark .utag.sel { outline: 1px solid var(--spirit); }

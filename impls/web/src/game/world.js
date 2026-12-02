@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PixelPass, fitOrtho } from './pixel.js';
 
 const ELEVATION = THREE.MathUtils.degToRad(56);
 
@@ -23,6 +24,9 @@ export class World {
     s.fog = new THREE.Fog(s.background.clone(), 70 * Math.max(1, mapSize / 56), 150 * Math.max(1, mapSize / 56));
 
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 400);
+    this.perspCam = this.camera;
+    // 픽셀아트를 켜면 원근 없는 평행 투영으로 바꾼다(같은 자리·같은 보이는 크기)
+    this.orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 400);
     this.target = new THREE.Vector3();
     this.distance = 50;
     this.yaw = 0; // 0이면 정면, π/4면 쿼터뷰
@@ -97,8 +101,8 @@ export class World {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.renderer.setSize(w, h);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.perspCam.aspect = w / h;
+    this.perspCam.updateProjectionMatrix();
     this.width = w;
     this.height = h;
   }
@@ -132,7 +136,7 @@ export class World {
     this.target.x = THREE.MathUtils.clamp(this.target.x + dx * speed, -this.half, this.half);
     this.target.z = THREE.MathUtils.clamp(this.target.z + dz * speed, -this.half, this.half);
 
-    const cam = this.camera;
+    const cam = this.perspCam;
     const flat = Math.cos(ELEVATION) * this.distance;
     cam.position.set(
       this.target.x + Math.sin(this.yaw) * flat,
@@ -140,9 +144,11 @@ export class World {
       this.target.z + Math.cos(this.yaw) * flat,
     );
     cam.lookAt(this.target);
+    cam.userData.snapDist = this.distance;
     cam.updateMatrixWorld();
+    if (this.pixelOn) fitOrtho(this.orthoCam, cam, this.distance, this.width / this.height);
 
-    this.raycaster.setFromCamera(this.ndc, cam);
+    this.raycaster.setFromCamera(this.ndc, this.camera);
     this.raycaster.ray.intersectPlane(this.plane, this.mouseGround);
     // 높낮이 땅: 그 자리 높이의 평면에 몇 번 다시 맞춘다. 게임 좌표는 x·z만 쓰므로 y는 0으로 둔다.
     if (this.heightAt) {
@@ -157,16 +163,27 @@ export class World {
     // 흔들림은 마우스 좌표를 구한 뒤에 적용해 손길 위치가 튀지 않게 한다.
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 2);
-      cam.position.x += (Math.random() - 0.5) * this.shake;
-      cam.position.y += (Math.random() - 0.5) * this.shake;
-      cam.updateMatrixWorld();
+      this.camera.position.x += (Math.random() - 0.5) * this.shake;
+      this.camera.position.y += (Math.random() - 0.5) * this.shake;
+      this.camera.updateMatrixWorld();
     }
   }
 
   addShake(v) { this.shake = Math.min(0.9, this.shake + v); }
 
-  render() {
-    this.renderer.render(this.scene, this.camera);
+  render() { this.renderScene(this.scene, this.camera); }
+
+  // 픽셀아트 화면(켜고 끄기): 끄면 지금처럼 그대로 그린다
+  renderScene(scene, camera) {
+    if (this.pixelOn) { (this.pixel ||= new PixelPass(this.renderer)).render(scene, camera); return; }
+    this.renderer.render(scene, camera);
+  }
+
+  setPixel(on, px) {
+    this.pixelOn = on;
+    this.camera = on ? this.orthoCam : this.perspCam;
+    if (on) fitOrtho(this.orthoCam, this.perspCam, this.distance, this.width / this.height);
+    if (px) (this.pixel ||= new PixelPass(this.renderer)).px = px;
   }
 
   project(v) {
@@ -178,6 +195,7 @@ export class World {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('resize', this.onResize);
+    this.pixel?.dispose();
     this.renderer.dispose();
   }
 }

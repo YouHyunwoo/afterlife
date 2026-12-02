@@ -26,6 +26,7 @@ export class UI18 {
           <button class="btn" data-a="speed"></button>
           <button class="btn" data-a="mute"></button>
           <button class="btn" data-a="map" data-k="mapbtn" style="display:none">큰 지도 (M)</button>
+          <button class="btn" data-a="pixel" data-k="pixbtn"></button>
           <button class="btn" data-a="help">도움말</button>
           <button class="btn" data-a="quit">끝내고 설문</button>
           <a class="btn" href="${location.pathname}">허브</a>
@@ -86,6 +87,7 @@ export class UI18 {
     if (a === 'dsel') { const d = g.dungeons.list[Number(t.dataset.d)]; g.select({ kind: 'dungeon', ref: d }); g.setView({ mode: 'world' }); g.focus(d.pos); }
     if (a === 'close') g.select(null);
     if (a === 'map') g.toggleMap();
+    if (a === 'pixel') g.togglePixel();
     if (a === 'bounty') { const st = g.settlements.list.find((x) => x.id === t.dataset.s); g.settlements.post(st, Number(t.dataset.r)); this.renderSelection(); }
     if (a === 'cancelb') { const st = g.settlements.list.find((x) => x.id === t.dataset.s); g.settlements.cancel(st); this.renderSelection(); }
     if (a === 'ssel') { const st = g.settlements.list.find((x) => x.id === t.dataset.s); g.select({ kind: 'settle', ref: st }); g.setView({ mode: 'world' }); g.focus(st.pos); }
@@ -133,7 +135,7 @@ export class UI18 {
     const mons = g.monsters.filter((m) => m.role === 'night').length + g.nightPlan.length;
     const dusk = g.p19 && !night && g.duskDone;
     const dayTxt = g.p19 ? (dusk ? `해질녘 · 공격대 ${mons}이 붉은 길로 오는 중` : '짓고 넓히세요 · 거점에 현상금 · M 큰 지도') : '짓고 키우세요 · 모험가가 사냥하고 팝니다';
-    const nightTxt = g.p19 ? `마물 ${mons} · 모험가가 지킵니다(지켜보세요)` : `마물 ${mons} · 기적은 1~6 또는 아래 버튼`;
+    const nightTxt = g.p19 ? `마물 ${mons} · 가장자리 붉은 표시 = 공격대가 오는 쪽` : `마물 ${mons} · 기적은 1~6 또는 아래 버튼`;
     this.el.phase.innerHTML = `<div class="title">${g.day}일째 ${night ? '밤' : dusk ? '해질녘' : '낮'} <span class="muted">${clock(g.phaseT)}</span>${g.blessing ? ` <span class="bl">축복: ${BLESSINGS.find((x) => x.id === g.blessing).name}</span>` : ''}</div>
       <div class="time">${night ? nightTxt : dayTxt}</div>
       ${night ? '' : '<button class="btn small" data-a="night">밤 부르기 (N)</button>'}`;
@@ -149,6 +151,7 @@ export class UI18 {
     } else this.el.dlist.innerHTML = `<div class="dtitle">시험: 던전을 모두 없애라</div>${drows}`;
     this.hud.querySelector('[data-a="speed"]').textContent = `배속 ×${g.speed} (F)`;
     this.hud.querySelector('[data-a="speed"]').classList.toggle('glow', g.speed > 1);
+    if (this.el.pixbtn) { this.el.pixbtn.textContent = g.world.pixelOn ? `픽셀 끄기 (P) ×${g.pixelPx}` : '픽셀아트 (P)'; this.el.pixbtn.classList.toggle('glow', !!g.world.pixelOn); }
     this.hud.querySelector('[data-a="mute"]').textContent = sfx.isMuted() ? '소리 켜기' : '소리 끄기';
     this.renderBuildBar();
     this.renderMiracles();
@@ -493,7 +496,85 @@ export class UI18 {
         if (l.html !== html) { l.el.innerHTML = html; l.html = html; }
       }
     }
+    if (g.p19 && view.mode === 'world') this.updateRaidMarks(seen);
     for (const [id, l] of this.labels) if (!seen.has(id)) l.el.style.display = 'none';
+  }
+
+  label(id, cls, onClick) {
+    let l = this.labels.get(id);
+    if (!l) {
+      const el = document.createElement('div');
+      el.className = `lab18 ${cls}`;
+      l = { el, html: '' };
+      el.addEventListener('click', () => onClick(l));
+      this.el.labels.appendChild(el);
+      this.labels.set(id, l);
+    }
+    return l;
+  }
+
+  // P19: 공격대를 거점별로 묶어, 화면 밖이면 가장자리에 방향 표시(첫 판: "마물이 어디서 오는지 모르겠다").
+  // 폐허 위에는 "되살리기" 표시(첫 판: "폐허는 어떻게 살리는지 모름").
+  updateRaidMarks(seen) {
+    const g = this.g;
+    const W = g.world.width;
+    const H = g.world.height;
+    const groups = new Map();
+    for (const m of g.monsters) {
+      if (m.role !== 'night' || m.dead || !m.from) continue;
+      const gr = groups.get(m.from) || { n: 0, x: 0, z: 0 };
+      gr.n++; gr.x += m.pos.x; gr.z += m.pos.z;
+      groups.set(m.from, gr);
+    }
+    const placed = [];
+    for (const [sid, gr] of groups) {
+      const st = g.settlements.list.find((x) => x.id === sid);
+      const id = `R${sid}`;
+      seen.add(id);
+      const cx = gr.x / gr.n;
+      const cz = gr.z / gr.n;
+      const l = this.label(id, 'rmark', (lb) => { if (lb.at) { g.focus(lb.at); } });
+      l.at = { x: cx, z: cz };
+      const p = g.world.project(new THREE.Vector3(cx, g.hAt(cx, cz) + 1.5, cz));
+      const on = p.visible && p.x > 30 && p.y > 70 && p.x < W - 30 && p.y < H - 30;
+      let x = p.x;
+      let y = p.y;
+      let ang = 0;
+      if (!on) {
+        // 왼쪽(자원·명부)·오른쪽(거점 목록)·아래(소식판·짓기 막대) 패널을 피한 안쪽 사각형의 가장자리에 붙인다
+        const L = Math.min(W * 0.3, 250);
+        const R = W - Math.min(W * 0.3, 270);
+        const T = 110;
+        const B = H - Math.min(H * 0.3, 190);
+        const mx = (L + R) / 2;
+        const my = (T + B) / 2;
+        let dx = p.x - mx;
+        let dy = p.y - my;
+        if (!p.visible) { dx = -dx; dy = -dy; }
+        const k = Math.min((R - L) / 2 / Math.max(1e-3, Math.abs(dx)), (B - T) / 2 / Math.max(1e-3, Math.abs(dy)));
+        x = mx + dx * k;
+        y = my + dy * k;
+        ang = Math.atan2(dy, dx);
+        // 같은 쪽에서 오는 표시끼리 겹치지 않게 아래로 비킨다
+        while (placed.some((q) => Math.abs(q.x - x) < 120 && Math.abs(q.y - y) < 24)) y += 26;
+        placed.push({ x, y });
+      }
+      l.el.style.display = 'block';
+      l.el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -50%)`;
+      const html = `<div class="rtag ${on ? '' : 'edge'}">${on ? '' : `<span class="ar" style="transform:rotate(${ang.toFixed(2)}rad)">➤</span>`}${st?.def.icon || '👹'} ${on ? '' : `${st?.def.name || ''} `}${gr.n}</div>`;
+      if (l.html !== html) { l.el.innerHTML = html; l.html = html; }
+    }
+    for (const r of g.settlements.ruins) {
+      const id = `U${r.id}`;
+      const p = g.world.project(new THREE.Vector3(r.pos.x, g.hAt(r.pos.x, r.pos.z) + 1.8, r.pos.z));
+      if (!p.visible || p.x < -40 || p.y < -40 || p.x > W + 40 || p.y > H + 40) continue;
+      seen.add(id);
+      const l = this.label(id, 'umark', () => g.select({ kind: 'ruin', ref: r }));
+      l.el.style.display = 'block';
+      l.el.style.transform = `translate3d(${Math.round(p.x)}px, ${Math.round(p.y)}px, 0) translate(-50%, -100%)`;
+      const html = `<div class="utag ${g.selected?.ref === r ? 'sel' : ''}">🏚 ${BUILDINGS[r.type].name} 되살리기</div>`;
+      if (l.html !== html) { l.el.innerHTML = html; l.html = html; }
+    }
   }
 
   bubble() { /* 다음 프레임 이름표에 그려진다 */ }
@@ -635,9 +716,9 @@ export class UI18 {
       <p>옛 사람들은 목숨으로 던전을 잠갔지만, 밖에 남은 마물이 굴과 촌락과 요새를 세웠다. 마을은 그렇게 무너졌다.</p>
       <p>신의 대리인: <b>"이 땅의 거점을 모두 무너뜨려라. 거점이 줄면 던전의 잠금이 약해진다. 마지막은 던전이다."</b></p>
       <ul class="howto">
-        <li><b>넓히기</b>: 집(둘레 8)과 <b>전초 망루</b>(둘레 12)로 마을 영역(푸른 원)을 넓힙니다. 산맥 고리 밖에도 지을 수 있고, 마을 중심에서 멀수록 비쌉니다. 시민은 <b>영역 안의</b> 나무·돌만 캡니다. 거점 둘레 들판에 자원이 많습니다.</li>
+        <li><b>넓히기</b>: 집(둘레 8)과 <b>전초 망루</b>(둘레 12)로 마을 영역(푸른 원)을 넓힙니다. 산맥 고리 밖에도 지을 수 있고, 마을 중심에서 멀수록 비쌉니다. 시민은 <b>영역 안의</b> 나무·돌만 캡니다(<b>흐리게 보이는</b> 나무·바위는 영역 밖이라 못 캠). 거점 둘레 들판에 자원이 많습니다.</li>
         <li><b>거점</b>(🐺 늑대 굴 · ⛺ 고블린 촌락 · 🏯 오크 요새): 날마다 세력이 오르고, 해질녘마다 공격대를 보냅니다(오는 길이 <b>붉은 선</b>). 거점 가까이(26 안) 지으면 낮에도 덤빕니다. 오래 둔 촌락은 새 촌락을 세웁니다.</li>
-        <li><b>현상금</b>: 길드에서(또는 거점을 눌러) 거점마다 금액을 겁니다. 모험가가 금액·실력·성격·거점 세력을 보고 스스로 토벌대를 짭니다. 무너진 거점 자리에는 <b>폐허</b>가 드러나고, 40% 값에 되살릴 수 있습니다.</li>
+        <li><b>현상금</b>: 길드에서(또는 거점을 눌러) 거점마다 금액을 겁니다. 모험가가 금액·실력·성격·거점 세력을 보고 스스로 토벌대를 짭니다. 무너진 거점 자리에는 <b>폐허</b>(🏚 표시)가 드러나고, 눌러서 40% 값에 되살립니다.</li>
         <li><b>건물마다 고르기</b>: 상점 세율, 길드 모집 공고, 교회 오늘의 축복(영력).</li>
         <li><b>밤</b>(50초)은 짧고, 기적이 없습니다. 지켜봅니다. 회관이 무너지면 시험은 끝납니다.</li>
         <li><b>1~9·0·-</b> 건물 고르기(짓기 막대 왼쪽 위 숫자) · <b>M</b> 큰 지도 · WASD 이동 · 휠 확대 · N 밤 부르기 · F 배속 · Esc 취소 · 오른쪽 위 "끝내고 설문"</li>

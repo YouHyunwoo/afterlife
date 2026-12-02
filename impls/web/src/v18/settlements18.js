@@ -116,7 +116,7 @@ export class Settlements {
     // 세력이 가득 찬 고블린 촌락은 근처에 새 촌락을 세운다
     const villages = () => this.active().filter((s) => s.def.spread).length;
     for (const s of this.active()) {
-      if (!s.def.spread || s.power < 100 || villages() >= (g.p.maxVillages || 5)) continue;
+      if (!s.def.spread || s.power < 85 || villages() >= (g.p.maxVillages || 5)) continue;
       let pos = null;
       for (let tries = 0; tries < 60 && !pos; tries++) {
         const a = g.rng() * Math.PI * 2;
@@ -157,10 +157,10 @@ export class Settlements {
     const out = [];
     if (n < (g.p.firstRaidNight || 2)) return out;
     for (const s of this.active()) {
-      const k = (0.2 + s.power / 110) * s.def.raidK * glow * (n <= 2 ? 0.6 : 1);
+      const k = (0.35 + s.power / 75) * s.def.raidK * glow * (n <= 2 ? 0.6 : 1);
       // 멀리 있는 거점은 내 영역이 가까워지거나 세력이 커져야 움직인다
       const near = this.nearBuilding(s);
-      if (near > 95 && s.power < 60) continue;
+      if (near > 95 && s.power < 45) continue;
       let i = 0;
       s.raidSize = 0;
       for (const [type, v] of Object.entries(s.def.raid)) {
@@ -287,7 +287,8 @@ export class Settlements {
     s.bounty = null;
     g.stats.settleCleared = g.stats.settleCleared || [];
     g.stats.settleCleared.push({ type: s.type, day: g.day, t: Math.round(g.t), bounty: !!b });
-    g.addNews(`${winners.map((a) => a.name).join(', ') || '마을'}이(가) ${s.def.name}을(를) 무너뜨렸다! 그 자리에 옛 마을의 폐허가 드러났다.`, 'good');
+    g.addNews(`${winners.map((a) => a.name).join(', ') || '마을'}이(가) ${s.def.name}을(를) 무너뜨렸다! 그 자리에 옛 마을의 폐허가 드러났다. 🏚 표시를 눌러 되살린다.`, 'good');
+    g.ui.toast(`${s.def.name}이(가) 무너졌다 · 폐허(🏚)를 눌러 싸게 되살리세요`);
     g.logEvent('settleCleared', { id: s.id, type: s.type, party: winners.map((a) => a.name), share });
     this.spawnRuins(s);
     this.checkLock();

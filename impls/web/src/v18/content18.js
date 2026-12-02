@@ -118,9 +118,9 @@ export const LOOT = {
 // ---------- P19 마물 거점(90번 5절) ----------
 // guard: 지키는 무리(세력 0일 때 수, 세력 100이면 ×2). raid: 밤 공격대의 섞임(세력에 따라 늘어남). grow: 하루에 오르는 세력.
 export const SETTLEMENTS = {
-  den: { name: '늑대 굴', icon: '🐺', core: 'denCore', recLv: 1, bounty: 40, grow: 7, guard: { wolf: 4 }, raid: { wolf: 3 }, raidK: 0.6, mult: 0.95, ruins: ['house', 'lumber'] },
-  village: { name: '고블린 촌락', icon: '⛺', core: 'villageCore', recLv: 2, bounty: 60, grow: 9, guard: { goblin: 4, gArcher: 2 }, raid: { goblin: 3, gArcher: 1 }, raidK: 0.8, mult: 1.05, ruins: ['house', 'farm', 'house'], spread: true },
-  fort: { name: '오크 요새', icon: '🏯', core: 'fortCore', recLv: 4, bounty: 130, grow: 6, guard: { orc: 3, gArcher: 2, troll: 0.5 }, raid: { orc: 2, goblin: 2, gArcher: 1, troll: 0.3 }, raidK: 1.0, mult: 1.1, ruins: ['house', 'quarry', 'tower', 'house'] },
+  den: { name: '늑대 굴', icon: '🐺', core: 'denCore', recLv: 1, bounty: 50, grow: 9, guard: { wolf: 4 }, raid: { wolf: 3 }, raidK: 0.6, mult: 0.95, ruins: ['house', 'lumber'] },
+  village: { name: '고블린 촌락', icon: '⛺', core: 'villageCore', recLv: 2, bounty: 75, grow: 12, guard: { goblin: 4, gArcher: 2 }, raid: { goblin: 3, gArcher: 1 }, raidK: 0.8, mult: 1.05, ruins: ['house', 'farm', 'house'], spread: true },
+  fort: { name: '오크 요새', icon: '🏯', core: 'fortCore', recLv: 4, bounty: 160, grow: 5, guard: { orc: 3, gArcher: 2, troll: 0.5 }, raid: { orc: 2, goblin: 2, gArcher: 1, troll: 0.3 }, raidK: 0.7, mult: 1.1, ruins: ['house', 'quarry', 'tower', 'house'] },
 };
 
 // 폐허에서 나오는 옛 사람의 기록(차례대로). 하나 나올 때마다 던전 잠금이 조금 약해진다.

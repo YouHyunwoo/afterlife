@@ -14,6 +14,8 @@ import { Settlements } from './settlements18.js';
 import { UI18 } from './ui18.js';
 
 const RES = ['wood', 'stone', 'food', 'gold'];
+const DIM_TREE = new THREE.MeshStandardMaterial({ color: 0x4a5a50, roughness: 1, flatShading: true, transparent: true, opacity: 0.45 });
+const DIM_ROCK = new THREE.MeshStandardMaterial({ color: 0x6a6a72, roughness: 1, flatShading: true, transparent: true, opacity: 0.5 });
 
 // P18 모험가 마을(89번): 손길 없는 건설 경영. 낮에 짓고, 모험가가 지키고, 밤에는 기적만 쓴다.
 // 던전을 모두 없애면 시험 통과, 회관이 무너지면 게임 끝.
@@ -77,12 +79,13 @@ export class Village {
     this.miracles = new Miracles(this);
     if (this.p19) {
       // 큰 땅: 큰 지도(M)에서 끝까지 보이게
-      this.world.camera.far = this.world.mapSize * 3;
-      this.world.camera.updateProjectionMatrix();
+      this.world.perspCam.far = this.world.mapSize * 3;
+      this.world.perspCam.updateProjectionMatrix();
       this.settlements = new Settlements(this);
       this.stats.zoneStart = this.zoneArea();
     }
     this.ui = new UI18(this);
+    this.loadPixel();
     this.bindInput();
     this.world.target.set(0, 0, 4);
 
@@ -136,6 +139,16 @@ export class Village {
     const n = { type, pos, amount: type === 'tree' ? this.p.treeAmount : this.p.rockAmount, model, busy: 0 };
     this.nodes.push(n);
     return n;
+  }
+
+  // 영역 밖(시민이 못 캐는) 나무·바위는 흐리게 그린다(첫 판: "마을 밖 자원은 어떻게 캐나")
+  dimNode(n, dim) {
+    n.dim = dim;
+    n.model.traverse((o) => {
+      if (!o.isMesh) return;
+      if (dim) { o.userData.mat0 = o.userData.mat0 || o.material; o.material = n.type === 'tree' ? DIM_TREE : DIM_ROCK; }
+      else if (o.userData.mat0) o.material = o.userData.mat0;
+    });
   }
 
   removeNode(n) {
@@ -398,7 +411,12 @@ export class Village {
     for (const c of this.citizens) if (c.job && (!this.buildings.includes(c.job) || !c.job.done)) c.job = null;
     // P19: 시민은 영역 안에서만 캔다(자원이 많은 들판을 쓰려면 그쪽으로 넓혀야 한다)
     // 영역 끝에서 조금(8) 밖까지는 캐러 나간다
-    if (this.p19) for (const n of this.nodes) n.zone = this.buildings.some((b) => { const r = this.zoneR(b); return r && Math.hypot(b.pos.x - n.pos.x, b.pos.z - n.pos.z) < r + 8; });
+    if (this.p19) {
+      for (const n of this.nodes) {
+        n.zone = this.buildings.some((b) => { const r = this.zoneR(b); return r && Math.hypot(b.pos.x - n.pos.x, b.pos.z - n.pos.z) < r + 8; });
+        if (n.dim !== !n.zone) this.dimNode(n, !n.zone);
+      }
+    }
     // 자원마다 몇 명이 붙어 있는지 다시 센다(세는 값이 어긋나 가까운 자원을 피하던 문제 방지)
     for (const n of this.nodes) n.busy = 0;
     for (const c of this.citizens) if (c.node && this.nodes.includes(c.node)) c.node.busy++;
@@ -881,7 +899,10 @@ export class Village {
     }
     if (this.phase === 'night') {
       const left = this.monsters.some((m) => m.role === 'night');
-      if (this.phaseT <= 0 || (!this.nightPlan.length && !left && this.t - this.nightStartT > 15)) this.startDay();
+      if (this.phaseT <= 0 || (!this.nightPlan.length && !left && this.t - this.nightStartT > 15)) {
+        if (this.p19 && this.phaseT > 3) { this.ui.toast('공격대를 모두 막았다 · 날이 일찍 밝는다'); this.addNews('공격대를 모두 막아 날이 일찍 밝았다.', 'good'); }
+        this.startDay();
+      }
     } else if (this.phaseT <= 0) this.startNight();
     const target = this.phase === 'day' ? 1 : 0;
     this.dayF += (target - this.dayF) * Math.min(1, dt * 1.5);
@@ -1009,6 +1030,8 @@ export class Village {
       }
       if (k === 'tab') { e.preventDefault(); this.ui.toggleRoster(); }
       if (k === 'm' && this.p19) this.toggleMap();
+      if (k === 'p') this.togglePixel();
+      if ((k === '[' || k === ']') && this.world.pixelOn) this.pixelSize(k === ']' ? 1 : -1);
       // 낮: 숫자키로 짓기(같은 키를 다시 누르면 취소). 밤(P18): 숫자키는 기적.
       const bi = BUILD_KEYS.indexOf(k);
       if (bi >= 0 && this.phase === 'day' && !this.ended) {
@@ -1071,6 +1094,33 @@ export class Village {
   focus(pos) {
     this.world.target.set(pos.x, 0, pos.z);
     if (this.bigMap) this.toggleMap();
+  }
+
+  // 픽셀아트 화면(P, [ ] 픽셀 크기). 전후 비교용. 고른 값은 이 브라우저에 남는다.
+  loadPixel() {
+    let v = 0;
+    try { v = Number(localStorage.getItem('afterlife-pixel') || 0); } catch { /* 저장소 없음 */ }
+    this.pixelPx = v || 3;
+    this.world.setPixel(v > 0, this.pixelPx);
+  }
+
+  savePixel() { try { localStorage.setItem('afterlife-pixel', this.world.pixelOn ? String(this.pixelPx) : '0'); } catch { /* 저장소 없음 */ } }
+
+  togglePixel() {
+    this.world.setPixel(!this.world.pixelOn, this.pixelPx);
+    this.savePixel();
+    this.stats.pixelToggles = (this.stats.pixelToggles || 0) + 1;
+    this.logEvent('pixel', { on: this.world.pixelOn, px: this.pixelPx });
+    this.ui.toast(this.world.pixelOn ? `픽셀아트 켬 (픽셀 ${this.pixelPx}배 · [ ]로 크기)` : '픽셀아트 끔 (원래 화면)');
+    this.ui.refresh();
+  }
+
+  pixelSize(d) {
+    this.pixelPx = Math.max(2, Math.min(6, this.pixelPx + d));
+    this.world.setPixel(true, this.pixelPx);
+    this.savePixel();
+    this.ui.toast(`픽셀 ${this.pixelPx}배`);
+    this.ui.refresh();
   }
 
   // 큰 지도 보기(M): 멀리 올려 땅 전체와 거점을 본다

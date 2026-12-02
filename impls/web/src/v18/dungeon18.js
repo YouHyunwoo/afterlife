@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DUNGEONS, MONSTERS, CLASSES } from './content18.js';
 import { dungeonModel, interiorScene, ROOM_GAP, discMesh } from './models18.js';
+import { fitOrtho } from '../game/pixel.js';
 
 // 던전(89번 5.3절): 잠김 → 열림(밤마다 마물) → 공략 의뢰 → 던전 안(방을 하나씩) → 우두머리 → 무너져 사라짐 → 정비 → 다음.
 // 잠금은 옛 마을 사람들과 모험가들이 목숨으로 건 것. 약한 던전의 잠금부터 풀린다.
@@ -293,6 +294,7 @@ export class Dungeons {
     const g = this.g;
     d.scene = interiorScene(d.def, d.rooms);
     d.cam = new THREE.PerspectiveCamera(42, 1, 0.5, 200);
+    d.ocam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 200);
     d.camX = -4;
     d.def.rooms.forEach((room, ri) => {
       const cx = ri * ROOM_GAP;
@@ -445,14 +447,19 @@ export class Dungeons {
     cam.position.set(d.camX, 25, 20);
     cam.lookAt(d.camX, 0, 0);
     cam.updateMatrixWorld();
-    return cam;
+    // 픽셀아트를 켜면 원근 없이
+    d.active = cam;
+    if (g.world.pixelOn) { fitOrtho(d.ocam, cam, Math.hypot(25, 20), cam.aspect); d.active = d.ocam; }
+    return d.active;
   }
 
   render(i) {
     const g = this.g;
     const d = this.list[i];
     if (!d?.scene) { g.world.render(); return; }
-    g.world.renderer.render(d.scene, this.camFor(d));
+    const cam = this.camFor(d);
+    cam.userData.snapDist = 32;
+    g.world.renderScene(d.scene, cam);
   }
 
   mouse(i) {
@@ -460,7 +467,7 @@ export class Dungeons {
     const d = this.list[i];
     if (!d?.cam) return null;
     const rc = new THREE.Raycaster();
-    rc.setFromCamera(g.world.ndc, d.cam);
+    rc.setFromCamera(g.world.ndc, d.active || d.cam);
     const p = new THREE.Vector3();
     if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
     return { x: p.x, z: p.z };
@@ -470,7 +477,7 @@ export class Dungeons {
     const g = this.g;
     const d = this.list[i];
     if (!d?.cam) return { visible: false };
-    const v = new THREE.Vector3(pos.x, y, pos.z).project(d.cam);
+    const v = new THREE.Vector3(pos.x, y, pos.z).project(d.active || d.cam);
     return { x: ((v.x + 1) / 2) * g.world.width, y: ((1 - v.y) / 2) * g.world.height, visible: v.z < 1 };
   }
 
