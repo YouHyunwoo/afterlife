@@ -29,6 +29,7 @@ export class World {
     this.orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 400);
     this.target = new THREE.Vector3();
     this.distance = 50;
+    this.elev = ELEVATION; // 내려다보는 각(P22 지도 보기는 멀어질수록 위에서 똑바로)
     this.yaw = 0; // 0이면 정면, π/4면 쿼터뷰
     this.shake = 0;
 
@@ -137,10 +138,10 @@ export class World {
     this.target.z = THREE.MathUtils.clamp(this.target.z + dz * speed, -this.half, this.half);
 
     const cam = this.perspCam;
-    const flat = Math.cos(ELEVATION) * this.distance;
+    const flat = Math.cos(this.elev) * this.distance;
     cam.position.set(
       this.target.x + Math.sin(this.yaw) * flat,
-      Math.sin(ELEVATION) * this.distance,
+      Math.sin(this.elev) * this.distance,
       this.target.z + Math.cos(this.yaw) * flat,
     );
     cam.lookAt(this.target);

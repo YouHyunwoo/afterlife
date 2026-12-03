@@ -188,7 +188,8 @@ export function buildingModel(type, lv) {
   switch (type) {
     case 'townhall': {
       add(box(4, 2.2 * h2, 3.2, plaster, 0, 1.1 * h2, 0));
-      for (const x of [-1.9, 0, 1.9]) add(box(0.2, 2.2 * h2, 3.3, wood, x, 1.1 * h2, 0));
+      // 기둥 바깥면이 옆벽(x=±2)과 같은 면에 있으면 깊이가 겨뤄 옆벽이 갈색으로 번쩍였다 → 조금 안쪽으로
+      for (const x of [-1.88, 0, 1.88]) add(box(0.2, 2.2 * h2, 3.3, wood, x, 1.1 * h2, 0));
       const r = roof(4.6, 3.6, 1.8, mat(ROOF_RED), 2.2 * h2); add(r);
       add(box(0.9, 1.3, 0.1, mat(0x3a2414), 0, 0.65, 1.62));
       add(box(0.5, 0.4, 0.05, windowMat, -1.2, 1.4 * h2, 1.62), box(0.5, 0.4, 0.05, windowMat, 1.2, 1.4 * h2, 1.62));

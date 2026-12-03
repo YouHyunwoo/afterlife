@@ -62,6 +62,76 @@ void main() {
 }
 `;
 
+// 원래 해상도로 선을 구하는 방식(P21b 요청): 1) 원래 해상도의 깊이·법선으로 선 지도(R 외곽선, G 모서리 빛)를 만들고
+// 2) 화면을 px×px 칸으로 나눠, 칸 가운데 색을 쓰고 칸 안에 선이 하나라도 있으면 그 칸에 선을 그린다.
+// 낮은 해상도에서 선을 구하면 비스듬한 모서리가 계단 사이로 끊겨 점선이 되는데, 이렇게 하면 이어진 선이 된다.
+const EDGE_FRAG = `
+#include <packing>
+uniform sampler2D tDepth;
+uniform sampler2D tNormal;
+uniform vec2 res;
+uniform float cNear;
+uniform float cFar;
+uniform float isOrtho;
+uniform float span;
+varying vec2 vUv;
+float viewZ(vec2 uv) {
+  float z = texture2D(tDepth, uv).x;
+  return isOrtho > 0.5 ? -orthographicDepthToViewZ(z, cNear, cFar) : -perspectiveDepthToViewZ(z, cNear, cFar);
+}
+vec3 nrm(vec2 uv) { return texture2D(tNormal, uv).xyz * 2.0 - 1.0; }
+void main() {
+  vec2 px = span / res;
+  float d = viewZ(vUv);
+  vec3 n = nrm(vUv);
+  vec2 offs[4];
+  offs[0] = vec2(px.x, 0.0); offs[1] = vec2(-px.x, 0.0); offs[2] = vec2(0.0, px.y); offs[3] = vec2(0.0, -px.y);
+  float dEdge = 0.0;
+  float nEdge = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 o = vUv + offs[i];
+    float dn = viewZ(o);
+    dEdge += clamp((dn - d) / max(d, 1.0) * 14.0, 0.0, 1.0);
+    vec3 nn = nrm(o);
+    float bend = 1.0 - dot(n, nn);
+    float front = step(dn, d + d * 0.02) * step(d, dn + d * 0.02);
+    nEdge += bend * front * step(0.0, dot(n - nn, vec3(1.0, 1.0, 1.0)));
+  }
+  float sky = step(0.9999, texture2D(tDepth, vUv).x);
+  gl_FragColor = vec4(step(0.35, dEdge) * (1.0 - sky), step(0.25, nEdge) * (1.0 - sky), 0.0, 1.0);
+}
+`;
+
+const COMP_FRAG = `
+uniform sampler2D tColor;
+uniform sampler2D tEdge;
+uniform vec2 res;
+uniform float block;
+uniform float levels;
+uniform float outline;
+uniform float highlight;
+vec3 toSRGB(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+void main() {
+  vec2 o = floor(gl_FragCoord.xy / block) * block;
+  vec3 c = toSRGB(texture2D(tColor, (o + block * 0.5) / res).rgb);
+  float dE = 0.0;
+  float nE = 0.0;
+  for (int j = 0; j < 12; j++) {
+    if (float(j) >= block) break;
+    for (int i = 0; i < 12; i++) {
+      if (float(i) >= block) break;
+      vec2 e = texture2D(tEdge, (o + vec2(float(i), float(j)) + 0.5) / res).rg;
+      dE = max(dE, e.r);
+      nE = max(nE, e.g);
+    }
+  }
+  if (dE > 0.5) c *= (1.0 - 0.55 * outline);
+  else if (nE > 0.5) c = c * (1.0 + 0.45 * highlight) + 0.03 * highlight;
+  c = floor(c * levels + 0.5) / levels;
+  gl_FragColor = vec4(c, 1.0);
+}
+`;
+
 export class PixelPass {
   constructor(renderer) {
     this.renderer = renderer;
@@ -85,8 +155,18 @@ export class PixelPass {
       depthTest: false,
       depthWrite: false,
     });
-    this.quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat));
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
+    this.quadScene.add(this.quad);
     this.hidden = [];
+    this.hiEdge = false; // true: 선을 원래 해상도에서 구한다
+    this.edgeMat = new THREE.ShaderMaterial({
+      vertexShader: VERT, fragmentShader: EDGE_FRAG, depthTest: false, depthWrite: false,
+      uniforms: { tDepth: { value: null }, tNormal: { value: null }, res: { value: new THREE.Vector2(1, 1) }, cNear: { value: 0.5 }, cFar: { value: 400 }, isOrtho: { value: 0 }, span: { value: 1 } },
+    });
+    this.compMat = new THREE.ShaderMaterial({
+      vertexShader: VERT, fragmentShader: COMP_FRAG, depthTest: false, depthWrite: false,
+      uniforms: { tColor: { value: null }, tEdge: { value: null }, res: { value: new THREE.Vector2(1, 1) }, block: { value: 3 }, levels: { value: 24 }, outline: { value: 1 }, highlight: { value: 1 } },
+    });
   }
 
   ensure(w, h) {
@@ -123,18 +203,25 @@ export class PixelPass {
     return saved;
   }
 
-  render(scene, camera) {
+  ensureFull(w, h) {
+    if (this.fullRT && this.fullRT.width === w && this.fullRT.height === h) return;
+    this.fullRT?.dispose();
+    this.fullNormalRT?.dispose();
+    this.edgeRT?.dispose();
+    const opt = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+    this.fullRT = new THREE.WebGLRenderTarget(w, h, { ...opt, type: THREE.HalfFloatType });
+    this.fullRT.depthTexture = new THREE.DepthTexture(w, h);
+    this.fullRT.depthTexture.type = THREE.UnsignedIntType;
+    this.fullNormalRT = new THREE.WebGLRenderTarget(w, h, opt);
+    this.edgeRT = new THREE.WebGLRenderTarget(w, h, opt);
+  }
+
+  // 법선 그리기(반투명 표시물·선은 빼고, 그림자 지도는 다시 그리지 않는다)
+  renderNormals(scene, camera, rt) {
     const r = this.renderer;
-    const size = r.getSize(new THREE.Vector2());
-    this.ensure(size.x, size.y);
-    const saved = this.snap(camera, this.colorRT.height);
-    // 1) 색과 깊이
-    r.setRenderTarget(this.colorRT);
-    r.render(scene, camera);
-    // 2) 법선(반투명한 표시물·선은 빼고, 그림자 지도는 다시 그리지 않는다)
     this.hidden.length = 0;
     scene.traverseVisible((o) => {
-      if (o.isLine || o.isPoints || (o.material && !Array.isArray(o.material) && o.material.transparent)) this.hidden.push(o);
+      if (o.isLine || o.isPoints || o.isSprite || (o.material && !Array.isArray(o.material) && o.material.transparent)) this.hidden.push(o);
     });
     for (const o of this.hidden) o.visible = false;
     const bg = scene.background;
@@ -144,13 +231,64 @@ export class PixelPass {
     scene.overrideMaterial = this.normalMat;
     const auto = r.shadowMap.autoUpdate;
     r.shadowMap.autoUpdate = false;
-    r.setRenderTarget(this.normalRT);
+    r.setRenderTarget(rt);
     r.render(scene, camera);
     r.shadowMap.autoUpdate = auto;
     scene.overrideMaterial = null;
     scene.background = bg;
     scene.fog = fog;
     for (const o of this.hidden) o.visible = true;
+  }
+
+  // 원래 해상도에서 선을 구해 px 칸으로 모은다
+  renderHi(scene, camera) {
+    const r = this.renderer;
+    const css = r.getSize(new THREE.Vector2());
+    const buf = r.getDrawingBufferSize(new THREE.Vector2());
+    const ratio = buf.x / Math.max(1, css.x);
+    this.ensureFull(buf.x, buf.y);
+    const saved = this.snap(camera, Math.max(1, Math.floor(css.y / this.px)));
+    r.setRenderTarget(this.fullRT);
+    r.render(scene, camera);
+    this.renderNormals(scene, camera, this.fullNormalRT);
+    const e = this.edgeMat.uniforms;
+    e.tDepth.value = this.fullRT.depthTexture;
+    e.tNormal.value = this.fullNormalRT.texture;
+    e.res.value.set(buf.x, buf.y);
+    e.cNear.value = camera.near;
+    e.cFar.value = camera.far;
+    e.isOrtho.value = camera.isOrthographicCamera ? 1 : 0;
+    e.span.value = Math.max(1, Math.round(ratio)); // 고해상도 화면에서도 선 굵기가 같게
+    this.quad.material = this.edgeMat;
+    r.setRenderTarget(this.edgeRT);
+    r.render(this.quadScene, this.quadCam);
+    const c = this.compMat.uniforms;
+    c.tColor.value = this.fullRT.texture;
+    c.tEdge.value = this.edgeRT.texture;
+    c.res.value.set(buf.x, buf.y);
+    c.block.value = Math.max(1, Math.round(this.px * ratio));
+    c.levels.value = this.levels;
+    c.outline.value = this.outline;
+    c.highlight.value = this.highlight;
+    this.quad.material = this.compMat;
+    r.setRenderTarget(null);
+    r.render(this.quadScene, this.quadCam);
+    this.quad.material = this.mat;
+    camera.position.copy(saved);
+    camera.updateMatrixWorld();
+  }
+
+  render(scene, camera) {
+    if (this.hiEdge) { this.renderHi(scene, camera); return; }
+    const r = this.renderer;
+    const size = r.getSize(new THREE.Vector2());
+    this.ensure(size.x, size.y);
+    const saved = this.snap(camera, this.colorRT.height);
+    // 1) 색과 깊이
+    r.setRenderTarget(this.colorRT);
+    r.render(scene, camera);
+    // 2) 법선
+    this.renderNormals(scene, camera, this.normalRT);
     // 3) 합성해서 화면으로
     const u = this.mat.uniforms;
     u.tColor.value = this.colorRT.texture;
@@ -171,7 +309,12 @@ export class PixelPass {
   dispose() {
     this.colorRT?.dispose();
     this.normalRT?.dispose();
+    this.fullRT?.dispose();
+    this.fullNormalRT?.dispose();
+    this.edgeRT?.dispose();
     this.mat.dispose();
+    this.edgeMat.dispose();
+    this.compMat.dispose();
   }
 }
 

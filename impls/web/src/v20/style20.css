@@ -1,0 +1,221 @@
+/* P20a 톱니바퀴 지도 화면 */
+.v20 { font-size: 13px; position: absolute; inset: 0; pointer-events: none; }
+.v20 > * { pointer-events: auto; }
+.v20 .muted { color: var(--muted); }
+.v20 .bad { color: var(--bad); }
+.v20 .warn { color: var(--warn); }
+.v20 .ok { color: var(--good); }
+.v20 .btn.small { padding: 3px 8px; font-size: 12px; }
+.hud20 { position: absolute; top: 12px; left: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 240px; }
+.hud20:empty { display: none; }
+.hud20 .row { display: flex; justify-content: space-between; gap: 14px; line-height: 1.6; }
+.hud20 .row.big { font-size: 15px; justify-content: flex-start; gap: 10px; }
+.hud20 .faith { color: #bfe0ff; } .hud20 .gold { color: #ffd166; }
+.hud20 .sub { font-size: 12px; margin-top: 4px; }
+.tr20 { position: absolute; top: 12px; right: 12px; }
+.tr20 .btns { display: flex; gap: 6px; }
+.tr20 .mapbtn { box-shadow: 0 0 12px rgba(255, 217, 138, 0.45); }
+.sel20 { position: absolute; right: 12px; top: 58px; width: 340px; max-height: calc(58vh - 70px); overflow-y: auto; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: none; line-height: 1.5; }
+.sel20 h3 { margin: 0 0 4px; font-size: 16px; }
+.sel20 .x { position: absolute; right: 8px; top: 6px; background: none; border: 0; color: var(--muted); }
+.sel20 .kv { width: 100%; border-collapse: collapse; margin: 4px 0; }
+.sel20 .kv td { padding: 2px 0; vertical-align: middle; }
+.sel20 .kv td:first-child { color: var(--muted); width: 48px; }
+.sel20 .bar, .map20 .bar { display: inline-block; width: 110px; height: 6px; background: #222b3c; border-radius: 3px; overflow: hidden; vertical-align: middle; }
+.sel20 .bar i { display: block; height: 100%; }
+.sel20 .mt { margin-top: 6px; }
+.sel20 .cand { font-size: 12px; padding: 1px 0; opacity: 0.75; }
+.sel20 .cand.on { opacity: 1; color: #bfe8ff; }
+.sel20 .mem { margin-top: 6px; font-size: 12px; color: #c9d2e0; }
+.sel20 .btn { margin-top: 8px; }
+.news20 { position: absolute; left: 12px; bottom: 12px; width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+  max-height: 230px; overflow: hidden; pointer-events: none !important; }
+.news20 .ntitle { color: var(--warn); font-size: 12px; margin-bottom: 2px; }
+.news20 .n { font-size: 12px; line-height: 1.45; padding: 2px 0; border-top: 1px solid rgba(160, 200, 255, 0.08); }
+.news20 .n .d { color: var(--muted); }
+.news20 .n.bad { color: #ffb0a8; } .news20 .n.good { color: #a8f0b8; } .news20 .n.warn { color: #ffe0a0; } .news20 .n.map { color: #ffd98a; }
+.bubbles20 { position: absolute; inset: 0; pointer-events: none !important; overflow: hidden; }
+.bubbles20 .bub { position: absolute; left: 0; top: 0; margin: -12px 0 0 -10px; font-size: 14px; white-space: nowrap; text-shadow: 0 1px 2px #000; color: #fff; will-change: transform; }
+.toast20 { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); background: rgba(20, 28, 44, 0.94); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 14px; opacity: 0; transition: opacity 0.2s; pointer-events: none !important; z-index: 30; max-width: 70vw; text-align: center; }
+.toast20.on { opacity: 1; }
+.bubbles20 .bub.fl { font-weight: 700; font-size: 13px; padding: 1px 5px; border-radius: 6px; background: rgba(10, 14, 22, 0.7); }
+.bubbles20 .bub.fl.gold { color: #ffd98a; }
+.bubbles20 .bub.fl.bad { color: #ff8a7a; }
+.bubbles20 .bub.fl.info { color: #9fe0ff; }
+.th20 { position: absolute; right: 12px; bottom: 12px; width: 340px; max-height: 42vh; overflow-y: auto; background: var(--panel); border: 1px solid rgba(255, 217, 138, 0.45); border-radius: 8px; padding: 6px 10px; font-size: 12px; }
+.th20 .tht { color: #ffd98a; font-weight: 600; margin-bottom: 4px; }
+.th20 .thr { border-top: 1px solid var(--line); padding: 4px 0; }
+.th20 .thd { display: flex; align-items: center; gap: 5px; margin: 3px 0 0 6px; }
+.th20 .dn { width: 64px; }
+.th20 .db { width: 22px; height: 22px; padding: 0; border-radius: 5px; border: 1px solid #ffd98a88; background: #2a3248; color: #ffd98a; font-weight: 700; cursor: pointer; }
+.th20 .db:disabled { opacity: 0.3; cursor: default; }
+.th20 .dv { width: 14px; text-align: center; color: #fff; font-size: 14px; }
+.th20 .dt { flex: 1; font-size: 11px; }
+.alerts20 { position: absolute; top: 104px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; pointer-events: none !important; width: min(560px, 70vw); }
+.alerts20 .al { background: rgba(60, 20, 20, 0.92); border: 1px solid #ff8a7a; color: #ffe0da; border-radius: 8px; padding: 8px 12px; font-size: 14px; text-align: center; animation: al20 0.4s ease-out; }
+@keyframes al20 { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.guide20 { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); pointer-events: none !important; }
+.guide20 .gbox { background: rgba(30, 26, 12, 0.92); border: 1px solid #c0a050; border-radius: 10px; padding: 10px 16px; max-width: 560px; text-align: center; line-height: 1.6; }
+.v20 .modal.wide { width: min(900px, calc(100vw - 32px)); }
+.v20 .modal p { line-height: 1.7; }
+.v20 .howto { line-height: 1.7; padding-left: 18px; margin: 6px 0; }
+
+/* 지도 */
+.map20 { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #1a1f2e 0%, #0b0d14 80%); display: none; flex-direction: column; z-index: 10; }
+.map20.open { display: flex; }
+.map20 .mtop { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.map20 .mtitle { font-size: 17px; font-weight: 600; color: #ffd98a; }
+.map20 .mtitle .muted { font-size: 12px; font-weight: 400; }
+.map20 .mfaith { flex: 1; color: #bfe0ff; }
+.map20 .mfaith b { font-size: 16px; }
+.map20 .mbody { flex: 1; display: grid; grid-template-columns: 230px 1fr 330px; min-height: 0; }
+.map20 .mlist, .map20 .mside { overflow-y: auto; padding: 8px 10px; border-right: 1px solid var(--line); }
+.map20 .mside { border-right: 0; border-left: 1px solid var(--line); line-height: 1.55; }
+.map20 .mlt { color: #ffd98a; font-weight: 600; margin: 8px 0 4px; }
+.map20 .mitem { display: grid; grid-template-columns: 30px 1fr auto; gap: 6px; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; cursor: grab; background: rgba(30, 36, 54, 0.6); }
+.map20 .mitem.locked { opacity: 0.45; cursor: default; }
+.map20 .mitem .mi { font-size: 22px; text-align: center; }
+.map20 .mtl { font-size: 12px; padding: 3px 4px; border-top: 1px solid rgba(160, 200, 255, 0.08); cursor: pointer; }
+.map20 .mtl.on { color: #ffd98a; }
+.map20 .mtl.locked { opacity: 0.45; }
+.map20 .mcanvas { position: relative; min-width: 0; }
+@media (max-width: 1100px) { .map20 .mbody { grid-template-columns: 180px 1fr 250px; } .map20 .mside { font-size: 12px; } }
+.map20 svg { width: 100%; height: 100%; display: block; user-select: none; }
+.map20 .mhint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font-size: 12px; white-space: nowrap; }
+.map20 .node { cursor: grab; }
+.map20 .node .body { fill: #1e2638; stroke: #8aa0c8; stroke-width: 2; }
+.map20 .node .knob { fill: rgba(255, 217, 138, 0.06); stroke: rgba(255, 217, 138, 0.55); stroke-width: 16; stroke-dasharray: 3 7; cursor: crosshair; }
+.map20 .node:hover .knob { stroke: #ffd98a; fill: rgba(255, 217, 138, 0.12); }
+.map20 .node.sel .body { stroke: #7fe9ff; stroke-width: 3; }
+.map20 .node.untouch .body { fill: #2a1a1a; stroke: #a06060; }
+.map20 .node.untouch .knob { display: none; }
+.map20 .node text { text-anchor: middle; fill: #e6ecf5; pointer-events: none; }
+.map20 .node .ic { font-size: 22px; }
+.map20 .node .nm { font-size: 13px; font-weight: 600; }
+.map20 .node .st { font-size: 10px; fill: #9fb0cc; }
+.map20 .link { cursor: pointer; }
+.map20 .link .hit { stroke: transparent; stroke-width: 16; fill: none; }
+.map20 .link .ln { fill: none; }
+.map20 .link.sel .ln { stroke: #7fe9ff !important; }
+.map20 .link .lt { font-size: 15px; font-weight: 600; fill: #ffe8b8; text-anchor: middle; paint-order: stroke; stroke: #0b0d14; stroke-width: 4px; cursor: pointer; }
+.map20 .link:hover .lt { fill: #7fe9ff; }
+.map20 svg { cursor: grab; }
+.map20 svg.panning { cursor: grabbing; }
+.map20 .link .ln.res { stroke: #a06060; stroke-dasharray: 5 6; stroke-width: 2; }
+.map20 .link .lt.res { fill: #e0a0a0; }
+.map20 .link.result { cursor: default; }
+.map20 .dragline { stroke: #8aa0c8; stroke-width: 3; stroke-dasharray: 6 6; }
+.map20 .dragline.ok { stroke: #ffd98a; }
+.map20 .mopt { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 8px; line-height: 1.5; }
+.map20 .dial { margin: 8px 0; padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
+.map20 .dial .dv { display: flex; gap: 4px; margin-top: 4px; }
+.map20 .warnb { background: #5a2a1a; border-color: #c06040; }
+.map20 .eff { margin: 6px 0; color: #bfe0ff; font-size: 12px; }
+.map20 .kv td { padding: 1px 6px 1px 0; vertical-align: top; }
+.map20 .kv td:first-child { color: var(--muted); white-space: nowrap; }
+.map20 .pad { padding: 4px; }
+.map20 .howto { padding-left: 16px; }
+.th20:empty { display: none; }
+.map20 .droptarget { fill: rgba(255, 138, 122, 0.08); stroke: #ff8a7a; stroke-width: 3; stroke-dasharray: 6 5; pointer-events: none; }
+.map20 .droptarget.ok { fill: rgba(127, 233, 255, 0.12); stroke: #7fe9ff; }
+.map20 .droptext { fill: #e6ecf5; font-size: 14px; text-anchor: middle; paint-order: stroke; stroke: #0b0d14; stroke-width: 4px; pointer-events: none; }
+/* P20a-3 지도: 아이콘 칩·흐르는 실·카드 */
+.v20 .chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: #1e2638; border: 1px solid #2c3854; font-size: 12px; white-space: nowrap; margin: 1px 2px; }
+.v20 .chip.big { font-size: 15px; padding: 3px 10px; }
+.v20 .chip.faithc { color: #bfe0ff; border-color: #3a5a80; }
+.v20 .chip.bad { color: #ffb0a8; border-color: #8a3a30; background: #2a1616; }
+.v20 .chip.ok { color: #a8f0b8; border-color: #3a7a50; }
+.map20 .mchips { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.map20 .mhint { display: flex; gap: 8px; background: rgba(11, 13, 20, 0.85); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); }
+.map20 .mhint span { color: #9fb0cc; } .map20 .mhint b { color: #e6ecf5; font-weight: 600; }
+.map20 .mhint .key { color: #ffd98a; } .map20 .mhint .key b { color: #ffd98a; }
+.map20 .mtl { display: flex; align-items: center; gap: 4px; padding: 5px 4px; }
+.map20 .mtl .ti { font-size: 15px; } .map20 .mtl .ti i { font-style: normal; color: #8aa0c8; font-size: 11px; margin: 0 1px; }
+.map20 .mtl .tr { margin-left: auto; color: #9fb0cc; }
+.map20 .mtl:hover { background: rgba(127, 233, 255, 0.06); }
+.map20 .flow { pointer-events: none; }
+.map20 .link .lp { font-size: 11px; text-anchor: middle; letter-spacing: 1px; paint-order: stroke; stroke: #0b0d14; stroke-width: 3px; pointer-events: none; }
+.map20 .link.pulse .ln { animation: pulse20 0.5s ease-in-out 3; }
+@keyframes pulse20 { 50% { stroke-width: 9; filter: drop-shadow(0 0 6px #ffd98a); } }
+.map20 .node .halo { fill: none; stroke: transparent; stroke-width: 6; }
+.map20 .node.sel .halo { stroke: rgba(127, 233, 255, 0.35); }
+.map20 .node:hover .body { stroke: #ffd98a; }
+.map20 .big { font-size: 22px; }
+.map20 .steps { display: flex; flex-direction: column; gap: 8px; }
+.map20 .step { display: grid; grid-template-columns: 22px 30px 1fr; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: rgba(30, 36, 54, 0.6); }
+.map20 .step .n { width: 20px; height: 20px; border-radius: 50%; background: #ffd98a; color: #1a1f2e; font-weight: 700; display: grid; place-items: center; font-size: 12px; }
+.map20 .note { margin-top: 10px; padding: 8px; border-left: 3px solid #ff8a7a; background: rgba(255, 138, 122, 0.06); border-radius: 4px; }
+.map20 .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: rgba(30, 36, 54, 0.6); }
+.map20 .card.on { border-color: #ffd98a55; }
+.map20 .thead { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.map20 .thead b { margin-left: 4px; font-size: 15px; }
+.map20 .thead .arrow { font-size: 13px; letter-spacing: -1px; }
+.map20 .fxs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.map20 .fx { font-size: 12px; padding: 2px 7px; border-radius: 6px; }
+.map20 .fx.pos { background: rgba(120, 220, 140, 0.12); color: #b8f0c4; }
+.map20 .fx.neg { background: rgba(255, 138, 122, 0.12); color: #ffc0b8; }
+.map20 .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; }
+.map20 .row .btn { margin-left: auto; }
+.map20 .dial .dn { margin-bottom: 4px; }
+.map20 .seg { display: flex; gap: 2px; }
+.map20 .seg button { flex: 1; padding: 5px 0; border: 1px solid #2c3854; background: #151a28; color: #9fb0cc; border-radius: 4px; cursor: pointer; font-weight: 600; }
+.map20 .seg button.on { background: #ffd98a; color: #1a1f2e; border-color: #ffd98a; }
+.map20 .seg button:hover:not(.on) { border-color: #ffd98a; color: #ffd98a; }
+.map20 .dtx { font-size: 12px; color: #bfe0ff; margin-top: 4px; }
+.map20 .live { margin: 8px 0; padding: 6px 8px; border-radius: 6px; background: #121725; color: #e6ecf5; font-size: 13px; }
+.map20 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0; }
+.map20 .tile { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 8px; background: #121725; border: 1px solid #222b3c; }
+.map20 .tile .ti { font-size: 18px; } .map20 .tile b { font-size: 15px; } .map20 .tile .tl { font-size: 10px; color: var(--muted); }
+.map20 .tile.bad { border-color: #8a3a30; } .map20 .tile.bad b { color: #ffb0a8; }
+.map20 .jobs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; }
+.map20 details { margin-top: 6px; } .map20 summary { cursor: pointer; }
+/* P20a-3 마을: 아이콘 HUD·장터·집 */
+.hud20 { min-width: 0; width: 260px; }
+.hud20 .hrow { display: flex; align-items: center; gap: 4px; font-size: 15px; margin-bottom: 6px; }
+.hud20 .hrow b { margin-right: 4px; }
+.hud20 .hgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.hud20 .ht { display: flex; flex-direction: column; align-items: center; padding: 3px 0; border-radius: 6px; background: #121725; border: 1px solid #222b3c; cursor: default; }
+.hud20 .ht span { font-size: 14px; } .hud20 .ht b { font-size: 14px; }
+.hud20 .ht.faith b { color: #bfe0ff; } .hud20 .ht.gold b { color: #ffd166; }
+.hud20 .ht.bad { border-color: #8a3a30; } .hud20 .ht.bad b { color: #ffb0a8; }
+.hud20 .hst { font-size: 12px; margin-top: 3px; color: #ffd0a0; }
+.hud20 .hmk { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 5px; }
+.v20 .mk, .v20 .mrow { display: grid; grid-template-columns: 22px 30px 1fr auto; gap: 5px; align-items: center; font-size: 13px; line-height: 1.7; }
+.v20 .mrow { grid-template-columns: 22px 30px 1fr 30px auto; }
+.v20 .mb { position: relative; height: 7px; background: #222b3c; border-radius: 4px; overflow: hidden; }
+.v20 .mb i { display: block; height: 100%; }
+.v20 .pr { font-size: 12px; color: #e6ecf5; }
+.v20 .pr i { font-style: normal; margin-left: 2px; }
+.v20 .pr .up { color: #ff8a7a; } .v20 .pr .dn { color: #8ad8a0; } .v20 .pr .eq { color: var(--muted); }
+.v20 .chip.gold { color: #ffd166; }
+.sel20 .mkt { margin: 6px 0; padding: 6px; border-radius: 6px; background: #121725; }
+.sel20 .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 6px 0; font-size: 11px; color: var(--muted); }
+.sel20 .row2 { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.sel20 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0; }
+.sel20 .tile { display: flex; flex-direction: column; align-items: center; padding: 5px 2px; border-radius: 8px; background: #121725; border: 1px solid #222b3c; }
+.sel20 .tile .ti { font-size: 17px; } .sel20 .tile b { font-size: 14px; } .sel20 .tile .tl { font-size: 10px; color: var(--muted); }
+.sel20 .beds { display: flex; gap: 4px; align-items: center; margin: 6px 0; }
+.sel20 .bed { width: 34px; height: 30px; display: grid; place-items: center; border-radius: 6px; font-size: 18px; border: 1px solid #2c3854; }
+.sel20 .bed.full { background: #2a3a28; border-color: #6a9a5a; } .sel20 .bed.free { background: #1e2638; border-style: dashed; } .sel20 .bed.no { opacity: 0.35; font-size: 14px; }
+.sel20 .flow20 { margin-top: 6px; }
+.v20 .small { font-size: 11px; }
+.th20 .emp { color: #c9d2e0; line-height: 1.6; }
+.th20 .thn .ti i { font-style: normal; font-size: 11px; margin: 0 2px; }
+.th20 .pips { color: #ffd98a; letter-spacing: 1px; min-width: 40px; } .th20 .pips i { color: #3a4560; font-style: normal; }
+.th20 .dn { width: 72px; }
+.bubbles20 .mtag20 { position: absolute; left: 0; top: 0; transform-origin: 0 0; margin: -14px 0 0 -60px; padding: 2px 8px; border-radius: 999px; background: rgba(10, 14, 22, 0.8); border: 1px solid #ffd98a88; color: #ffe8b8; font-size: 13px; white-space: nowrap; pointer-events: none; }
+.intro20 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+.ic20 { display: grid; grid-template-columns: 40px 1fr; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: rgba(30, 36, 54, 0.6); }
+.ic20 .ii { font-size: 26px; text-align: center; }
+.ic20 b { display: block; margin-bottom: 2px; color: #ffd98a; }
+.ic20 .il { font-size: 12px; color: #c9d2e0; line-height: 1.6; }
+@media (max-width: 700px) { .intro20 { grid-template-columns: 1fr; } }
+/* P20a-4 욕구·실시간 세금 */
+.hud20 .ht b .tin { display: block; font-size: 10px; color: #a8f0b8; font-weight: 600; line-height: 1; }
+.hud20 .ht.pulse { border-color: #ffd166; box-shadow: 0 0 8px rgba(255, 209, 102, 0.5); }
+.sel20 .need { margin: 6px 0; padding: 6px; border-radius: 6px; background: #121725; }
+.sel20 .need .nr { display: flex; align-items: center; gap: 6px; line-height: 1.8; }
+.sel20 .need .nr .bar { width: 90px; }
+.sel20 .need .nw { margin-top: 2px; color: #ffe8b8; }

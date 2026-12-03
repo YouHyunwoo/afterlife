@@ -1,5 +1,36 @@
 import * as THREE from 'three';
 
+// 값 잡음(value noise)과 겹친 잡음(fBm). 씨앗 rng로 만들어 같은 씨앗이면 같은 땅
+function makeNoise(rnd) {
+  const P = new Uint8Array(512);
+  const V = new Float32Array(256);
+  const perm = [];
+  for (let i = 0; i < 256; i++) perm.push(i);
+  for (let i = 255; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+  for (let i = 0; i < 512; i++) P[i] = perm[i & 255];
+  for (let i = 0; i < 256; i++) V[i] = rnd() * 2 - 1;
+  const at = (x, y) => V[P[P[x & 255] + (y & 255)]];
+  const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  const noise = (x, y) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const u = fade(x - xi);
+    const v = fade(y - yi);
+    const a = at(xi, yi) + (at(xi + 1, yi) - at(xi, yi)) * u;
+    const b = at(xi, yi + 1) + (at(xi + 1, yi + 1) - at(xi, yi + 1)) * u;
+    return a + (b - a) * v;
+  };
+  const fbm = (x, y, oct = 4) => {
+    let s = 0;
+    let amp = 1;
+    let norm = 0;
+    let f = 1;
+    for (let o = 0; o < oct; o++) { s += noise(x * f + o * 17.3, y * f + o * 9.1) * amp; norm += amp; amp *= 0.5; f *= 2.03; }
+    return s / norm;
+  };
+  return { noise, fbm };
+}
+
 // 무작위 지형(P15): 칸마다 평지(지나감) 또는 산·절벽(못 지나감). 적·시민·병사는 칸 길찾기로 돌아간다.
 // 손길은 영혼이라 지형과 상관없이 떠다닌다.
 export class Terrain {
@@ -12,13 +43,13 @@ export class Terrain {
     this.block = new Uint8Array(this.n * this.n);
     // 84번: 높낮이 땅(평면을 구부림). 완만한 언덕은 지나가고 건물·바이옴도 놓는다. 가파른 곳(절벽)만 막힌다.
     this.heightOn = !!p.terrainHeight;
-    if (this.heightOn) { this.generateHeight(); this.buildHeight(); }
+    if (this.heightOn) { if (p.terrainNatural) this.generateNatural(); else this.generateHeight(); this.buildHeight(); }
     else { this.generate(); this.build(); }
   }
 
   hIdx(i, j) { return j * (this.n + 1) + i; }
 
-  // 땅 높이(꼭짓점 높이를 이중 선형으로)
+  // 땅 높이: 그려진 삼각형 면 그대로(이중 선형으로 섞으면 비탈에서 몸이 땅에 묻히거나 뜬다)
   heightAt(x, z) {
     if (!this.H) return 0;
     const n = this.n;
@@ -29,9 +60,12 @@ export class Terrain {
     const fu = u - i;
     const fv = v - j;
     const H = this.H;
-    const a = H[this.hIdx(i, j)] * (1 - fu) + H[this.hIdx(i + 1, j)] * fu;
-    const b = H[this.hIdx(i, j + 1)] * (1 - fu) + H[this.hIdx(i + 1, j + 1)] * fu;
-    return a * (1 - fv) + b * fv;
+    const h10 = H[this.hIdx(i + 1, j)];
+    const h01 = H[this.hIdx(i, j + 1)];
+    // buildHeight의 두 삼각형: (00,01,10)과 (10,01,11), 대각선은 10-01
+    if (fu + fv <= 1) { const h00 = H[this.hIdx(i, j)]; return h00 + (h10 - h00) * fu + (h01 - h00) * fv; }
+    const h11 = H[this.hIdx(i + 1, j + 1)];
+    return h11 + (h01 - h11) * (1 - fu) + (h10 - h11) * (1 - fv);
   }
 
   generateHeight() {
@@ -177,6 +211,100 @@ export class Terrain {
         j += Math.sign(Math.floor(mid) - j);
       }
     }
+  }
+
+  // P22 자연 지형: 동그란 둔덕을 찍어 겹치는 대신 잡음(fBm)으로 높이를 만든다.
+  //  비틀린 좌표(domain warp)라 모양이 구불구불하고, 산맥은 능선 잡음이라 길게 이어진다.
+  //  대지는 등고선 모양 그대로 솟고, 둘레가 곳곳에서 완만해져(비탈) 따로 길을 파지 않아도 오를 수 있다.
+  generateNatural() {
+    const g = this.g;
+    const p = g.p;
+    const n = this.n;
+    const rnd = () => g.rng();
+    const N = makeNoise(rnd);
+    const ss = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+    const H = (this.H = new Float32Array((n + 1) * (n + 1)));
+    const edge = new Uint8Array((n + 1) * (n + 1));
+    this.ramps = [];
+    this.rampCell = new Uint8Array(n * n);
+    this.paths = [];
+    this.pathCell = new Uint8Array(n * n);
+    const mtn = p.terrainMountains ?? 1; // 산이 얼마나 많은지
+    const mesa = p.terrainMesas ?? 1; // 대지가 얼마나 많은지
+    // 1) 잡음 값을 모은다(비틀린 좌표에서)
+    const V = (n + 1) * (n + 1);
+    const base = new Float32Array(V);
+    const rid = new Float32Array(V);
+    const qv = new Float32Array(V);
+    const WX = new Float32Array(V);
+    const WZ = new Float32Array(V);
+    const mid = n / 2;
+    for (let j = 0; j <= n; j++) {
+      for (let i = 0; i <= n; i++) {
+        const k = this.hIdx(i, j);
+        const wx = (WX[k] = i + N.fbm(i / 30 + 11.3, j / 30 + 3.7, 3) * 10);
+        const wz = (WZ[k] = j + N.fbm(i / 30 + 7.1, j / 30 + 19.9, 3) * 10);
+        base[k] = (N.fbm(wx / 24, wz / 24, 4) * 0.55 + 0.5) * 3; // 완만한 들판의 오르내림(0~3)
+        // 산맥: 능선 잡음(1-|f|)이 1에 가까운 곳이 길게 이어진다. 큰 잡음으로 산이 몰린 지역을 정하고, 가운데(시작 자리)는 조금 덜
+        const center = 1 - ss((Math.hypot(i - mid, j - mid) - 12) / 18);
+        rid[k] = 1 - Math.abs(N.fbm(wx / 42 + 50.5, wz / 42 + 50.5, 3)) + N.fbm(wx / 70 + 90.1, wz / 70 + 90.1, 2) * 0.35 - center * 0.2;
+        qv[k] = N.fbm(wx / 19 + 130.3, wz / 19 + 130.3, 3) - center * 0.1;
+      }
+    }
+    // 씨앗마다 산·대지 넓이가 들쭉날쭉하지 않게, 넓이 비율로 기준을 정한다
+    const quant = (a, f) => { const s = Float32Array.from(a).sort(); return s[Math.min(s.length - 1, Math.floor(s.length * f))]; };
+    const mThr = quant(rid, 1 - 0.2 * mtn);
+    const qThr = quant(qv, 1 - 0.17 * mesa);
+    // 2) 높이
+    for (let k = 0; k < V; k++) {
+      const wx = WX[k];
+      const wz = WZ[k];
+      let h = base[k];
+      const m = ss((rid[k] - mThr) / 0.08);
+      if (m > 0) h += m * (7 + N.fbm(wx / 5 + 33, wz / 5 + 33, 3) * 4 + (rnd() - 0.5) * 1.4);
+      // 대지: 잡음의 등고선을 따라 한 단 솟는다. 둘레의 가파름도 잡음이라 어떤 곳은 절벽, 어떤 곳은 비탈
+      const steep = ss((N.fbm(wx / 10 + 170.7, wz / 10 + 170.7, 2) + 0.02) / 0.35);
+      const w = 0.03 + (1 - steep) * 0.3;
+      const t = ss((qv[k] - qThr) / w);
+      h += t * (3.2 + N.noise(wx / 15 + 210, wz / 15 + 210) * 1.2) * (1 - m);
+      if (t > 0.05 && t < 0.95 && steep < 0.45) edge[k] = 1;
+      H[k] = Math.max(0, h);
+    }
+    this.markSteep();
+    // 대지로 오르는 완만한 둘레는 비탈길 색으로
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      if (this.block[this.idx(i, j)] || this.slope[this.idx(i, j)] < 0.5) continue;
+      if (edge[this.hIdx(i, j)] || edge[this.hIdx(i + 1, j + 1)]) this.rampCell[this.idx(i, j)] = 1;
+    }
+    // 가장 큰 뚫린 땅만 남기고, 거기서 닿지 않는 곳(산 위 평지, 둘러싸인 분지)은 막는다
+    const lab = new Int32Array(n * n).fill(-1);
+    let best = -1;
+    let bestN = 0;
+    let id = 0;
+    const st = [];
+    for (let k0 = 0; k0 < n * n; k0++) {
+      if (this.block[k0] || lab[k0] >= 0) continue;
+      let cnt = 0;
+      lab[k0] = id;
+      st.push(k0);
+      while (st.length) {
+        const k = st.pop();
+        cnt++;
+        const i = k % n;
+        const j = (k - i) / n;
+        for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+          if (!this.inside(a, b)) continue;
+          const kk = this.idx(a, b);
+          if (this.block[kk] || lab[kk] >= 0) continue;
+          lab[kk] = id;
+          st.push(kk);
+        }
+      }
+      if (cnt > bestN) { bestN = cnt; best = id; }
+      id++;
+    }
+    this.unreach = new Uint8Array(n * n);
+    for (let k = 0; k < n * n; k++) if (!this.block[k] && lab[k] !== best) { this.unreach[k] = 1; this.block[k] = 1; }
   }
 
   // 칸의 네 꼭짓점 높이 차이가 크면 절벽(막힘)
@@ -438,15 +566,39 @@ export class Terrain {
     const goal = this.idx(ti, tj);
     const gs = new Float32Array(n * n).fill(Infinity);
     const from = new Int32Array(n * n).fill(-1);
-    const open = [start];
-    const fs = new Map([[start, 0]]);
+    // 열린 목록은 이진 힙(f 값이 작은 칸부터). 같은 칸이 여러 번 들어가면 오래된 것은 건너뛴다.
+    const heap = [];
+    const push = (k, f) => {
+      heap.push([f, k]);
+      let i = heap.length - 1;
+      while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
+    };
+    const pop = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = i * 2 + 1;
+          const r = l + 1;
+          let m = i;
+          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+          if (m === i) break;
+          [heap[m], heap[i]] = [heap[i], heap[m]];
+          i = m;
+        }
+      }
+      return top;
+    };
     gs[start] = 0;
     const hfn = (k) => Math.hypot((k % n) - ti, Math.floor(k / n) - tj);
+    push(start, hfn(start));
     let guard = 0;
-    while (open.length && guard++ < 4000) {
-      let bi = 0;
-      for (let k = 1; k < open.length; k++) if (fs.get(open[k]) < fs.get(open[bi])) bi = k;
-      const cur = open.splice(bi, 1)[0];
+    while (heap.length && guard++ < 4000) {
+      const [f, cur] = pop();
+      if (f > gs[cur] + hfn(cur) + 1e-6) { guard--; continue; }
       if (cur === goal) break;
       const ci = cur % n;
       const cj = Math.floor(cur / n);
@@ -462,8 +614,7 @@ export class Terrain {
           if (ng >= gs[k]) continue;
           gs[k] = ng;
           from[k] = cur;
-          fs.set(k, ng + hfn(k));
-          if (!open.includes(k)) open.push(k);
+          push(k, ng + hfn(k));
         }
       }
     }
