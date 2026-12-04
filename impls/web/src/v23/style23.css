@@ -1,0 +1,58 @@
+/* P23 던전 안 */
+.d23 { position: absolute; inset: 0; overflow: hidden; background: #05040a; font-size: 13px; }
+.d23cv { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.d23 .btn.sm { padding: 3px 8px; font-size: 12px; }
+.d23 .btn.on { border-color: var(--spirit); color: var(--spirit); }
+.d23 .muted { color: var(--muted); }
+.d23 .small { font-size: 12px; }
+.d23top { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; z-index: 5; max-width: calc(100vw - 600px); }
+.d23party { position: absolute; left: 10px; top: 10px; width: 230px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; z-index: 4; }
+.d23party .h, .d23think .h { font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.d23 .pm { margin-bottom: 7px; }
+.d23 .pm.down { opacity: 0.55; }
+.d23 .pn { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.d23 .ci { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; align-items: center; justify-content: center; font-size: 12px; color: #111; }
+.d23 .hp { position: relative; height: 14px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; margin-top: 3px; overflow: hidden; }
+.d23 .hp i { position: absolute; left: 0; top: 0; bottom: 0; }
+.d23 .hp span { position: relative; font-size: 11px; padding-left: 5px; line-height: 14px; }
+.d23 .items { margin-top: 4px; font-size: 12px; }
+.d23 .role { font-size: 11px; color: #9fd8ff; margin-top: 2px; }
+.d23think { position: absolute; right: 10px; top: 10px; width: 310px; max-height: calc(100vh - 20px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; z-index: 4; }
+.d23think .who { margin-bottom: 8px; line-height: 1.5; }
+.d23think .flee { color: #ffb060; font-weight: 700; margin-bottom: 6px; }
+.d23 .cand { border: 1px solid transparent; border-radius: 8px; padding: 6px; margin-bottom: 5px; background: rgba(255, 255, 255, 0.03); }
+.d23 .cand.pick { border-color: #ffd36a; background: rgba(255, 211, 106, 0.08); }
+.d23 .cand .cl { display: flex; justify-content: space-between; gap: 6px; }
+.d23 .cand .sb { height: 5px; background: rgba(0, 0, 0, 0.45); border-radius: 3px; margin: 4px 0; overflow: hidden; }
+.d23 .cand .sb i { display: block; height: 100%; }
+.d23 .chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.d23 .chip { font-size: 11px; padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); color: #c9d2e0; }
+.d23 .chip.p { color: #8affa0; background: rgba(90, 208, 106, 0.12); }
+.d23 .chip.n { color: #ff8a7a; background: rgba(224, 90, 74, 0.12); }
+.d23news { position: absolute; left: 10px; bottom: 30px; width: min(520px, calc(100vw - 360px)); display: flex; flex-direction: column-reverse; gap: 3px; z-index: 4; }
+.d23news .nw { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 12px; }
+.d23news .nw:not(:first-child) { opacity: 0.75; }
+.d23news .nw.go { cursor: pointer; }
+.d23news .nw.go:hover { border-color: var(--spirit); }
+.d23news .nw.good { border-left: 3px solid #5ad06a; }
+.d23news .nw.bad { border-left: 3px solid #e05a4a; }
+.d23news .nw.warn { border-left: 3px solid #ffb060; }
+.d23news .nw.info { border-left: 3px solid var(--spirit); }
+.d23hint { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 11px; color: var(--muted); z-index: 3; }
+.d23guild { position: absolute; right: 10px; top: 10px; bottom: 10px; width: 450px; overflow: auto; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 14px; z-index: 6; }
+.d23guild h2 { margin: 0 0 8px; font-size: 18px; }
+.d23guild .intro23 { font-size: 12px; line-height: 1.7; background: rgba(255, 255, 255, 0.04); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.d23guild .rep { font-size: 12px; line-height: 1.6; border-left: 3px solid var(--spirit); padding: 6px 10px; background: rgba(127, 233, 255, 0.06); margin-bottom: 8px; }
+.d23guild .sec { margin-top: 10px; }
+.d23guild .sec .h { font-weight: 700; margin-bottom: 5px; }
+.d23guild .roster { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.d23guild .rc { border: 1px solid var(--line); border-radius: 8px; padding: 6px 7px; cursor: pointer; opacity: 0.6; line-height: 1.5; }
+.d23guild .rc.on { opacity: 1; border-color: var(--spirit); background: rgba(127, 233, 255, 0.06); }
+.d23guild .crown { margin-left: auto; background: none; border: 1px solid transparent; border-radius: 5px; filter: grayscale(1); opacity: 0.5; cursor: pointer; padding: 0 3px; }
+.d23guild .crown.on { filter: none; opacity: 1; border-color: #ffd36a; }
+.d23guild .pol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.d23guild .pb { background: #1a2335; border: 1px solid var(--line); border-radius: 8px; padding: 6px; text-align: left; }
+.d23guild .pb.on { border-color: #ffd36a; }
+.d23guild .shop div { margin-bottom: 4px; }
+.d23guild .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }

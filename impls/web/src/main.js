@@ -13,6 +13,9 @@ import * as bot20 from './v20/bot20.js';
 import { Town21 } from './v21/town21.js';
 import './v21/style21.css';
 import * as bot21 from './v21/bot21.js';
+import { Delve23 } from './v23/delve23.js';
+import './v23/style23.css';
+import * as bot23 from './v23/bot23.js';
 import * as bot from './game/bot.js';
 import * as sfx from './game/sfx.js';
 
@@ -20,6 +23,7 @@ window.afterlifeBot = bot;
 window.afterlifeBot18 = bot18;
 window.afterlifeBot20 = bot20;
 window.afterlifeBot21 = bot21;
+window.afterlifeBot23 = bot23;
 
 const app = document.getElementById('app');
 const id = new URLSearchParams(location.search).get('p');
@@ -35,7 +39,7 @@ function startProto(protoId) {
   const launch = (patch = {}, variant = '') => {
     app.innerHTML = '';
     const seed = base.randomSeed ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {};
-    const Engine = proto.engine === 'v21' ? Town21 : proto.engine === 'v20' ? Town : proto.engine === 'v18' ? Village : Game;
+    const Engine = proto.engine === 'v23' ? Delve23 : proto.engine === 'v21' ? Town21 : proto.engine === 'v20' ? Town : proto.engine === 'v18' ? Village : Game;
     window.game = new Engine(app, protoId, proto, { ...base, ...patch, ...seed }, variant);
   };
   if (!proto.startChoice) {
