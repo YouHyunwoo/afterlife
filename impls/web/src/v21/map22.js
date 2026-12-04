@@ -13,6 +13,8 @@ const C = { plain: 0, hill: 1, high: 2, mount: 3, snow: 4, forest: 5, rock: 6 };
 const BIOME = { 0: '#5f8048', 1: '#5f8048', 2: '#5f8048', 3: '#615a74', 4: '#615a74', 5: '#2f5b30', 6: '#7f8189' };
 // 높을수록 밝게: 땅 0m → -0.07, 6m(대지) → +0.05, 산 12m → +0.17
 const lift = (h) => Math.min(h, 12) * 0.02 - 0.07;
+// 산은 높이 폭(1~11m)이 넓어 같은 기울기면 밝기 차이가 작게 보였다: 산기슭 -0.12 → 꼭대기 +0.30(눈처럼 밝게)
+const liftM = (h) => -0.12 + 0.42 * Math.min(1, Math.max(0, (h - 1) / 10));
 const BCOL = { manor: '#ffd36a', house: '#e9a77a', tower: '#cfd8e6', guild: '#b48cff' };
 export const LEGEND = [
   ['#5f8048', '땅(밝을수록 높음)'], ['#615a74', '산·절벽(못 지나감)'], ['#2f5b30', '숲(🌲 나무)'], ['#7f8189', '바위밭(🪨 돌)'],
@@ -130,7 +132,7 @@ export class MapArt {
       for (let i = 0; i < n; i++) {
         const k = j * n + i;
         col.set(BIOME[cls[k]]);
-        col.offsetHSL(0, 0, lift(hs[k]));
+        col.offsetHSL(0, 0, cls[k] === C.mount || cls[k] === C.snow ? liftM(hs[k]) : lift(hs[k]));
         x.fillStyle = `#${col.getHexString()}`;
         x.fillRect(i * PX, j * PX, PX, PX);
       }
@@ -261,7 +263,9 @@ export class MapArt {
     this.lastWheel = now;
     this.from = { sv: this.sv, d: this.g.world.distance, t: now };
     this.stage = st;
-    this.toD = st === 0 ? Math.min(this.dist3d ?? 80, MAP_AT * 0.9) : STAGE_DIST[st];
+    // 3D로 돌아올 때는 떠나기 전 거리로: 그 거리는 휠 한 번(×1.1)이면 MAP_AT을 넘으므로 다시 휠 한 번에 지도로 간다
+    //  (전에는 MAP_AT×0.9=85.5로 돌아와서 85.5×1.1=94 < 95라 지도로 가려면 휠을 두 번 돌려야 했다)
+    this.toD = st === 0 ? this.dist3d ?? (MAP_AT / 1.1 + 0.5) : STAGE_DIST[st];
   }
 
   // 단계가 바뀌면 STAGE_SEC 동안 전환 애니메이션: 카메라가 그 단계의 거리로 가며 위로 돌고(56° → 88°), 지도가 겹쳐진다
