@@ -52,7 +52,7 @@ export class Town21 {
     this.log = [];
     this.stock = { wood: params.startWood ?? 20, stone: params.startStone ?? 6 };
     this.queue = []; // { id, type, b (공사장 건물, 자리를 잡았으면), fence: true }
-    this.fence = { r: 0, segs: [] };
+    this.fence = { r: 0, segs: [], tear: [] }; // tear: 둘레가 바뀌어 걷어야 할 옛 칸(P22, 목수가 먼저 걷는다)
     this.stats = {
       gathered: { wood: 0, stone: 0 }, built: {}, queued: {}, cancels: 0, immigrants: 0, died: 0, wolvesKilled: 0, elitesKilled: 0,
       raids: 0, advCame: 0, advDied: 0, recruits: 0, maxPop: 0, maxAdv: 0, citViews: 0, advViews: 0, days: [], fenceBroken: 0, manorLow: params.manorHp ?? 600, placedHand: 0, placedAuto: 0,
@@ -167,6 +167,8 @@ export class Town21 {
 
   // ---------- 시작 지점 ----------
   get startR() { return this.p.mapSize / 4; }
+  // P22: 원 대신 사각 영역. 가장자리 둘레 startMargin(m)은 여백이라 고를 수 없다
+  get startHalf() { return this.p.startMargin != null ? this.world.half - this.p.startMargin : null; }
 
   beginChoose() {
     const w = this.world;
@@ -195,7 +197,9 @@ export class Town21 {
   }
 
   startOk(pos) {
-    if (Math.hypot(pos.x, pos.z) > this.startR) return { ok: false, why: '노란 원 안에서 고르세요' };
+    if (this.startHalf != null) {
+      if (Math.abs(pos.x) > this.startHalf || Math.abs(pos.z) > this.startHalf) return { ok: false, why: '가장자리 여백에는 세울 수 없습니다' };
+    } else if (Math.hypot(pos.x, pos.z) > this.startR) return { ok: false, why: '노란 원 안에서 고르세요' };
     if (this.terrain.blockedCircle(pos, 3.4)) return { ok: false, why: '평평한 땅이 아닙니다' };
     return { ok: true };
   }
@@ -324,7 +328,7 @@ export class Town21 {
     const d = BUILD[type];
     if (d.unique && (this.buildings.some((b) => b.type === type) || this.queue.some((q) => q.type === type))) return `${d.name}(은) 하나만 지을 수 있습니다`;
     if (type === 'fence' && this.queue.some((q) => q.type === 'fence')) return '울타리가 이미 큐에 있습니다';
-    if (type === 'fence' && this.fence.circles && !this.fenceStale() && this.fence.segs.every((q) => q.built)) return '울타리가 이미 마을 영역을 다 둘렀습니다';
+    if (type === 'fence' && this.fence.circles && !this.fenceStale() && this.fence.segs.every((q) => q.built && q.hp > 0)) return '울타리가 이미 마을 영역을 다 둘렀습니다';
     return null;
   }
 
@@ -424,7 +428,7 @@ export class Town21 {
       if (q.type === 'fence') {
         this.planFence();
         q.fenceSet = true;
-        if (this.fence.segs.every((x) => x.built)) { this.queue.splice(this.queue.indexOf(q), 1); this.addNews('🚧 울타리가 이미 새 둘레를 다 덮고 있다.', ''); return this.placeQueue(); }
+        if (this.fence.segs.every((x) => x.built) && !this.fence.tear.length) { this.queue.splice(this.queue.indexOf(q), 1); this.addNews('🚧 울타리가 이미 새 둘레를 다 덮고 있다.', ''); return this.placeQueue(); }
         continue;
       }
       const pos = this.findSpot(q.type);
@@ -450,6 +454,7 @@ export class Town21 {
       const F = this.fence;
       for (const s of F.segs.filter((x) => !x.built)) { if (s.model) this.scene.remove(s.model); }
       F.segs = F.segs.filter((x) => x.built);
+      for (const s of [...F.tear]) this.fenceTorn(s);
     }
     this.queue.splice(this.queue.indexOf(q), 1);
     this.stats.cancels++;
@@ -620,9 +625,16 @@ export class Town21 {
     }
     // 안쪽에 남은 옛 칸은 걷고 쓴 나무의 절반을 돌려받는다
     const gone = old.filter((q) => !used.has(q));
-    const back = Math.floor(gone.filter((q) => q.built).length / 2);
-    for (const q of gone) if (q.model) this.scene.remove(q.model);
-    if (back) { this.stock.wood += back; this.addNews(`안쪽이 된 옛 울타리를 걷었다(🪵 ${back} 돌려받음).`, ''); }
+    if (this.p.fallRise) {
+      // P22: 선 칸은 철거 목록에 남겨 목수가 먼저 걷는다(걷는 동안은 서 있다). 유령 칸은 바로 없앤다
+      for (const q of gone) {
+        if (q.built) { q.tearWork = 0; this.fence.tear.push(q); this.fenceTearLook(q); } else if (q.model) this.scene.remove(q.model);
+      }
+    } else {
+      const back = Math.floor(gone.filter((q) => q.built).length / 2);
+      for (const q of gone) if (q.model) this.scene.remove(q.model);
+      if (back) { this.stock.wood += back; this.addNews(`안쪽이 된 옛 울타리를 걷었다(🪵 ${back} 돌려받음).`, ''); }
+    }
     F.circles = this.territory();
     F.segs = segs;
     const m = this.manor.pos;
@@ -764,7 +776,7 @@ export class Town21 {
     q.hp = q.maxHp;
     this.fenceLook(q);
     const F = this.fence;
-    if (F.segs.every((s) => s.built)) {
+    if (F.segs.every((s) => s.built) && !F.tear.length) {
       const fq = this.queue.find((o) => o.type === 'fence');
       if (fq) this.queue.splice(this.queue.indexOf(fq), 1);
       this.stats.built.fence = (this.stats.built.fence || 0) + 1;
@@ -775,10 +787,80 @@ export class Town21 {
     }
   }
 
+  // P22: 마을 영역이 바뀌면(집이 서거나 무너짐) 울타리 둘레를 곧바로 다시 잡는다.
+  //  안쪽이 된 옛 칸은 걷고(🪵 절반 돌려받음), 새로 생긴 둘레 칸은 유령으로 놓고 울타리를 큐에 넣는다.
+  //  전에는 울타리를 다시 큐에 넣을 때만 둘레를 잡아서, 영역이 넓어지면 옛 울타리가 새 경계와 어긋난 채 남았다.
+  fenceFollow(dt) {
+    if (!this.p.fallRise || !this.fence.circles) return;
+    this.fenceT = (this.fenceT || 0) - dt;
+    if (this.fenceT > 0) return;
+    this.fenceT = 1;
+    if (!this.fenceStale()) return;
+    this.planFence();
+    const F = this.fence;
+    const left = F.segs.filter((s) => !s.built).length;
+    const tear = F.tear.length;
+    let fq = this.queue.find((o) => o.type === 'fence');
+    if ((left || tear) && !fq) {
+      fq = { id: (this.qid = (this.qid || 0) + 1), type: 'fence', auto: true };
+      this.queue.push(fq);
+      this.stats.fenceAuto = (this.stats.fenceAuto || 0) + 1;
+    }
+    if (fq) fq.fenceSet = true;
+    if (left || tear) this.addNews(`🚧 마을 영역이 바뀌어 울타리 둘레를 다시 잡았다: 옛 칸 ${tear}개 철거 → 새 칸 ${left}개 짓기(큐에 넣음).`, '');
+    else if (fq) { this.queue.splice(this.queue.indexOf(fq), 1); }
+    this.placeQueue();
+    this.people.plan();
+    this.ui.refresh();
+  }
+
+  // 철거할 칸: 붉은 기운으로 표시(아직 서 있다)
+  fenceTearLook(q) {
+    if (!q.model) return;
+    q.model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = this._tearM ||= mat(0xa0442c);
+    });
+  }
+
+  // 한 칸 철거 끝: 쓴 나무의 절반을 돌려받는다(두 칸에 🪵1)
+  fenceTorn(q) {
+    const F = this.fence;
+    const i = F.tear.indexOf(q);
+    if (i < 0) return;
+    F.tear.splice(i, 1);
+    if (q.model) this.scene.remove(q.model);
+    for (const c of this.people.list) if (c.tear === q) c.tear = null; // 같은 칸을 맡았던 다른 목수도 놓는다
+    this.tearBack = (this.tearBack || 0) + 0.5;
+    if (this.tearBack >= 1) { this.tearBack -= 1; this.stock.wood += 1; }
+    this.stats.fenceTorn = (this.stats.fenceTorn || 0) + 1;
+    if (!F.tear.length) {
+      this.addNews('🪓 옛 울타리를 다 걷었다. 이제 새 둘레를 세운다.', '');
+      if (F.segs.every((s) => s.built)) {
+        const fq = this.queue.find((o) => o.type === 'fence');
+        if (fq) this.queue.splice(this.queue.indexOf(fq), 1);
+        this.placeQueue();
+      }
+      this.people.plan();
+      this.ui.refresh();
+    }
+  }
+
   damageSeg(q, dmg) {
-    if (q.hp <= 0) return;
+    if (q.hp <= 0 || !q.built) return;
     q.hp -= dmg;
-    if (q.hp <= 0) { q.hp = 0; this.fenceLook(q); this.stats.fenceBroken++; this.addNews('늑대가 울타리 한 칸을 부쉈다. 목수가 고친다.', 'bad'); }
+    if (q.hp > 0) return;
+    q.hp = 0;
+    this.stats.fenceBroken++;
+    if (this.p.fallRise) {
+      // P22: 부서진 칸은 다시 지을 칸(유령)이 된다. 🚧 울타리를 큐에 넣으면 🪵1씩 들여 다시 세운다
+      q.built = false; q.paid = false; q.work = 0;
+      this.fenceLook(q);
+      this.addNews('늑대가 울타리 한 칸을 부쉈다. 🚧 울타리를 큐에 넣으면 다시 세운다.', 'bad');
+      return;
+    }
+    this.fenceLook(q);
+    this.addNews('늑대가 울타리 한 칸을 부쉈다. 목수가 고친다.', 'bad');
   }
 
   // 가장 가까운 울타리 칸(세운 칸이든 아니든)
@@ -987,6 +1069,7 @@ export class Town21 {
     this.wild.update(dt);
     this.advs.update(dt);
     this.rise?.update(dt);
+    this.fenceFollow(dt);
     this.stats.maxPop = Math.max(this.stats.maxPop, this.people.list.length);
     this.stats.maxAdv = Math.max(this.stats.maxAdv, this.advs.list.length);
     const tod = this.tod;

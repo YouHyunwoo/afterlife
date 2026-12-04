@@ -40,7 +40,7 @@
 .toast20 { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); background: rgba(20, 28, 44, 0.94); border: 1px solid var(--line);
   border-radius: 8px; padding: 6px 14px; opacity: 0; transition: opacity 0.2s; pointer-events: none !important; z-index: 30; max-width: 70vw; text-align: center; }
 .toast20.on { opacity: 1; }
-.bubbles20 .bub.fl { font-weight: 700; font-size: 13px; padding: 1px 5px; border-radius: 6px; background: rgba(10, 14, 22, 0.7); }
+.bubbles20 .bub.fl { font-weight: 700; font-size: 13px; padding: 1px 5px; border-radius: 6px; background: rgba(10, 14, 22, 0.7); min-width: 0; border: 0; } /* 색 이름 info가 전역 .info(설명 상자: 최소 폭 160px·테두리)와 겹쳐 빈 넓은 상자가 되던 것을 막는다 */
 .bubbles20 .bub.fl.gold { color: #ffd98a; }
 .bubbles20 .bub.fl.bad { color: #ff8a7a; }
 .bubbles20 .bub.fl.info { color: #9fe0ff; }

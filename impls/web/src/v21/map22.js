@@ -342,7 +342,9 @@ export class MapArt {
   }
 }
 
-// 시작 자리 고르기: 월드를 줄인 화면 대신 2D 지도(지형·바이옴·높낮이·자원)에서 고른다
+// 시작 자리 고르기: 월드를 줄인 화면 대신 2D 지도(지형·바이옴·높낮이·자원)에서 고른다.
+// 게임 카메라(yaw 45°)와 같은 방향으로 보이게 지도를 45° 돌려 마름모로 그린다: 화면 위 = 월드 (-x,-z) 쪽
+const R2 = Math.SQRT1_2;
 export class Chooser {
   constructor(g, art) {
     this.g = g;
@@ -355,7 +357,7 @@ export class Chooser {
       <div class="ch-map"><canvas></canvas></div>
       <div class="ch-side">
         <h3>🏛 영주관 자리 고르기</h3>
-        <div class="muted small">노란 원 안의 평평한 땅을 누르세요. 금빛 원은 처음 마을 영역(반지름 ${R}m)입니다.</div>
+        <div class="muted small">${g.startHalf != null ? `노란 테두리 안의 평평한 땅을 누르세요(가장자리 ${g.p.startMargin}m는 여백).` : '노란 원 안의 평평한 땅을 누르세요.'} 금빛 원은 처음 마을 영역(반지름 ${R}m)입니다.</div>
         <div class="ch-legend">${LEGEND.map(([c, t]) => `<div><i style="background:${c}"></i>${t}</div>`).join('')}
           <div><i class="dot t"></i>나무 하나 · <i class="dot r"></i>바위 하나</div></div>
         <div class="ch-info" data-k="info">지도 위에 마우스를 올려 보세요</div>
@@ -364,13 +366,20 @@ export class Chooser {
       </div>`;
     g.ui.root.appendChild(el);
     this.cv = el.querySelector('canvas');
-    this.cv.width = this.cv.height = art.size * this.Z;
+    this.S = art.size * this.Z; // 돌리기 전 지도 한 변(픽셀)
+    this.D = Math.ceil(this.S / R2); // 마름모를 담는 캔버스 한 변
+    this.cv.width = this.cv.height = this.D;
     this.x = this.cv.getContext('2d');
     this.info = el.querySelector('[data-k="info"]');
     this.btn = el.querySelector('[data-k="go"]');
+    // 화면(마름모) → 지도 픽셀: 45° 되돌리기
     const at = (e) => {
       const r = this.cv.getBoundingClientRect();
-      return art.fromPx(((e.clientX - r.left) / r.width) * art.size, ((e.clientY - r.top) / r.height) * art.size);
+      const dx = ((e.clientX - r.left) / r.width) * this.D - this.D / 2;
+      const dy = ((e.clientY - r.top) / r.height) * this.D - this.D / 2;
+      const mx = (dx + dy) * R2 + this.S / 2;
+      const my = (dy - dx) * R2 + this.S / 2;
+      return art.fromPx(mx / this.Z, my / this.Z);
     };
     this.cv.addEventListener('pointermove', (e) => { this.hover = at(e); this.draw(); this.showInfo(this.hover); });
     this.cv.addEventListener('pointerleave', () => { this.hover = null; this.draw(); if (this.sel) this.showInfo(this.sel); });
@@ -410,18 +419,31 @@ export class Chooser {
   }
 
   draw() {
-    const { x, art, g } = this;
+    const { x, art, g, S, D } = this;
     const Z = this.Z;
     const s = art.s * Z;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, D, D);
+    // 지도 좌표로 그리되 가운데를 축으로 45° 돌린다(마름모)
+    x.translate(D / 2, D / 2);
+    x.rotate(Math.PI / 4);
+    x.translate(-S / 2, -S / 2);
     x.imageSmoothingEnabled = false;
-    x.drawImage(art.base[0], 0, 0, art.size * Z, art.size * Z);
+    x.drawImage(art.base[0], 0, 0, S, S);
     art.drawNodes(x, Z);
-    // 노란 원 바깥은 어둡게
     const [cx, cy] = art.toPx(0, 0);
-    x.fillStyle = 'rgba(6,8,14,0.45)';
-    x.beginPath(); x.rect(0, 0, art.size * Z, art.size * Z); x.arc(cx * Z, cy * Z, g.startR * s, 0, Math.PI * 2, true); x.fill();
+    x.fillStyle = 'rgba(6,8,14,0.5)';
     x.strokeStyle = '#ffe08a'; x.lineWidth = 3; x.setLineDash([10, 6]);
-    x.beginPath(); x.arc(cx * Z, cy * Z, g.startR * s, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    if (g.startHalf != null) {
+      // 가장자리 여백(사각 영역 바깥)은 어둡게
+      const h = g.startHalf * s;
+      x.beginPath(); x.rect(0, 0, S, S); x.rect(cx * Z - h, cy * Z - h, 2 * h, 2 * h); x.fill('evenodd');
+      x.strokeRect(cx * Z - h, cy * Z - h, 2 * h, 2 * h);
+    } else {
+      x.beginPath(); x.rect(0, 0, S, S); x.arc(cx * Z, cy * Z, g.startR * s, 0, Math.PI * 2, true); x.fill();
+      x.beginPath(); x.arc(cx * Z, cy * Z, g.startR * s, 0, Math.PI * 2); x.stroke();
+    }
+    x.setLineDash([]);
     const ring = (p, col, fill) => {
       const [px, py] = art.toPx(p.x, p.z);
       x.beginPath(); x.arc(px * Z, py * Z, g.terrR('manor') * s, 0, Math.PI * 2);
@@ -429,12 +451,16 @@ export class Chooser {
       x.strokeStyle = col; x.lineWidth = 3; x.stroke();
       return [px * Z, py * Z];
     };
-    if (this.sel) {
-      const [px, py] = ring(this.sel, '#ffd36a', 'rgba(255,211,106,0.22)');
-      x.font = `${Math.round(13 * Z)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText('🏛', px, py);
-    }
+    let mark = null;
+    if (this.sel) mark = ring(this.sel, '#ffd36a', 'rgba(255,211,106,0.22)');
     if (this.hover && this.hover !== this.sel) ring(this.hover, g.startOk(this.hover).ok ? '#7fe9ff' : '#ff5050');
+    // 영주관 표시는 돌리지 않고 똑바로
+    if (mark) {
+      const dx = mark[0] - S / 2, dy = mark[1] - S / 2;
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.font = `${Math.round(13 * Z)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('🏛', D / 2 + (dx - dy) * R2, D / 2 + (dx + dy) * R2);
+    }
   }
 
   close() {

@@ -95,9 +95,11 @@ export class People {
     this.need = need;
     // 목수: 재료가 다 들어온 공사장 하나에 둘, 세울 나무가 있는 울타리에 둘, 고칠 것이 있으면 하나 더
     const ready = (b) => (b?.rb ? b.ruined && b.rb.wood >= b.rb.needWood : b?.site && b.site.wood >= b.site.needWood && b.site.stone >= b.site.needStone);
-    const fenceOk = (q) => q.type === 'fence' && q.fenceSet && g.fence.segs.some((s) => !s.built && (s.paid || g.stock.wood >= 1));
+    const fenceOk = (q) => q.type === 'fence' && q.fenceSet && (g.fence.tear?.length || g.fence.segs.some((s) => !s.built && (s.paid || g.stock.wood >= 1)));
     const sites = g.queue.filter((q) => ready(q.b) || fenceOk(q)).length;
-    const repair = this.repairWork() && g.stock.wood >= 1 ? 1 : 0;
+    // 고칠 것이 있으면 목수 하나 더. 울타리 수리는 나무가 들지 않으니 창고가 비어도 둔다(P22: 전에는 🪵1 이상일 때만이라 부서진 울타리가 그대로 남았다)
+    const fenceHurt = g.fence.segs.some((s) => s.built && s.hp < s.maxHp);
+    const repair = g.p.fallRise ? (fenceHurt || (this.repairWork() && g.stock.wood >= 1) ? 1 : 0) : this.repairWork() && g.stock.wood >= 1 ? 1 : 0;
     let build = Math.min(Math.ceil(L.length * 0.5), sites * 2 + repair);
     if ((sites || repair) && build < 1) build = 1;
     const rest = L.length - build;
@@ -140,10 +142,12 @@ export class People {
     c.node = null;
     c.site = null;
     c.seg = null;
+    c.tear = null;
     this.setShirt(c);
     const why = job === 'build' ? '지을 것이 생겼다' : need[job] > 0 ? `${RES[job].icon} ${Math.ceil(need[job])} 모자람` : `${RES[job].icon} 쌓아 두기`;
     this.think(c, `${JOBS[old].name}에서 ${JOBS[job].name}(으)로: ${why}.`);
-    if (!this.g.botUsed) this.g.ui?.flashCit?.(c, `→${JOBS[job].icon}`, 'info', 4);
+    // 말풍선: 무슨 일에서 무슨 일로, 왜(예: 🪓나무꾼 → 🔨목수 · 지을 것이 생겼다)
+    if (!this.g.botUsed) this.g.ui?.flashCit?.(c, `${JOBS[old].icon}${JOBS[old].name} → ${JOBS[job].icon}${JOBS[job].name} · ${why}`, 'info', 4);
     this.g.logEvent('job', { name: c.name, from: old, to: job });
   }
 
@@ -313,12 +317,35 @@ export class People {
   fenceWork(c, dt) {
     const g = this.g;
     const F = g.fence;
+    // P22: 둘레가 바뀌면 옛 칸 철거가 먼저. 철거가 다 끝나야 새 칸을 세운다(다친 칸 수리는 함께)
+    if (c.tear && !F.tear?.includes(c.tear)) c.tear = null;
+    if (F.tear?.length) {
+      let t = c.tear && F.tear.includes(c.tear) ? c.tear : null;
+      if (!t) {
+        let bd = Infinity;
+        for (const q of F.tear) {
+          const d = Math.hypot(q.pos.x - c.pos.x, q.pos.z - c.pos.z) + (this.list.some((o) => o !== c && o.tear === q) ? 40 : 0);
+          if (d < bd) { bd = d; t = q; }
+        }
+        c.tear = t;
+      }
+      if (t) {
+        c.seg = null;
+        if (this.moveTo(c, t.pos.x, t.pos.z, 1.1, c.speed, dt) > 0) return true;
+        c.act = (Math.sin(g.t * 6 + c.id) + 1) * 0.5;
+        t.tearWork += dt;
+        if (t.tearWork >= BUILD.fence.work * 0.5) { g.fenceTorn(t); c.tear = null; }
+        return true;
+      }
+    }
     if (!F.segs.length) return false;
-    let seg = c.seg && F.segs.includes(c.seg) && (!c.seg.built || c.seg.hp < c.seg.maxHp) ? c.seg : null;
+    const tearing = !!F.tear?.length;
+    let seg = c.seg && F.segs.includes(c.seg) && (!c.seg.built || c.seg.hp < c.seg.maxHp) && !(tearing && !c.seg.built) ? c.seg : null;
     if (!seg) {
       let bd = Infinity;
       for (const q of F.segs) {
         if (q.built && q.hp >= q.maxHp) continue;
+        if (tearing && !q.built) continue;
         if (!q.paid && g.stock.wood < 1) continue;
         const taken = this.list.some((o) => o !== c && o.seg === q);
         const dd = Math.hypot(q.pos.x - c.pos.x, q.pos.z - c.pos.z) + (taken ? 40 : 0) + (q.built ? -8 : 0);

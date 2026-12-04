@@ -90,7 +90,7 @@
 /* P22: 2D 지도에서 시작 자리 고르기 */
 .v21 .choose22 { position: absolute; inset: 0; z-index: 20; display: flex; gap: 18px; align-items: center; justify-content: center; padding: 20px; background: #0d111a; pointer-events: auto; }
 .v21 .choose22 * { pointer-events: auto; }
-.choose22 .ch-map canvas { display: block; width: min(calc(100vh - 40px), calc(100vw - 380px)); height: auto; aspect-ratio: 1; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.15); cursor: crosshair; image-rendering: pixelated; }
+.choose22 .ch-map canvas { display: block; width: min(calc(100vh - 40px), calc(100vw - 380px)); height: auto; aspect-ratio: 1; cursor: crosshair; image-rendering: pixelated; }
 .choose22 .ch-side { width: 300px; display: flex; flex-direction: column; gap: 10px; }
 .choose22 .ch-side h3 { margin: 0; }
 .choose22 .ch-legend { display: grid; gap: 4px; font-size: 13px; }

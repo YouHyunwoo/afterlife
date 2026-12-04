@@ -256,7 +256,8 @@ export class UI21 {
         const S = g.fence.segs;
         const done = S.filter((s) => s.built).length;
         prog = S.length ? done / S.length : 0;
-        state = q.fenceSet ? `🔨 ${done}/${S.length}칸` : '⏳ 차례 기다림';
+        const T = g.fence.tear || [];
+        state = !q.fenceSet ? '⏳ 차례 기다림' : T.length ? `🪓 옛 칸 철거 ${T.length}칸 남음 → 짓기 ${S.length - done}칸` : `🔨 ${done}/${S.length}칸`;
       } else if (q.b) {
         const s = q.b.site;
         const mat = (s.wood + s.stone) / Math.max(1, s.needWood + s.needStone);
@@ -309,6 +310,7 @@ export class UI21 {
     if (c.carry) return `${RES[c.carry.res].icon}${c.carry.n} 들고 영주관으로`;
     if (c.job === 'build') {
       if (c.site) return `🔨 ${BUILD[c.site.type].name} 짓는 중`;
+      if (c.tear) return '🪓 옛 울타리 걷는 중';
       if (c.seg) return c.seg.built ? '🔨 울타리 고치는 중' : '🔨 울타리 세우는 중';
       return '🔨 지을 것이 없어 거든다';
     }
@@ -382,7 +384,7 @@ export class UI21 {
     if (g.started) {
       for (const c of g.people.list) {
         if (!c.model.visible) continue;
-        const icon = c.carry ? RES[c.carry.res].icon : c.job === 'build' && (c.site || c.seg) ? '🔨' : '';
+        const icon = c.carry ? RES[c.carry.res].icon : c.job === 'build' && (c.site || c.seg || c.tear) ? (c.tear ? '🪓' : '🔨') : '';
         show(c, icon, c.name);
       }
       for (const v of g.advs.list) {

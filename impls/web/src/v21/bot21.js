@@ -7,7 +7,8 @@ export function chooseStart(g) {
   for (let k = 0; k < 400; k++) {
     const a = g.rng() * Math.PI * 2;
     const r = Math.sqrt(g.rng()) * R * 0.95;
-    const pos = { x: Math.cos(a) * r, z: Math.sin(a) * r };
+    const sq = g.startHalf;
+    const pos = sq != null ? { x: (g.rng() * 2 - 1) * sq, z: (g.rng() * 2 - 1) * sq } : { x: Math.cos(a) * r, z: Math.sin(a) * r };
     if (!g.startOk(pos).ok) continue;
     let trees = 0;
     let rocks = 0;
