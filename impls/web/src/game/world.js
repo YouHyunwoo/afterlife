@@ -83,6 +83,7 @@ export class World {
     window.addEventListener('blur', () => this.keys.clear());
     this.canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
+      if (this.wheelHook?.(e.deltaY > 0 ? 1 : -1)) return; // P22 지도 단계
       this.distance = THREE.MathUtils.clamp(this.distance * (e.deltaY > 0 ? 1.1 : 0.9), 22, 90 * Math.max(1, this.mapSize / 56));
     }, { passive: false });
     this.canvas.addEventListener('pointermove', (e) => {

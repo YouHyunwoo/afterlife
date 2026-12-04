@@ -1174,6 +1174,7 @@ export class Town21 {
     this.disposed = true;
     this.rise?.dispose();
     this.mapArt?.dispose();
+    this.dots?.dispose();
     this.chooser?.close();
     window.removeEventListener('keydown', this.onKey);
     this.world.dispose();

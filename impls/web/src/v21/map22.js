@@ -9,25 +9,20 @@ import * as THREE from 'three';
 
 const PX = 6; // 땅 한 칸(2m)을 지도 몇 픽셀로
 const C = { plain: 0, hill: 1, high: 2, mount: 3, snow: 4, forest: 5, rock: 6 };
-const COL = [
-  // 자세히
-  { 0: '#5b7b45', 1: '#728a50', 2: '#8d965f', 3: '#615a74', 4: '#b6bacd', 5: '#2f5b30', 6: '#7f8189' },
-  // 간단히
-  { 0: '#67884d', 1: '#67884d', 2: '#879a5e', 3: '#5c566f', 4: '#5c566f', 5: '#336238', 6: '#8a8c93' },
-  // 아주 간단히
-  { 0: '#6a8a52', 1: '#6a8a52', 2: '#6a8a52', 3: '#57516a', 4: '#57516a', 5: '#3a6640', 6: '#6a8a52' },
-];
+// 바이옴 색은 세 단계 모두 하나(평지·언덕·높은 땅은 같은 풀빛, 눈 덮인 산도 산 색). 높이는 밝기로만 나타낸다.
+const BIOME = { 0: '#5f8048', 1: '#5f8048', 2: '#5f8048', 3: '#615a74', 4: '#615a74', 5: '#2f5b30', 6: '#7f8189' };
+// 높을수록 밝게: 땅 0m → -0.07, 6m(대지) → +0.05, 산 12m → +0.17
+const lift = (h) => Math.min(h, 12) * 0.02 - 0.07;
 const BCOL = { manor: '#ffd36a', house: '#e9a77a', tower: '#cfd8e6', guild: '#b48cff' };
 export const LEGEND = [
-  ['#5b7b45', '평지'], ['#8d965f', '언덕·높은 땅'], ['#615a74', '산·절벽(못 지나감)'], ['#2f5b30', '숲(🌲 나무)'], ['#7f8189', '바위밭(🪨 돌)'],
+  ['#5f8048', '땅(밝을수록 높음)'], ['#615a74', '산·절벽(못 지나감)'], ['#2f5b30', '숲(🌲 나무)'], ['#7f8189', '바위밭(🪨 돌)'],
 ];
 const ss = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
-// 높이 층(간단히·아주 간단히): 경계 높이와 층마다 땅 색(낮음 → 높음)
-const BANDS = [null, [1.2, 3, 5.5], [1.6, 4.2]];
-const BAND_COL = [null, ['#62844a', '#78904f', '#919a5e', '#aaa56f'], ['#66884f', '#869758', '#a6a16b']];
-// 지도 단계가 바뀌는 카메라 거리(이 거리를 넘으면 다음 단계, 0.9배 아래로 오면 앞 단계)
-const STAGE_AT = [95, 165, 240];
+// 3D에서 이 거리를 넘어 멀어지려 하면 지도(자세히)로. 지도에서는 휠 한 번에 한 단계씩, 카메라는 단계마다 정한 거리로
+const MAP_AT = 95;
+const STAGE_DIST = [0, 130, 200, 290];
 const STAGE_SEC = 0.45; // 한 단계 넘어가는 애니메이션 시간
+const WHEEL_GAP = 350; // 휠(트랙패드) 연속 입력에 여러 단계를 건너뛰지 않게(ms)
 
 export class MapArt {
   constructor(g) {
@@ -42,6 +37,9 @@ export class MapArt {
     this.elev0 = g.world.elev;
     this.redrawT = 0;
     this.stage = 0; // 지금 단계(0 3D · 1 자세히 · 2 간단히 · 3 아주 간단히)
+    this.from = null; // 전환 애니메이션 시작 상태
+    this.lastWheel = 0;
+    g.world.wheelHook = (dir) => this.wheel(dir);
     this.sv = 0; // 화면에 보이는 단계(애니메이션 중에는 둘 사이)
   }
 
@@ -126,44 +124,16 @@ export class MapArt {
       : l === 1 ? this.majority(this.cls, 1, (v) => (v === C.snow ? C.mount : v === C.hill ? C.plain : v))
       : this.majority(this.majority(this.cls, 2, (v) => (v === C.snow ? C.mount : v === C.forest || v === C.mount ? v : C.plain)), 2, same);
     const col = new THREE.Color();
-    // 간단한 단계: 고른 높이로 음영과 높이 층을 낸다
+    // 모든 단계가 같은 바이옴 색 + 높이 밝기. 간단한 단계는 높이를 고르게 해서(작은 굴곡은 사라짐) 큰 높낮이만 남긴다
     const hs = l === 0 ? this.hm : this.blur(this.hm, l === 1 ? 1 : 2);
-    const at = (i, j) => hs[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))];
-    const bands = BANDS[l];
-    const band = (h) => { let b = 0; while (b < bands.length && h > bands[b]) b++; return b; };
-    const land = (v) => v === C.plain || v === C.hill || v === C.high;
-    const bandOf = l === 0 ? null : new Uint8Array(n * n);
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
         const k = j * n + i;
-        const v = cls[k];
-        if (l === 0) {
-          col.set(COL[l][v]);
-          // 높을수록 조금 밝게 + 비탈 음영
-          col.offsetHSL(0, 0, Math.min(0.08, this.hm[k] * 0.008) + this.shade[k] * 0.35);
-        } else {
-          const b = band(hs[k]);
-          bandOf[k] = b;
-          col.set(land(v) ? BAND_COL[l][b] : COL[l][v]);
-          // 왼쪽 위에서 빛: 오른쪽 아래로 높아지는 비탈은 밝고, 반대는 어둡다
-          const sh = Math.max(-0.3, Math.min(0.3, ((at(i + 1, j) - at(i - 1, j)) + (at(i, j + 1) - at(i, j - 1))) * (l === 1 ? 0.1 : 0.13)));
-          col.offsetHSL(0, 0, sh * (v === C.mount || v === C.snow ? 0.55 : 0.4) + Math.min(0.06, hs[k] * 0.006));
-        }
+        col.set(BIOME[cls[k]]);
+        col.offsetHSL(0, 0, lift(hs[k]));
         x.fillStyle = `#${col.getHexString()}`;
         x.fillRect(i * PX, j * PX, PX, PX);
       }
-    }
-    // 등고선(간단한 단계): 높이 층이 바뀌는 곳에 얇은 선
-    if (l > 0) {
-      x.strokeStyle = l === 1 ? 'rgba(40,32,18,0.35)' : 'rgba(40,32,18,0.45)';
-      x.lineWidth = 1;
-      x.beginPath();
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const k = j * n + i;
-        if (i + 1 < n && bandOf[k] !== bandOf[k + 1]) { x.moveTo((i + 1) * PX, j * PX); x.lineTo((i + 1) * PX, (j + 1) * PX); }
-        if (j + 1 < n && bandOf[k] !== bandOf[k + n]) { x.moveTo(i * PX, (j + 1) * PX); x.lineTo((i + 1) * PX, (j + 1) * PX); }
-      }
-      x.stroke();
     }
     // 산 둘레 선(자세히·간단히)
     if (l < 2) {
@@ -268,26 +238,44 @@ export class MapArt {
     L.tex.needsUpdate = true;
   }
 
-  // 멀어지면 단계가 딱딱 나뉜다: 3D → 자세히 → 간단히 → 아주 간단히.
-  //  확대·축소(거리)는 그대로 부드럽고, 단계는 거리 경계를 넘을 때만 바뀐다(되돌아올 때는 0.9배 아래에서).
-  //  단계가 바뀌면 STAGE_SEC 동안 전환 애니메이션: 카메라가 위로 돌고(56° → 88°) 지도가 겹쳐진다.
+  // 휠: 3D(거리 MAP_AT 아래)에서는 그대로 확대·축소. MAP_AT을 넘으려 하면 지도(자세히)로,
+  //  지도에서는 휠 한 번에 한 단계(자세히 → 간단히 → 아주 간단히, 거꾸로 하면 3D까지). true면 휠을 여기서 처리했다
+  wheel(dir) {
+    const g = this.g;
+    const W = g.world;
+    if (!g.started) return false;
+    if (this.stage === 0 && !this.from) {
+      if (dir < 0 || W.distance * 1.1 <= MAP_AT) return false;
+      this.dist3d = W.distance;
+      this.go(1);
+      return true;
+    }
+    if (performance.now() - this.lastWheel < WHEEL_GAP) return true;
+    this.go(Math.max(0, Math.min(3, this.stage + dir)));
+    return true;
+  }
+
+  go(st) {
+    if (st === this.stage) return;
+    const now = performance.now();
+    this.lastWheel = now;
+    this.from = { sv: this.sv, d: this.g.world.distance, t: now };
+    this.stage = st;
+    this.toD = st === 0 ? Math.min(this.dist3d ?? 80, MAP_AT * 0.9) : STAGE_DIST[st];
+  }
+
+  // 단계가 바뀌면 STAGE_SEC 동안 전환 애니메이션: 카메라가 그 단계의 거리로 가며 위로 돌고(56° → 88°), 지도가 겹쳐진다
   update(dt) {
     const g = this.g;
     const W = g.world;
-    const d = W.distance;
-    let st = g.started ? this.stage : 0;
-    if (g.started) {
-      while (st < 3 && d > STAGE_AT[st]) st++;
-      while (st > 0 && d < STAGE_AT[st - 1] * 0.9) st--;
+    if (!g.started && (this.stage || this.sv)) { this.stage = 0; this.sv = 0; this.from = null; }
+    if (this.from) {
+      // 실제 시간으로(프레임 dt는 0.05초로 잘려서 프레임이 드문 때 느려진다)
+      const p = Math.min(1, (performance.now() - this.from.t) / 1000 / STAGE_SEC);
+      this.sv = this.from.sv + (this.stage - this.from.sv) * p;
+      W.distance = this.from.d + (this.toD - this.from.d) * ss(p);
+      if (p >= 1) this.from = null;
     }
-    this.stage = st;
-    const gap = st - this.sv;
-    // 전환은 실제 시간으로(프레임 dt는 0.05초로 잘려서 프레임이 드문 때 느려진다)
-    const now = performance.now();
-    const rdt = Math.min(0.25, (now - (this.lastNow ?? now)) / 1000);
-    this.lastNow = now;
-    const step = (rdt / STAGE_SEC) * Math.max(1, Math.abs(gap));
-    this.sv += Math.max(-step, Math.min(step, gap));
     const s = this.sv;
     const k = (this.k = ss(s));
     W.elev = this.elev0 + (THREE.MathUtils.degToRad(88) - this.elev0) * k;
@@ -346,6 +334,7 @@ export class MapArt {
   dispose() {
     for (const L of this.layers) { this.g.scene.remove(L.m); L.tex.dispose(); L.m.material.dispose(); L.m.geometry.dispose(); }
     this.mark?.remove();
+    if (this.g.world.wheelHook) this.g.world.wheelHook = null;
   }
 }
 
