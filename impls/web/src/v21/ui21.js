@@ -252,6 +252,14 @@ export class UI21 {
         prog = mat < 1 ? mat * 0.5 : 0.5 + Math.min(1, b.hp / half) * 0.5;
         const builders = g.people.list.filter((c) => c.site === b).length;
         state = mat < 1 ? '📦 나무 모으는 중' : builders ? `🔨 다시 세우는 중 ${Math.round(Math.min(1, b.hp / half) * 100)}% · 목수 ${builders}` : '🔨 목수 기다림';
+      } else if (q.repair) {
+        const b = q.b;
+        const R = b.rp || { wood: 0, needWood: 1 };
+        const mat = R.wood / Math.max(1, R.needWood);
+        const hpK = b.hp / b.maxHp;
+        prog = mat < 1 ? mat * 0.5 : 0.5 + hpK * 0.5;
+        const builders = g.people.list.filter((c) => c.site === b).length;
+        state = mat < 1 ? '📦 나무 모으는 중' : builders ? `🔧 고치는 중 ${Math.round(hpK * 100)}% · 목수 ${builders}` : '🔧 목수 기다림';
       } else if (q.type === 'fence') {
         const S = g.fence.segs;
         const done = S.filter((s) => s.built).length;
@@ -270,12 +278,12 @@ export class UI21 {
       const lackS = Math.max(0, need.stone);
       const miss = (q.type === 'fence' ? lackW > g.stock.wood : (q.b ? lackW + lackS > 0 && (!q.rebuild || lackW > g.stock.wood) : false))
         ? `<div class="miss">모자람 ${lackW ? `${RES.wood.icon}${Math.ceil(lackW)}` : ''} ${lackS ? `${RES.stone.icon}${Math.ceil(lackS)}` : ''}</div>` : '';
-      return `<div class="qc ${i < 2 ? 'act' : ''}"><span class="qn">${i + 1}</span><span class="qi" data-a="qfocus" data-id="${q.id}">${d.icon}</span><div class="qb"><div class="qt">${q.rebuild ? `🔨 ${d.name} 다시 세우기` : d.name} <span class="muted small">${state}</span></div><div class="pb"><i style="width:${Math.round(prog * 100)}%"></i></div>${miss}</div>${i > 0 ? `<button class="qx" data-a="qup" data-id="${q.id}" title="한 칸 앞으로">▲</button>` : ''}<button class="qx" data-a="cancel" data-id="${q.id}" title="${q.rebuild ? '취소(잔해는 남음, 넣은 나무는 돌려받음)' : '취소(넣은 재료는 돌려받음)'}">✕</button></div>`;
+      return `<div class="qc ${i < 2 ? 'act' : ''}"><span class="qn">${i + 1}</span><span class="qi" data-a="qfocus" data-id="${q.id}">${d.icon}</span><div class="qb"><div class="qt">${q.rebuild ? `🔨 ${d.name} 다시 세우기` : q.repair ? `🔧 ${d.name} 수리` : d.name} <span class="muted small">${state}</span></div><div class="pb"><i style="width:${Math.round(prog * 100)}%"></i></div>${miss}</div>${i > 0 ? `<button class="qx" data-a="qup" data-id="${q.id}" title="한 칸 앞으로">▲</button>` : ''}<button class="qx" data-a="cancel" data-id="${q.id}" title="${q.rebuild ? '취소(잔해는 남음, 넣은 나무는 돌려받음)' : '취소(넣은 재료는 돌려받음)'}">✕</button></div>`;
     };
     const key = g.queue.map((q, i) => card(q, i)).join('');
     const advs = g.advs.list.length || g.advs.coming
       ? `<div class="adv21"><div class="qh">⚔ 모험가 ${g.advs.list.length}/${ADV_MAX}${g.advs.coming ? ` · 오는 중 ${g.advs.coming}` : ''}</div>${g.advs.list.map((v) => `<span class="ac ${v.state === 'rest' ? 'rest' : ''}" data-a="afocus" data-id="${v.id}" title="${esc(v.name)} ${ADV[v.cls].name} · 🐺${v.kills}">${v.icon}<i style="width:${Math.round((v.hp / v.maxHp) * 100)}%"></i></span>`).join('')}</div>` : '';
-    const html = `<div class="qh">📋 짓기 큐 ${g.queue.length ? `(${g.queue.length})` : ''}<span class="muted small"> 앞의 둘을 함께 짓는다</span></div>${key || '<div class="muted small emp">비어 있음 · 아래 아이콘을 눌러 신호를 주세요</div>'}${advs}`;
+    const html = `<div class="qh">📋 ${this.queueName || '짓기 큐'} ${g.queue.length ? `(${g.queue.length})` : ''}<span class="muted small"> 앞의 둘을 함께 짓는다</span></div>${key || '<div class="muted small emp">비어 있음 · 아래 아이콘을 눌러 신호를 주세요</div>'}${advs}`;
     if (!force && html === this.qKey) return;
     this.qKey = html;
     Q.innerHTML = html;
@@ -434,7 +442,7 @@ export class UI21 {
     const win = result === 'victory';
     const nm = (o) => Object.entries(o).map(([k, v]) => `${BUILD[k]?.icon || ''}${BUILD[k]?.name || k} ${v}`).join(', ') || '-';
     const rows = [
-      ['결과', win ? (g.rise ? `스테이지 클리어(${g.p.daysToWin}일 버팀)` : '시험 통과(5일 버팀)') : result === 'quit' ? '중간에 끝냄' : '영주관이 무너짐'],
+      ['결과', win ? g.p.winText || (g.rise ? `스테이지 클리어(${g.p.daysToWin}일 버팀)` : '시험 통과(5일 버팀)') : result === 'quit' ? '중간에 끝냄' : '영주관이 무너짐'],
       ['걸린 시간 · 날', `${Math.floor(s.time / 60)}분 · ${s.day}일째`],
       ['시민: 지금 · 가장 많을 때 · 이주 · 죽음', `${s.pop} · ${s.maxPop} · ${s.immigrants} · ${s.died}`],
       ['캔 나무 · 돌', `${s.gathered.wood} · ${s.gathered.stone}`],
@@ -446,6 +454,7 @@ export class UI21 {
       ['모험가: 지금 · 온 · 쓰러진 · 모집', `${s.adv} · ${s.advCame} · ${s.advDied} · ${s.recruits}`],
       ['잡은 늑대 · 엘리트 · 습격', `${s.wolvesKilled} · ${s.elitesKilled} · ${s.raids}`],
       ['영주관 체력(가장 낮을 때)', `${s.manorHp} (${s.manorLow})`],
+      ...(this.extraRows ? this.extraRows(s) : []), // P24: 병력·깃발 줄
       ...(s.rise ? [
         ['도전 횟수 · 가장 오래 버팀', `${s.rise.attempt}번째 · ${Math.floor(s.rise.best / 60)}분 ${s.rise.best % 60}초`],
         ['도전마다 버틴 시간', s.rise.attempts.map((a) => `${a.n}: ${a.time}초`).join(' · ') || '-'],
@@ -456,8 +465,8 @@ export class UI21 {
     const checks = (g.proto.checks || []).map((c) => { const [v, ok] = c.eval(s); return `<div class="${ok ? 'ok' : 'ng'}">${ok ? '●' : '○'} ${c.label} — ${v}</div>`; }).join('');
     const qs = g.questions.map((q, i) => `<div class="q">${q}<div class="scale">${[1, 2, 3, 4, 5].map((v) => `<label><input type="radio" name="q${i}" value="${v}"><span>${v}</span></label>`).join('')}</div></div>`).join('');
     const m = this.openModal(`
-      <h2>${win ? (g.rise ? '🏁 스테이지 클리어' : '🏁 시험 통과') : result === 'quit' ? '중간에 끝냄' : g.rise ? '🏕 여기서 끝냄' : '시험 실패'}</h2>
-      <div class="muted">${win ? (g.rise ? `신의 대리인: "${g.rise.attempt}번째 도전에서 ${g.p.daysToWin}일을 버텼다. (던전 클리어는 P23에서)"` : '신의 대리인: "그대의 신호로 마을이 다섯 밤을 버텼다."') : result === 'quit' ? '설문을 남겨 주세요.' : g.rise ? '베이스캠프에서 멈췄다. 설문을 남겨 주세요.' : '신의 대리인: "영주관이 무너졌다. 시험은 여기까지다."'}</div>
+      <h2>${win ? (g.rise ? `🏁 스테이지 클리어${g.p.winText ? ` · ${g.p.winText}` : ''}` : '🏁 시험 통과') : result === 'quit' ? '중간에 끝냄' : g.rise ? '🏕 여기서 끝냄' : '시험 실패'}</h2>
+      <div class="muted">${win ? (g.rise ? (g.p.winText ? `신의 대리인: "${g.rise.attempt}번째 도전에서 ${g.p.winText}."` : `신의 대리인: "${g.rise.attempt}번째 도전에서 ${g.p.daysToWin}일을 버텼다. (던전 클리어는 P23에서)"`) : '신의 대리인: "그대의 신호로 마을이 다섯 밤을 버텼다."') : result === 'quit' ? '설문을 남겨 주세요.' : g.rise ? '베이스캠프에서 멈췄다. 설문을 남겨 주세요.' : '신의 대리인: "영주관이 무너졌다. 시험은 여기까지다."'}</div>
       <div class="grid2">
         <div><table class="stats">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table><div class="checks"><b>판정 참고(자동)</b>${checks}</div></div>
         <div><b>설문 (1 전혀 아니다 ~ 5 매우 그렇다)</b>${qs}<div class="q">메모<textarea data-k="memo" placeholder="${g.proto.memoHint || ''}"></textarea></div></div>

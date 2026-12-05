@@ -1,0 +1,29 @@
+/* P25(103번): 영역 편집 · 스테이지 HUD · 소굴. 팔레트는 P24(--p24-*)를 함께 쓴다 */
+.v25 .hrow .day25 { background: rgba(242, 196, 107, 0.18); border-color: #f2c46b88; color: #ffe8b0; }
+.v25 .prog25 { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin: 4px 0 6px; }
+.v25 .prog25 i { display: block; height: 100%; background: linear-gradient(90deg, #f2c46b, #ffe8b0); }
+.v25 .lairs25 { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.v25 .lairs25 .chip { cursor: pointer; border-color: #ff8a6a88; }
+
+.v25 .edit25 { max-width: 520px; background: rgba(14, 20, 34, 0.94); border-color: var(--p24-accent); }
+.v25 .edit25 .cells25 { display: flex; align-items: center; gap: 8px; justify-content: center; margin: 4px 0; }
+.v25 .edit25 .cells25 .bar { width: 200px; }
+.v25 .edit25 .pb21 { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+
+.v25 .stages25 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+.v25 .stages25 span { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line, #444); font-size: 13px; opacity: 0.7; }
+.v25 .stages25 span.on { opacity: 1; border-color: #f2c46b; color: #ffe8b0; background: rgba(242, 196, 107, 0.15); font-weight: 700; }
+.v25 .stages25 span.done { opacity: 1; color: #9fe0a0; }
+.v25 .stages25 i { font-style: normal; opacity: 0.5; }
+.v25 .stage25-next { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: rgba(242, 196, 107, 0.1); border: 1px solid #f2c46b66; }
+
+/* 떠오르는 에테론 · HUD 최근 획득 */
+.v25 .pop25 { position: absolute; transform: translate(-50%, -100%); pointer-events: none; z-index: 30; font-weight: 800; font-size: 14px; color: #ffe8b0; text-shadow: 0 1px 3px #000, 0 0 8px rgba(242, 196, 107, 0.6); white-space: nowrap; }
+.v25 .pop25.big { font-size: 20px; color: #fff2c8; }
+.v25 .eterup25 { font-style: normal; color: #ffd36a; font-weight: 800; }
+
+/* 보스 체력 줄 */
+.v25 .boss25 { display: flex; align-items: center; gap: 6px; margin: 4px 0; padding: 4px 6px; border-radius: 6px; background: rgba(120, 20, 20, 0.35); border: 1px solid #ff6a5a88; font-size: 12px; }
+.v25 .boss25 .bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.4); overflow: hidden; }
+.v25 .boss25 .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff5a3a, #ffb04a); }
+.v25 .boss25 em { font-style: normal; opacity: 0.8; }

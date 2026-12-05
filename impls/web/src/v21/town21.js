@@ -40,6 +40,7 @@ export class Town21 {
     setDay(params.dayLen ?? 240);
     this.speed = 1;
     this.slow = 1;
+    this.tempo = params.tempo ?? 1; // 기본 템포(배속 ×1일 때도 이만큼 빠르게 흐른다)
     this.paused = false;
     this.ended = false;
     this.started = false;
@@ -59,10 +60,10 @@ export class Town21 {
     };
 
     this.spawnResources();
-    this.people = new People(this);
-    this.wild = new Wild(this);
+    this.people = this.makePeople();
+    this.wild = this.makeWild();
     this.advs = new Advs(this);
-    this.ui = new UI21(this);
+    this.ui = this.makeUI();
     this.dots = new Dots(this);
     this.mapArt = params.map2d ? new MapArt(this) : null; // P22: 2D 지도(시작 자리 고르기 · 멀어지면 간소한 지도)
     this.rise = params.fallRise ? new Rise(this) : null;
@@ -76,6 +77,11 @@ export class Town21 {
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
   }
+
+  // P24가 바꿔 끼운다
+  makePeople() { return new People(this); }
+  makeWild() { return new Wild(this); }
+  makeUI() { return new UI21(this); }
 
   logEvent(type, data = {}) { this.log.push({ t: Math.round(this.t * 10) / 10, type, ...data }); }
 
@@ -1049,7 +1055,7 @@ export class Town21 {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     if (this.started && !this.paused && !this.ended) {
-      let left = dt * this.speed * this.slow;
+      let left = dt * this.speed * this.slow * this.tempo;
       while (left > 1e-6) { const s = Math.min(0.05, left); this.update(s); left -= s; }
     }
     this.world.update(dt);
@@ -1087,7 +1093,7 @@ export class Town21 {
         d = Math.atan2(Math.sin(d), Math.cos(d));
         e.model.rotation.y += d * Math.min(1, dt * 10);
       }
-      animate(e.model, dt * this.speed * this.slow, e.moving || 0, e.act || 0);
+      animate(e.model, dt * this.speed * this.slow * this.tempo, e.moving || 0, e.act || 0);
     };
     for (const c of this.people.list) if (c.model.visible) place(c);
     for (const w of this.wild.wolves) place(w);

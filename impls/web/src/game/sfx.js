@@ -397,3 +397,21 @@ export function awaken() { if (pass('awaken', 0.5)) synthAwaken(ctx, out, ctx.cu
 export function thunder() { if (pass('thunder', 0.12)) synthThunder(ctx, out, ctx.currentTime); }
 export function ice() { if (pass('ice', 0.15)) synthIce(ctx, out, ctx.currentTime); }
 export function zap() { if (pass('zap', 0.07)) synthZap(ctx, out, ctx.currentTime); }
+
+// P24 다이얼: 끄는 동안 작은 틱, 동심원에 닿으면 또렷한 찰칵
+function blip(freq, to, len, gain, type) {
+  if (muted || !isReady()) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(to, now + len);
+  g.gain.setValueAtTime(gain, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + len);
+  osc.connect(g).connect(out);
+  osc.start(now);
+  osc.stop(now + len + 0.02);
+}
+export function tick() { blip(2400, 1800, 0.018, 0.05, 'square'); }
+export function clack() { blip(1300, 520, 0.06, 0.22, 'triangle'); blip(3200, 2600, 0.02, 0.08, 'square'); }

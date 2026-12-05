@@ -259,7 +259,7 @@ export class People {
     c.t += dt;
     if (Math.floor(c.t * 2) !== Math.floor((c.t - dt) * 2)) c.act = 1;
     if (c.t >= CARRY / (RATE[res] * (this.g.p.gatherMult ?? 1)) / 2.2) {
-      const amt = Math.min(n.amount, CARRY);
+      const amt = Math.min(n.amount, this.g.p.carry ?? CARRY);
       n.amount -= amt;
       c.carry = { res, n: amt };
       c.t = 0;
@@ -292,7 +292,7 @@ export class People {
   rebuildOn(c, b, dt) {
     if (this.moveTo(c, b.pos.x, b.pos.z, b.r + 0.8, c.speed, dt) > 0) return;
     c.act = 1;
-    b.hp = Math.min(b.maxHp, b.hp + 10 * dt);
+    b.hp = Math.min(b.maxHp, b.hp + 10 * dt * (this.g.p.buildMult ?? 1));
     if (b.hp >= b.maxHp * 0.5) { c.site = null; this.g.rebuilt(b); }
   }
 
@@ -302,7 +302,7 @@ export class People {
     if (b.planned) this.g.startSite(b);
     const s = b.site;
     const d = BUILD[b.type];
-    s.work += dt;
+    s.work += dt * (this.g.p.buildMult ?? 1);
     b.progress = Math.min(1, s.work / d.work);
     if (s.work >= d.work) {
       b.done = true;
@@ -333,7 +333,7 @@ export class People {
         c.seg = null;
         if (this.moveTo(c, t.pos.x, t.pos.z, 1.1, c.speed, dt) > 0) return true;
         c.act = (Math.sin(g.t * 6 + c.id) + 1) * 0.5;
-        t.tearWork += dt;
+        t.tearWork += dt * (g.p.buildMult ?? 1);
         if (t.tearWork >= BUILD.fence.work * 0.5) { g.fenceTorn(t); c.tear = null; }
         return true;
       }
@@ -358,12 +358,12 @@ export class People {
     c.act = (Math.sin(g.t * 6 + c.id) + 1) * 0.5;
     if (!seg.paid) { if (g.stock.wood < 1) { c.seg = null; return false; } g.stock.wood -= 1; seg.paid = true; }
     if (!seg.built) {
-      seg.work += dt;
+      seg.work += dt * (g.p.buildMult ?? 1);
       if (seg.work >= BUILD.fence.work) { g.fenceBuilt(seg); c.seg = null; }
       return true;
     }
     const was = seg.hp;
-    seg.hp = Math.min(seg.maxHp, seg.hp + 14 * dt);
+    seg.hp = Math.min(seg.maxHp, seg.hp + 14 * dt * (g.p.buildMult ?? 1));
     if (was <= 0 && seg.hp > 0) g.fenceLook(seg);
     if (seg.hp >= seg.maxHp) c.seg = null;
     return true;

@@ -213,6 +213,7 @@ export class MapArt {
     }
     // 늑대 굴
     for (const d of g.wild.dens) {
+      if (g.fog && !g.fog.knownAt(d.pos)) continue; // P24: 안개 속 굴은 안 그린다
       const [px, py] = this.toPx(d.pos.x, d.pos.z);
       x.beginPath(); x.arc(px, py, l === 0 ? 6 : 7, 0, Math.PI * 2);
       x.fillStyle = '#6e1a1a'; x.fill(); x.strokeStyle = '#ff7a6a'; x.lineWidth = 2; x.stroke();

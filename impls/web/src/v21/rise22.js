@@ -18,7 +18,11 @@ export const TREE = [
   { id: 'guildCheap', icon: '🏰', name: '길드 후원', fx: () => '길드 값 −30%', step: '길드 값 −30%', max: 1, cost: [45] },
   { id: 'advStart', icon: '⚔', name: '이름난 길드', fx: (l) => `처음 모험가 +${l}`, step: '길드가 서면 모험가 +1', max: 2, cost: [40, 60] },
 ];
-const NODE = Object.fromEntries(TREE.map((n) => [n.id, n]));
+let TR = TREE;
+let NODE = Object.fromEntries(TREE.map((n) => [n.id, n]));
+// P24: 판마다 다른 강화 트리를 쓴다(병력 가지). 페이지를 새로 열면 다시 P22 트리
+export function useTree(list) { TR = list; NODE = Object.fromEntries(list.map((n) => [n.id, n])); }
+export function level(id) { return lv(id); }
 
 // 한 번의 페이지 안에서 이어지는 도전 기록(새로 고치면 처음부터)
 let S = null;
@@ -193,7 +197,7 @@ export class Rise {
   fall() {
     const g = this.g;
     this.fallen = true;
-    const a = { n: this.attempt, time: Math.round(g.t), day: g.day, kills: this.gain.kills, elites: this.gain.elites, days: this.gain.days, eteron: this.gain.total, timeE: this.gain.time, dayRaids: this.dayRaids, owned: { ...S.owned } };
+    const a = { n: this.attempt, time: Math.round(g.t / (g.tempo || 1)), day: g.day, kills: this.gain.kills, elites: this.gain.elites, days: this.gain.days, eteron: this.gain.total, timeE: this.gain.time, dayRaids: this.dayRaids, owned: { ...S.owned } };
     S.attempts.push(a);
     const prevBest = S.best;
     S.best = Math.max(S.best, a.time);
@@ -224,7 +228,7 @@ export class Rise {
         <div><span>잡은 늑대</span><b>🐺${a.kills}${a.elites ? ` · 엘리트 ${a.elites}` : ''}</b></div>
         <div><span>얻은 에테론</span><b>✨${a.eteron}</b>${a.timeE ? `<i class="up">버틴 시간 ✨${a.timeE}</i>` : ''}</div>
       </div>` : '<h2>🏕 베이스캠프</h2>';
-    const nodes = TREE.map((n) => {
+    const nodes = TR.map((n) => {
       const l = lv(n.id);
       const maxed = l >= n.max;
       const c = n.cost[l];
@@ -277,7 +281,7 @@ export class Rise {
   // 봇: 살 수 있는 가장 싼 것부터 산다
   botBuy() {
     for (;;) {
-      const c = TREE.filter((n) => lv(n.id) < n.max && S.eteron >= n.cost[lv(n.id)]).sort((a, b) => a.cost[lv(a.id)] - b.cost[lv(b.id)])[0];
+      const c = TR.filter((n) => lv(n.id) < n.max && S.eteron >= n.cost[lv(n.id)]).sort((a, b) => a.cost[lv(a.id)] - b.cost[lv(b.id)])[0];
       if (!c) break;
       this.buy(c.id);
     }

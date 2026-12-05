@@ -270,6 +270,7 @@ export class Terrain {
       if (t > 0.05 && t < 0.95 && steep < 0.45) edge[k] = 1;
       H[k] = Math.max(0, h);
     }
+    if (p.edgeGates) this.carveGates(p.edgeGates, base, rnd, N);
     this.markSteep();
     // 대지로 오르는 완만한 둘레는 비탈길 색으로
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -307,6 +308,49 @@ export class Terrain {
     for (let k = 0; k < n * n; k++) if (!this.block[k] && lab[k] !== best) { this.unreach[k] = 1; this.block[k] = 1; }
   }
 
+  // P25: 가장자리 길목 G곳(서로 다른 변, 고르게)에서 가운데까지 완만한 골짜기를 판다.
+  //  골짜기 둘레는 산·대지를 걷어 들판 높이(base)로 낮춘다 → 길목이 막히지 않고 가운데와 이어진다(고립 땅은 아래에서 막힘).
+  carveGates(G, base, rnd, N) {
+    const n = this.n;
+    const H = this.H;
+    const mid = n / 2;
+    const a0 = rnd() * Math.PI * 2;
+    this.gates = [];
+    for (let gi = 0; gi < G; gi++) {
+      // 고르게 나눈 각도 + 흔들림 → 그 방향의 지도 가장자리 점
+      const a = a0 + (gi / G) * Math.PI * 2 + (rnd() - 0.5) * 0.5;
+      const dx = Math.cos(a), dz = Math.sin(a);
+      const t = (mid - 1) / Math.max(Math.abs(dx), Math.abs(dz));
+      const ex = mid + dx * t, ez = mid + dz * t;
+      // 가장자리 → 가운데: 잡음으로 구불구불한 선
+      const pts = [];
+      const L = Math.hypot(ex - mid, ez - mid);
+      for (let s = 0; s <= L; s += 1) {
+        const f = s / L;
+        const wob = N.fbm(gi * 17.3 + f * 3, 5.1, 2) * 6 * Math.sin(f * Math.PI);
+        pts.push([ex + (mid - ex) * f - dz * wob, ez + (mid - ez) * f + dx * wob]);
+      }
+      const R = 3.2;
+      for (const [px, pz] of pts) {
+        for (let j = Math.floor(pz - R - 1); j <= Math.ceil(pz + R + 1); j++) {
+          for (let i = Math.floor(px - R - 1); i <= Math.ceil(px + R + 1); i++) {
+            if (i < 0 || j < 0 || i > n || j > n) continue;
+            const d = Math.hypot(i - px, j - pz);
+            if (d > R + 1) continue;
+            const k = this.hIdx(i, j);
+            const w = d <= R ? 1 : R + 1 - d;
+            H[k] = H[k] + (Math.min(H[k], base[k] * 0.6) - H[k]) * w;
+          }
+        }
+        const ci = Math.floor(px), cj = Math.floor(pz);
+        if (ci >= 0 && cj >= 0 && ci < n && cj < n) this.pathCell[this.idx(ci, cj)] = 1;
+      }
+      const ci = Math.min(n - 1, Math.max(0, Math.floor(ex))), cj = Math.min(n - 1, Math.max(0, Math.floor(ez)));
+      const c = this.center(ci, cj);
+      this.gates.push({ x: c.x, z: c.z, a });
+    }
+  }
+
   // 칸의 네 꼭짓점 높이 차이가 크면 절벽(막힘)
   markSteep() {
     const n = this.n;
@@ -335,11 +379,8 @@ export class Terrain {
     const lim = this.g.p.cliffSlope ?? 1.25;
     const pos = new Float32Array(n * n * 18);
     const col = new Float32Array(n * n * 18);
-    const C = {
-      low: new THREE.Color(0x4f6a3e), hill: new THREE.Color(0x7d8a52),
-      ramp: new THREE.Color(0xc29a5c), road: new THREE.Color(0x9a8a6a),
-      rock: new THREE.Color(0x3d3850), peak: new THREE.Color(0x6a6480), snow: new THREE.Color(0xd8dcea),
-    };
+    const P = { low: 0x4f6a3e, hill: 0x7d8a52, ramp: 0xc29a5c, road: 0x9a8a6a, rock: 0x3d3850, peak: 0x6a6480, snow: 0xd8dcea, ...(this.g.p.terrainPal || {}) }; // P25: 스테이지 테마 색
+    const C = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, new THREE.Color(v)]));
     const c = new THREE.Color();
     const bad = [];
     let v = 0;
