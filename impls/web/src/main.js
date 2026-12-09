@@ -88,8 +88,10 @@ function renderHub() {
       <div style="margin-top:auto"><a class="btn primary" href="?p=${pid}">플레이</a></div>
     </div>`;
   const shown = Object.entries(PROTOS).filter(([, p]) => !p.hidden);
-  const now = shown.filter(([, p]) => p.now).sort((a, b) => (b[1].nowFirst ? 1 : 0) - (a[1].nowFirst ? 1 : 0)).map(cardOf).join('');
-  const past = shown.filter(([, p]) => !p.now).map(cardOf).join('');
+  const now = shown.filter(([, p]) => p.now).sort((a, b) => a[1].nowOrder - b[1].nowOrder).map(cardOf).join('');
+  // 지난 판: 번호가 큰(최근) 판부터. 번호가 없는 판은 맨 뒤
+  const num = (pid) => { const m = /^p(\d+)/i.exec(pid); return m ? Number(m[1]) : -1; };
+  const past = shown.filter(([, p]) => !p.now).sort((a, b) => num(b[0]) - num(a[0])).map(cardOf).join('');
   const runRows = runs.map((r) => {
     const p = PROTOS[r.proto];
     const checks = (p?.checks || []).map((c) => { const [v, ok] = c.eval(r.summary); return `${ok ? '●' : '○'} ${v}`; }).join(' · ');

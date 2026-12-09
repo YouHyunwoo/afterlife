@@ -1812,3 +1812,10 @@ PROTOS.p28 = {
     { label: '푼 방법 종류', eval: (m) => [`${m.metrics?.['푼 방법 종류'] || 0}가지`, (m.metrics?.['푼 방법 종류'] || 0) >= 2] },
   ],
 };
+
+// 허브 정리(2026-12-09): '지금 검증할 것'에는 플레이 대기 중인 gem 판만 둔다. 나머지는 '지난 판'.
+const NOW_ORDER = ['p27', 'p27a', 'p28'];
+for (const [id, p] of Object.entries(PROTOS)) {
+  p.now = NOW_ORDER.includes(id);
+  p.nowOrder = NOW_ORDER.indexOf(id);
+}
