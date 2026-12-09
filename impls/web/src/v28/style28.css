@@ -1,0 +1,25 @@
+/* P28 NPC 만남 상황: v27 스타일(.u27) 위에 더하는 것 */
+.u28 .side { width: 280px; max-height: calc(100vh - 70px); overflow: auto; }
+.u28 .encs { display: grid; gap: 5px; }
+.u28 .enc { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: center; padding: 5px 8px; border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 10%, transparent); border-left: 3px solid var(--c); }
+.u28 .enc .ei { font-size: 17px; text-align: center; }
+.u28 .enc .en b { color: var(--c); margin-right: 4px; }
+.u28 .enc .es { font-size: 12px; color: #cfd6e6; }
+.u28 .enc.done { opacity: 0.6; }
+.u28 .enc .res { color: #e6dcff; }
+.u28 .hot { color: #ff7a7a; font-weight: 800; animation: u28blink 0.6s infinite alternate; }
+@keyframes u28blink { to { opacity: 0.5; } }
+.u28 .lbl.edge { background: rgba(60, 0, 0, 0.75); border: 1px solid #ff5a5a; padding: 3px 9px; border-radius: 999px; font-size: 13px; animation: u28blink 0.5s infinite alternate; }
+.u28 .alarm { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); padding: 9px 18px; border-radius: 10px; font-size: 15px; opacity: 0;
+  background: linear-gradient(180deg, rgba(120, 10, 20, 0.92), rgba(70, 5, 12, 0.92)); border: 1px solid #ff5a5a; box-shadow: 0 0 30px rgba(255, 40, 40, 0.4); }
+.u28 .alarm.on { animation: u28alarm 5s forwards; }
+@keyframes u28alarm { 0% { opacity: 0; transform: translate(-50%, -10px) scale(1.1); } 8% { opacity: 1; transform: translate(-50%, 0) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.u27m .opts { display: grid; gap: 8px; margin-top: 14px; }
+.u27m .opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 11px 14px; border-radius: 10px;
+  background: color-mix(in srgb, var(--c) 10%, #141828); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); transition: transform 0.1s, background 0.15s; }
+.u27m .opt:hover:not([disabled]) { transform: translateX(3px); background: color-mix(in srgb, var(--c) 20%, #141828); }
+.u27m .opt b { color: var(--c); font-size: 15px; }
+.u27m .opt span { color: #c9d2e0; font-size: 13px; }
+.u27m .opt[disabled] { opacity: 0.4; cursor: not-allowed; }
+.u27m .elog { margin-top: 10px; font-size: 13px; line-height: 1.8; color: #d6dbe8; max-height: 180px; overflow: auto; }
