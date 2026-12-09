@@ -1,0 +1,243 @@
+// P27 합성 효과음. 파일 없이 WebAudio로 만든다.
+// 음소거는 허브와 같은 저장 키를 쓰고, 주소에 ?mute=1 이 있으면 늘 음소거로 시작한다.
+const KEY = 'afterlife-web-mute';
+let ctx = null;
+let master = null;
+let verb = null;
+let noiseBuf = null;
+let muted = false;
+const last = {};
+try { muted = localStorage.getItem(KEY) === '1'; } catch { /* 저장 불가 */ }
+if (new URLSearchParams(location.search).get('mute') === '1') muted = true;
+
+export function unlock() {
+  try {
+    if (!ctx) {
+      ctx = new AudioContext();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.15;
+      comp.connect(ctx.destination);
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.7;
+      master.connect(comp);
+      // 짧은 잔향(운명 나무·종소리용)
+      verb = ctx.createConvolver();
+      verb.buffer = impulse(2.2);
+      const wet = ctx.createGain();
+      wet.gain.value = 0.32;
+      verb.connect(wet).connect(master);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  } catch { /* 소리 없이 진행 */ }
+}
+
+function impulse(sec) {
+  const len = Math.floor(ctx.sampleRate * sec);
+  const b = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2.6;
+  }
+  return b;
+}
+
+export function isMuted() { return muted; }
+export function toggleMute() {
+  muted = !muted;
+  try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch { /* 무시 */ }
+  if (master) master.gain.setTargetAtTime(muted ? 0 : 0.7, ctx.currentTime, 0.05);
+  return muted;
+}
+
+const ok = (name, gap = 0.03) => {
+  if (muted || !ctx || ctx.state !== 'running') return false;
+  const t = ctx.currentTime;
+  if (t - (last[name] || -9) < gap) return false;
+  last[name] = t;
+  return true;
+};
+
+// ── 기본 소리 조각 ──
+function tone({ f = 440, f2, type = 'sine', at = 0, dur = 0.2, vol = 0.3, attack = 0.005, wet = 0, pan = 0, lp }) {
+  const t = ctx.currentTime + at;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let node = o.connect(g);
+  if (lp) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = lp;
+    node = node.connect(f);
+  }
+  const p = ctx.createStereoPanner();
+  p.pan.value = pan;
+  node.connect(p).connect(master);
+  if (wet) {
+    const w = ctx.createGain();
+    w.gain.value = wet;
+    p.connect(w).connect(verb);
+  }
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+function noise({ at = 0, dur = 0.2, vol = 0.3, type = 'bandpass', f = 1200, f2, q = 1, attack = 0.004, wet = 0, pan = 0 }) {
+  const t = ctx.currentTime + at;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const fl = ctx.createBiquadFilter();
+  fl.type = type;
+  fl.Q.value = q;
+  fl.frequency.setValueAtTime(f, t);
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const p = ctx.createStereoPanner();
+  p.pan.value = pan;
+  src.connect(fl).connect(g).connect(p).connect(master);
+  if (wet) {
+    const w = ctx.createGain();
+    w.gain.value = wet;
+    p.connect(w).connect(verb);
+  }
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + dur + 0.05);
+}
+
+// 갈래마다 화음 뿌리음
+const ROOT = { courage: 293.66, guard: 261.63, purify: 349.23 };
+const chord = (root, steps, at, dur, vol, type = 'triangle', gap = 0.07) =>
+  steps.forEach((s, i) => tone({ f: root * 2 ** (s / 12), type, at: at + i * gap, dur, vol, wet: 0.6 }));
+
+// ── 손맛 ──
+export function slash(pan = 0) {
+  if (!ok('slash', 0.05)) return;
+  noise({ f: 900, f2: 4200, q: 1.4, dur: 0.16, vol: 0.32, pan });
+  tone({ f: 520, f2: 180, type: 'triangle', dur: 0.1, vol: 0.07, pan });
+}
+export function hit(heavy = false, pan = 0) {
+  if (!ok('hit', 0.03)) return;
+  tone({ f: heavy ? 120 : 170, f2: 60, type: 'sine', dur: 0.16, vol: 0.5, pan });
+  noise({ f: 2400, q: 0.8, dur: 0.05, vol: 0.28, type: 'highpass', pan });
+}
+export function kill(pan = 0) {
+  if (!ok('kill', 0.04)) return;
+  tone({ f: 300, f2: 90, type: 'square', dur: 0.18, vol: 0.12, lp: 1400, pan });
+  noise({ f: 600, f2: 200, q: 0.7, dur: 0.25, vol: 0.25, type: 'lowpass', pan });
+  tone({ f: 1320, f2: 1980, type: 'sine', at: 0.03, dur: 0.12, vol: 0.06, pan });
+}
+export function roll() { if (ok('roll', 0.2)) noise({ f: 500, f2: 1800, q: 0.9, dur: 0.22, vol: 0.18 }); }
+export function hurt() {
+  if (!ok('hurt', 0.12)) return;
+  tone({ f: 95, f2: 45, type: 'sine', dur: 0.28, vol: 0.7 });
+  noise({ f: 300, q: 0.6, dur: 0.18, vol: 0.28, type: 'lowpass' });
+}
+export function hearthHit() {
+  if (!ok('hearthHit', 0.25)) return;
+  noise({ f: 1800, f2: 400, q: 2, dur: 0.3, vol: 0.18 });
+  tone({ f: 70, f2: 40, dur: 0.3, vol: 0.4 });
+}
+export function chop() {
+  if (!ok('chop', 0.08)) return;
+  tone({ f: 260, f2: 140, type: 'triangle', dur: 0.09, vol: 0.32 });
+  noise({ f: 1500, q: 3, dur: 0.06, vol: 0.2 });
+}
+export function fence() {
+  if (!ok('fence', 0.1)) return;
+  tone({ f: 140, f2: 90, type: 'triangle', dur: 0.2, vol: 0.4 });
+  noise({ f: 800, q: 2, dur: 0.12, vol: 0.2 });
+  tone({ f: 200, f2: 120, type: 'triangle', at: 0.09, dur: 0.15, vol: 0.25 });
+}
+export function purify() {
+  if (!ok('purify', 0.1)) return;
+  noise({ f: 3000, f2: 7000, q: 4, dur: 0.6, vol: 0.12, wet: 0.8 });
+  chord(ROOT.purify * 2, [0, 7, 12], 0, 0.6, 0.06, 'sine', 0.05);
+}
+export function talk() {
+  if (!ok('talk', 0.1)) return;
+  tone({ f: 660, f2: 700, type: 'sine', dur: 0.08, vol: 0.12 });
+  tone({ f: 880, type: 'sine', at: 0.07, dur: 0.1, vol: 0.1 });
+}
+export function wood() { if (ok('wood', 0.05)) tone({ f: 990, f2: 1320, type: 'sine', dur: 0.07, vol: 0.08 }); }
+
+// ── 이야기 ──
+export function join(branch) {
+  if (!ok('join', 0.2)) return;
+  chord(ROOT[branch] || 330, [0, 4, 7], 0, 0.5, 0.13, 'triangle', 0.09);
+}
+export function farewell() { if (ok('farewell', 0.2)) chord(220, [7, 3, 0], 0, 0.5, 0.1, 'sine', 0.1); }
+export function build(branch) {
+  if (!ok('build', 0.3)) return;
+  const r = ROOT[branch] || 330;
+  chord(r, [0, 4, 7, 12, 16], 0, 1.2, 0.13, 'triangle', 0.08);
+  tone({ f: r / 2, type: 'sawtooth', dur: 1.4, vol: 0.08, attack: 0.15, lp: 900, wet: 0.5 });
+}
+export function gem(branch) {
+  if (!ok('gem', 0.5)) return;
+  const r = ROOT[branch] || 330;
+  chord(r * 2, [0, 7, 12, 16, 19, 24], 0, 1.8, 0.11, 'sine', 0.06);
+  tone({ f: r / 2, type: 'triangle', dur: 2, vol: 0.18, attack: 0.05, wet: 0.7 });
+}
+export function dusk() {
+  if (!ok('dusk', 1)) return;
+  tone({ f: 110, f2: 104, type: 'sawtooth', dur: 2.2, vol: 0.09, attack: 0.4, lp: 600, wet: 0.6 });
+  tone({ f: 164.8, f2: 155, type: 'sawtooth', at: 0.2, dur: 2, vol: 0.06, attack: 0.4, lp: 600, wet: 0.6 });
+}
+export function night() {
+  if (!ok('night', 1)) return;
+  for (let i = 0; i < 3; i++) {
+    tone({ f: 70, f2: 45, at: i * 0.32, dur: 0.4, vol: 0.55 });
+    noise({ f: 200, at: i * 0.32, q: 0.6, dur: 0.15, vol: 0.2, type: 'lowpass' });
+  }
+}
+export function dawn() {
+  if (!ok('dawn', 1)) return;
+  chord(392, [0, 7, 12], 0, 2.2, 0.09, 'sine', 0.18);
+  tone({ f: 784, type: 'sine', at: 0.5, dur: 2, vol: 0.05, wet: 0.9 });
+}
+export function trial() {
+  if (!ok('trial', 1)) return;
+  tone({ f: 82, f2: 78, type: 'sawtooth', dur: 2.5, vol: 0.14, attack: 0.3, lp: 500, wet: 0.5 });
+  tone({ f: 87, f2: 83, type: 'sawtooth', dur: 2.5, vol: 0.12, attack: 0.3, lp: 500, wet: 0.5 });
+}
+export function brute() {
+  if (!ok('brute', 0.4)) return;
+  tone({ f: 60, f2: 30, type: 'sawtooth', dur: 0.6, vol: 0.4, lp: 400 });
+  noise({ f: 180, q: 0.8, dur: 0.5, vol: 0.3, type: 'lowpass' });
+}
+
+// ── 운명 나무 ──
+export function treeOpen() {
+  if (!ok('treeOpen', 0.4)) return;
+  noise({ f: 2500, f2: 6000, q: 6, dur: 1.2, vol: 0.06, wet: 1 });
+  chord(ROOT.purify, [0, 5, 10, 15], 0, 1.4, 0.06, 'sine', 0.11);
+}
+export function hover() { if (ok('hover', 0.05)) tone({ f: 1760, type: 'sine', dur: 0.05, vol: 0.03 }); }
+export function click() { if (ok('click', 0.05)) tone({ f: 1100, f2: 900, type: 'triangle', dur: 0.06, vol: 0.08 }); }
+// 물속처럼 먹먹하게 빨려 들어가는 소리(N10 표현)
+export function rewind(hops = 1) {
+  if (!ok('rewind', 0.5)) return;
+  const dur = 1.3 + Math.min(1, hops * 0.12);
+  noise({ f: 2400, f2: 160, q: 0.9, dur, vol: 0.32, type: 'lowpass', attack: 0.25, wet: 0.9 });
+  tone({ f: 523, f2: 130, type: 'sine', dur, vol: 0.12, attack: 0.1, lp: 900, wet: 0.9 });
+  tone({ f: 659, f2: 164, type: 'sine', at: 0.08, dur, vol: 0.08, lp: 900, wet: 0.9 });
+  tone({ f: 55, type: 'sine', at: dur * 0.75, dur: 0.9, vol: 0.4 });
+  chord(ROOT.purify, [0, 7, 12], dur * 0.8, 1, 0.06, 'sine', 0.06);
+}
+export function deny() { if (ok('deny', 0.15)) { tone({ f: 220, type: 'square', dur: 0.08, vol: 0.06, lp: 1200 }); tone({ f: 180, type: 'square', at: 0.09, dur: 0.1, vol: 0.06, lp: 1200 }); } }
+export function win() { if (ok('win', 2)) { chord(392, [0, 4, 7, 12], 0, 2.5, 0.12, 'triangle', 0.14); chord(523.25, [0, 4, 7, 12], 0.6, 2.5, 0.1, 'sine', 0.1); } }
