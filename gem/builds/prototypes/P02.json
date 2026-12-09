@@ -18,7 +18,9 @@
     "commit": "c6a88397"
   },
   "state": "플레이 대기",
-  "runs": [],
+  "runs": [
+    "P02-r1"
+  ],
   "verdict": null,
   "decision": null,
   "impact": "❌ 낡음"

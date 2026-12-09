@@ -156,3 +156,16 @@
 .u27m .calc { font-size: 14px; color: #e6dcff; }
 .u27m .calc b { font-size: 16px; }
 @media (max-width: 900px) { .u27m .tdetail { grid-template-columns: 1fr; } .u27m .grid2 { grid-template-columns: 1fr; } .u27 .side { width: 200px; } }
+
+/* 설문: 가설 표시와 문항별 코멘트 (src/survey.js) */
+.u27m .survey { max-height: 62vh; overflow: auto; padding-right: 6px; }
+.u27m .hypo { margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(181, 156, 240, 0.1); border: 1px solid rgba(181, 156, 240, 0.35); }
+.u27m .hypo .hk { font-size: 11px; letter-spacing: 0.08em; color: #b59cf0; font-weight: 800; }
+.u27m .hypo .hs { margin: 4px 0 8px; font-size: 14px; line-height: 1.55; color: #eef0fa; }
+.u27m .hypo .hc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; color: #c9d2e0; }
+.u27m .hypo ul { margin: 3px 0 0; padding-left: 16px; line-height: 1.6; }
+.u27m .hypo .ok { color: #6fe08a; font-weight: 700; }
+.u27m .hypo .bad { color: #ff8a7a; font-weight: 700; }
+.u27m .q .why { display: block; width: 100%; margin-top: 5px; padding: 5px 9px; border-radius: 7px; font: inherit; font-size: 12px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); color: #e8ecf6; box-sizing: border-box; }
+.u27m .q .why:focus { outline: none; border-color: #b59cf0; }

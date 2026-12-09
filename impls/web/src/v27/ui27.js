@@ -1,5 +1,6 @@
 import { BRANCHES, BRANCH, COMPANION } from '../v26/content26.js';
 import { saveRun } from '../storage.js';
+import { surveyHtml, readSurvey } from '../survey.js';
 import { postRun, runId } from '../recorder.js';
 import * as sfx from './sfx27.js';
 
@@ -499,14 +500,13 @@ export class UI27 {
       ['합류 · 처치 · 남은 💠', `${sm.joins} · ${sm.kills} · ${sm.eteron}`],
       ['플레이 시간', `${sm.minutes}분`],
     ];
-    const qs = g.questions.map((q, i) => `<div class="q">${esc(q)}<div class="scale">${[1, 2, 3, 4, 5].map((v) => `<label><input type="radio" name="q${i}" value="${v}"><span>${v}</span></label>`).join('')}</div></div>`).join('');
     const m = this.modal(`
       <div class="eyebrow">${result === 'win' ? '운명의 끝' : '운명 나무'}</div>
       <h2>${title}</h2>
       <div class="note">신의 대리인: "${result === 'win' ? '두 덕을 품었구나. 작은 불이 조금 커졌다.' : '운명은 여기서 멈춘다. 그대가 본 갈래를 말해 다오.'}"</div>
       <div class="grid2">
         <div><table class="stats">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>
-        <div><b>설문 (1 전혀 아니다 ~ 5 매우 그렇다)</b>${qs}<div class="q">메모<textarea data-k="memo" placeholder="${esc(g.proto.memoHint || '')}"></textarea></div></div>
+        <div class="survey">${surveyHtml(g.proto, g.questions)}</div>
       </div>
       <div class="actions">
         <span class="muted filestate" data-k="filestate"></span>
@@ -514,7 +514,7 @@ export class UI27 {
         <button class="btn" data-a="restart">새 게임</button>
         <button class="btn primary" data-a="save">저장하고 허브로</button>
       </div>`, 'resm');
-    const answers = () => ({ ratings: g.questions.map((_, i) => Number(m.querySelector(`input[name="q${i}"]:checked`)?.value || 0)), memo: m.querySelector('[data-k="memo"]').value });
+    const answers = () => readSurvey(m, g.questions);
     const endedAt = new Date().toISOString();
     const record = () => ({
       proto: g.protoId, hypothesis: g.proto.hypothesis, variant: g.variant, date: endedAt, startedAt: g.startedAt,

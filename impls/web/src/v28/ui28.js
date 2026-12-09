@@ -1,6 +1,7 @@
 import { BRANCHES, BRANCH, COMPANION } from '../v26/content26.js';
 import { ENC } from './content28.js';
 import { saveRun } from '../storage.js';
+import { surveyHtml, readSurvey } from '../survey.js';
 import { postRun, runId } from '../recorder.js';
 import * as sfx from '../v27/sfx27.js';
 
@@ -334,13 +335,12 @@ export class UI28 {
       ['처치 · 플레이 시간', `${sm.kills} · ${sm.minutes}분`],
     ];
     const log = sm.encounters.map((r) => `<div>${r.day}일 ${ENC[r.kind].icon} ${esc(r.job)} — ${esc(r.method || '놓침')} · ${esc(r.outcome)}</div>`).join('') || '<div class="muted">없음</div>';
-    const qs = g.questions.map((q, i) => `<div class="q">${esc(q)}<div class="scale">${[1, 2, 3, 4, 5].map((v) => `<label><input type="radio" name="q${i}" value="${v}"><span>${v}</span></label>`).join('')}</div></div>`).join('');
     const m = this.modal(`
       <div class="eyebrow">만남의 기록</div>
       <h2>${title}</h2>
       <div class="grid2">
         <div><table class="stats">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table><div class="elog">${log}</div></div>
-        <div><b>설문 (1 전혀 아니다 ~ 5 매우 그렇다)</b>${qs}<div class="q">메모<textarea data-k="memo" placeholder="${esc(g.proto.memoHint || '')}"></textarea></div></div>
+        <div class="survey">${surveyHtml(g.proto, g.questions)}</div>
       </div>
       <div class="actions">
         <span class="muted filestate" data-k="filestate"></span>
@@ -348,7 +348,7 @@ export class UI28 {
         <button class="btn" data-a="restart">새 게임</button>
         <button class="btn primary" data-a="save">저장하고 허브로</button>
       </div>`, 'resm');
-    const answers = () => ({ ratings: g.questions.map((_, i) => Number(m.querySelector(`input[name="q${i}"]:checked`)?.value || 0)), memo: m.querySelector('[data-k="memo"]').value });
+    const answers = () => readSurvey(m, g.questions);
     const endedAt = new Date().toISOString();
     const record = () => ({ proto: g.protoId, hypothesis: g.proto.hypothesis, variant: g.variant, date: endedAt, startedAt: g.startedAt, summary: sm, answers: answers(), params: g.p, log: { events: g.log } });
     const fileState = m.querySelector('[data-k="filestate"]');
