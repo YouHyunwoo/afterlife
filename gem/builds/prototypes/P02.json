@@ -1,0 +1,25 @@
+{
+  "id": "P02",
+  "hypothesis": "H01@2",
+  "parent": null,
+  "kind": null,
+  "title": "가지 뻗는 운명 나무(장면부터)",
+  "change": "",
+  "values": "되돌림 💠10 × 이동 칸 수 · 같은 새벽 반복 ×1.5 · 장면판 7일 새벽 💠110 · 그 밖은 P01.1 수치(하루 2분, 10일 보석 둘)",
+  "nodes": {
+    "N10": "3.0.0",
+    "N11": "2.1.0",
+    "N01": "3.1.0",
+    "N12": "3.1.0",
+    "N03": "2.0.0"
+  },
+  "build": {
+    "path": "impls/web/src/v27 (?p=p27, ?p=p27a)",
+    "commit": "c6a88397"
+  },
+  "state": "플레이 대기",
+  "runs": [],
+  "verdict": null,
+  "decision": null,
+  "impact": "✅ 유효"
+}
