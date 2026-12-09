@@ -28,7 +28,7 @@ export class UI26 {
       <div class="prompt" data-k="prompt"></div>
       <div class="toast" data-k="toast"></div>
       <div class="banner" data-k="banner"></div>
-      <div class="keys">WASD 이동 · 클릭 베기 · Shift 구르기 · E 말 걸기/나무/정화 · F 울타리(🪵2) · T 운명 나무(화로 곁) · 휠 확대 · Esc 메뉴</div>
+      <div class="keys">WASD 이동 · 클릭 베기 · Shift 구르기 · E 말 걸기/나무/정화 · F 울타리(🪵2) · T 운명 나무(화로 곁) · N 낮 건너뛰기 · 휠 확대 · Esc 메뉴</div>
       <div class="labels" data-k="labels"></div>
       <div class="hurt" data-k="hurt"></div>`;
     g.container.appendChild(root);

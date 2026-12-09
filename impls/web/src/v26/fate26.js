@@ -48,9 +48,13 @@ export class Fate26 {
     this.ui = new UI26(this);
     this.s = this.freshState();
     this.syncMeshes();
-    this.startDay(1);
-    this.commit();
-    this.ui.toast('1일 · 화로 곁에서 새벽을 맞으면 그날이 운명에 새겨진다', 4);
+    if (this.proto.scenario) {
+      this.loadScenario();
+    } else {
+      this.startDay(1);
+      this.commit();
+      this.ui.toast('1일 · 화로 곁에서 새벽을 맞으면 그날이 운명에 새겨진다', 4);
+    }
     this.ui.hint();
 
     this.last = performance.now();
@@ -85,6 +89,63 @@ export class Fate26 {
       nid: 1,
       dirs: [],
     };
+  }
+
+  // P01.2 장면판: 지난 6일을 미리 살아 둔 운명으로 7일 새벽에 시작한다.
+  // 2일에 용기 빌드, 4일 밤 용기 시험으로 보석 하나. 3·5·6일에 사제·대장장이·검사를 보냈다. 칸은 넷 다 찼다.
+  loadScenario() {
+    const s = this.s;
+    const J = (id) => JOBS.find((j) => j.id === id);
+    const names = this.names;
+    const nm = () => names.splice(Math.floor(Math.random() * names.length), 1)[0];
+    const plan = {
+      1: [['join', 'mason']],
+      2: [['join', 'swordsman'], ['join', 'shieldbearer']],
+      3: [['pass', 'priest', '보냄']],
+      4: [['join', 'hunter']],
+      5: [['pass', 'smith', '칸이 가득해 보냄']],
+      6: [['pass', 'swordsman', '보냄']],
+    };
+    for (let d = 1; d <= 6; d++) {
+      s.day = d;
+      s.phase = 'day';
+      s.t = 0;
+      s.gain = { courage: 0, guard: 0, purify: 0 };
+      s.history[d] ||= [];
+      s.player.x = 0; s.player.z = 3;
+      this.snapshots[d] = JSON.stringify(s);
+      for (const [kind, jobId, why] of plan[d]) {
+        const job = J(jobId);
+        if (kind === 'pass') { this.line(`떠돌이 ${job.name}(${BRANCH[job.branch].name})를 ${why}`); continue; }
+        const a = s.comps.length * 1.6;
+        s.comps.push({ id: `pre${d}-${jobId}`, name: nm(), job: job.id, jobName: job.name, branch: job.branch, hp: COMPANION[job.branch].hp, injured: false, down: false, x: Math.cos(a) * 3, z: Math.sin(a) * 3 });
+        this.line(`떠돌이 ${job.name} 합류(${BRANCH[job.branch].name})`);
+        const n = s.comps.filter((c) => c.branch === job.branch).length;
+        if (n >= 2 && !s.builds.some((b) => b.branch === job.branch)) {
+          s.builds.push({ branch: job.branch, day: d });
+          s.trials.push({ branch: job.branch, night: d + this.p.trialDelay, done: false });
+          this.line(`◆ ${BRANCH[job.branch].name} 빌드가 켜짐 · 시험은 ${d + this.p.trialDelay}일 밤`);
+          this.buildsEver.push(job.branch);
+        }
+      }
+      // 밤: 마물을 베어 용기 쪽으로 기울었다
+      s.tilt.courage += this.p.tiltDayCap;
+      this.eteron += this.p.eteronPerNight;
+      this.line(`밤을 버팀 · 💠+${this.p.eteronPerNight}`);
+      const tr = s.trials.find((t) => t.night === d && !t.done);
+      if (tr) {
+        tr.done = true;
+        this.gems.push(tr.branch);
+        this.eteron += this.p.eteronPerGem;
+        this.line(`★ ${BRANCH[tr.branch].gem}을 얻음 · 💠+${this.p.eteronPerGem}`);
+      }
+      if (!s.builds.length) s.noBuild++;
+    }
+    this.ev('scenario', { day: 7, eteron: this.eteron, gems: [...this.gems] });
+    this.syncMeshes();
+    this.startDay(7);
+    this.commit();
+    this.openTree(false, `7일 새벽 · 보석 ${this.gems.length}/${this.p.gemsToWin} · 남은 날 ${this.p.daysToWin - 6}일 · 시험은 빌드가 켜지고 2일 뒤 밤`);
   }
 
   line(text) {
@@ -178,8 +239,14 @@ export class Fate26 {
     // 마을(확실하지만 느린 길): 사람은 판마다 정해지고 되돌려도 같다
     const pool = [...JOBS];
     const jobs = [];
-    for (let i = 0; i < 4; i++) jobs.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
-    jobs.push(pick(r, VILLAGE_ONLY));
+    if (this.proto.scenario) {
+      // 장면판: 마을에는 수호·정화·용기 한 명씩(목수·약초꾼·사냥꾼)과 농부·상인
+      for (const id of ['carpenter', 'herbalist', 'hunter']) jobs.push(JOBS.find((j) => j.id === id));
+      jobs.push(...VILLAGE_ONLY);
+    } else {
+      for (let i = 0; i < 4; i++) jobs.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+      jobs.push(pick(r, VILLAGE_ONLY));
+    }
     const names = [...NAMES];
     this.village = jobs.map((job, i) => {
       const a = (i / jobs.length) * Math.PI * 2;
@@ -317,6 +384,7 @@ export class Fate26 {
       if (k === 'f') this.placeFence();
       if (k === 't') this.openTree(false);
       if (k === 'shift') this.roll();
+      if (k === 'n' && this.s.phase === 'day') { this.s.t = this.p.dayLen; this.ev('skipDay'); }
       if (k === 'escape') this.ui.menu();
     };
     window.addEventListener('keydown', this.onKey);
