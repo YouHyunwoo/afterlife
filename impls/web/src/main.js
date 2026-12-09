@@ -20,6 +20,8 @@ import { Town24 } from './v24/town24.js';
 import './v24/style24.css';
 import { Town25 } from './v25/town25.js';
 import './v25/style25.css';
+import { Fate26 } from './v26/fate26.js';
+import './v26/style26.css';
 import * as bot from './game/bot.js';
 import * as sfx from './game/sfx.js';
 
@@ -43,7 +45,7 @@ function startProto(protoId) {
   const launch = (patch = {}, variant = '') => {
     app.innerHTML = '';
     const seed = base.randomSeed ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {};
-    const Engine = proto.engine === 'v25' ? Town25 : proto.engine === 'v24' ? Town24 : proto.engine === 'v23' ? Delve23 : proto.engine === 'v21' ? Town21 : proto.engine === 'v20' ? Town : proto.engine === 'v18' ? Village : Game;
+    const Engine = proto.engine === 'v26' ? Fate26 : proto.engine === 'v25' ? Town25 : proto.engine === 'v24' ? Town24 : proto.engine === 'v23' ? Delve23 : proto.engine === 'v21' ? Town21 : proto.engine === 'v20' ? Town : proto.engine === 'v18' ? Village : Game;
     window.game = new Engine(app, protoId, proto, { ...base, ...patch, ...seed }, variant);
   };
   if (!proto.startChoice) {

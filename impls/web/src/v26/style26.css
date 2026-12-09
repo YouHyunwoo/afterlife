@@ -1,0 +1,51 @@
+/* P26 운명 나무 되돌림 */
+.u26 { position: absolute; inset: 0; pointer-events: none; color: var(--text); font-size: 13px; }
+.u26 .box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.u26 .top { position: absolute; top: 10px; left: 10px; display: flex; gap: 8px; align-items: flex-start; }
+.u26 .day { min-width: 230px; }
+.u26 .day .dl { font-weight: 700; font-size: 15px; }
+.u26 .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.u26 .bar { display: inline-block; width: 120px; height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 4px; overflow: hidden; vertical-align: middle; }
+.u26 .day .bar { display: block; width: 100%; margin-top: 5px; }
+.u26 .bar i { display: block; height: 100%; width: 0; background: #ffd27a; }
+.u26 .bar i.dusk { background: #ff9a5a; }
+.u26 .bar i.night { background: #6a7ad6; }
+.u26 .hp i { background: #ff6b6b; }
+.u26 .hearth i { background: #ffb347; }
+.u26 .me .row { display: flex; gap: 12px; margin-top: 4px; }
+.u26 .gem { color: rgba(255, 255, 255, 0.15); font-size: 15px; }
+.u26 .gem.have { color: var(--c); text-shadow: 0 0 6px var(--c); }
+.u26 .side { position: absolute; top: 10px; right: 10px; width: 250px; display: flex; flex-direction: column; gap: 8px; }
+.u26 .comps { display: grid; gap: 4px; margin-top: 6px; }
+.u26 .slot { border: 1px solid; border-radius: 6px; padding: 3px 6px; }
+.u26 .slot.empty { border: 1px dashed var(--line); color: var(--muted); }
+.u26 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.u26 .inj { color: #ff8a8a; font-size: 11px; }
+.u26 .tilt { display: grid; grid-template-columns: 34px 1fr 36px; gap: 6px; align-items: center; margin-top: 4px; }
+.u26 .tilt .bar { width: 100%; }
+.u26 .prompt { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; opacity: 0; transition: opacity 0.15s; }
+.u26 .prompt.on { opacity: 1; }
+.u26 .toast { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); background: rgba(10, 12, 20, 0.85); border-radius: 6px; padding: 7px 14px; font-size: 14px; opacity: 0; transition: opacity 0.2s; max-width: 70vw; text-align: center; }
+.u26 .toast.on { opacity: 1; }
+.u26 .banner { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); text-align: center; font-size: 15px; opacity: 0; transition: opacity 0.3s; text-shadow: 0 2px 8px #000; }
+.u26 .banner .t { font-size: 34px; font-weight: 800; }
+.u26 .banner.on { opacity: 1; }
+.u26 .keys { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); color: var(--muted); font-size: 12px; white-space: nowrap; }
+.u26 .lbl { position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+.u26 .lbl.small { font-size: 11px; font-weight: 400; }
+.u26 .hurt { position: absolute; inset: 0; box-shadow: inset 0 0 120px rgba(255, 40, 40, 0.0); }
+.u26 .hurt.on { animation: u26hurt 0.4s; }
+@keyframes u26hurt { from { box-shadow: inset 0 0 120px rgba(255, 40, 40, 0.55); } to { box-shadow: inset 0 0 120px rgba(255, 40, 40, 0); } }
+.u26m { pointer-events: auto; }
+.u26m .modal { max-height: calc(100vh - 40px); overflow: auto; }
+.u26m p { line-height: 1.6; }
+.u26m .tree { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.u26m .tday { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+.u26m .tday.today { border-color: #b59cf0; }
+.u26m .tday.faint { opacity: 0.55; }
+.u26m .dn { font-weight: 700; }
+.u26m .dl { font-size: 12px; line-height: 1.6; }
+.u26m .bdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.u26m .btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+.u26m .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+@media (max-width: 760px) { .u26m .grid2 { grid-template-columns: 1fr; } .u26 .side { width: 190px; } }
