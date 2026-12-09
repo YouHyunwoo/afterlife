@@ -1,0 +1,23 @@
+{
+  "id": "P03",
+  "hypothesis": "H02@1",
+  "parent": null,
+  "kind": null,
+  "title": "NPC 만남 상황 첫 판",
+  "change": "",
+  "values": "3일 · 낮 120초 · 밤 30초 · 하루 NPC 4명(상황 하나씩) · 위험 제한 40초 · 도적 체력 120 · 설득 🪵3 · 칸 4",
+  "nodes": {
+    "N11": "3.0.0",
+    "N03": "2.0.0",
+    "N10": "3.0.0"
+  },
+  "build": {
+    "path": "impls/web/src/v28 (?p=p28)",
+    "commit": null
+  },
+  "state": "플레이 대기",
+  "runs": [],
+  "verdict": null,
+  "decision": null,
+  "impact": "✅ 유효"
+}
