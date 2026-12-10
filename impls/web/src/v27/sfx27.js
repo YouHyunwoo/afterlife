@@ -241,3 +241,57 @@ export function rewind(hops = 1) {
 }
 export function deny() { if (ok('deny', 0.15)) { tone({ f: 220, type: 'square', dur: 0.08, vol: 0.06, lp: 1200 }); tone({ f: 180, type: 'square', at: 0.09, dur: 0.1, vol: 0.06, lp: 1200 }); } }
 export function win() { if (ok('win', 2)) { chord(392, [0, 4, 7, 12], 0, 2.5, 0.12, 'triangle', 0.14); chord(523.25, [0, 4, 7, 12], 0.6, 2.5, 0.1, 'sine', 0.1); } }
+
+// ── P30 환경 소리: 비 · 바람 · 불 (계속 도는 소리) + 천둥 · 울음 · 으르렁 · 나무 쓰러짐 ──
+const loops = {};
+function loopNode(name, type, f, q) {
+  if (loops[name] || !ctx) return loops[name];
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const fl = ctx.createBiquadFilter();
+  fl.type = type;
+  fl.frequency.value = f;
+  fl.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.value = 0;
+  src.connect(fl).connect(g).connect(master);
+  src.start();
+  loops[name] = { g, fl };
+  return loops[name];
+}
+// level 0~1. 음소거면 master가 0이라 소리가 나지 않는다
+export function ambient({ rain = 0, wind = 0, fire = 0 } = {}) {
+  if (!ctx || ctx.state !== 'running') return;
+  const t = ctx.currentTime;
+  const r = loopNode('rain', 'highpass', 1400, 0.4);
+  const w = loopNode('wind', 'bandpass', 380, 0.6);
+  const f = loopNode('fire', 'bandpass', 900, 1.8);
+  r.g.gain.setTargetAtTime(rain * 0.16, t, 0.6);
+  w.g.gain.setTargetAtTime(wind * 0.1, t, 0.8);
+  w.fl.frequency.setTargetAtTime(280 + wind * 260 + Math.sin(t * 0.7) * 80, t, 0.5);
+  f.g.gain.setTargetAtTime(fire * (0.06 + Math.random() * 0.08), t, 0.05);
+}
+export function thunder(near = 0.5) {
+  if (!ok('thunder', 1.5)) return;
+  noise({ type: 'lowpass', f: 900, f2: 120, q: 0.5, dur: 2.6, vol: 0.18 + near * 0.3, attack: 0.02, wet: 0.5 });
+  noise({ type: 'lowpass', f: 300, f2: 60, q: 0.7, at: 0.12, dur: 3.2, vol: 0.2 + near * 0.2, attack: 0.3 });
+}
+export function howl(pan = 0) {
+  if (!ok('howl', 3)) return;
+  tone({ f: 420, f2: 640, type: 'sine', dur: 0.7, vol: 0.06, attack: 0.25, wet: 0.7, pan });
+  tone({ f: 640, f2: 380, type: 'sine', at: 0.65, dur: 1.2, vol: 0.06, attack: 0.05, wet: 0.7, pan });
+}
+export function growl(pan = 0) {
+  if (!ok('growl', 0.6)) return;
+  tone({ f: 85, f2: 70, type: 'sawtooth', dur: 0.55, vol: 0.07, attack: 0.05, lp: 420, pan });
+  noise({ type: 'lowpass', f: 300, q: 0.8, dur: 0.5, vol: 0.06, attack: 0.05, pan });
+}
+export function treeFall(pan = 0) {
+  if (!ok('treeFall', 0.4)) return;
+  noise({ type: 'bandpass', f: 1800, f2: 400, q: 1.2, dur: 0.6, vol: 0.12, pan });
+  noise({ type: 'lowpass', f: 220, q: 0.7, at: 0.55, dur: 0.5, vol: 0.25, attack: 0.01, pan });
+}
+export function ignite(pan = 0) {
+  if (ok('ignite', 0.3)) noise({ type: 'bandpass', f: 600, f2: 2400, q: 0.8, dur: 0.5, vol: 0.12, attack: 0.04, pan });
+}
