@@ -26,6 +26,8 @@ import { Fate27 } from './v27/fate27.js';
 import './v27/style27.css';
 import { Meet28 } from './v28/meet28.js';
 import './v28/style28.css';
+import { Life29 } from './v29/life29.js';
+import './v29/style29.css';
 import * as bot from './game/bot.js';
 import * as sfx from './game/sfx.js';
 
@@ -49,7 +51,7 @@ function startProto(protoId) {
   const launch = (patch = {}, variant = '') => {
     app.innerHTML = '';
     const seed = base.randomSeed ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {};
-    const Engine = proto.engine === 'v28' ? Meet28 : proto.engine === 'v27' ? Fate27 : proto.engine === 'v26' ? Fate26 : proto.engine === 'v25' ? Town25 : proto.engine === 'v24' ? Town24 : proto.engine === 'v23' ? Delve23 : proto.engine === 'v21' ? Town21 : proto.engine === 'v20' ? Town : proto.engine === 'v18' ? Village : Game;
+    const Engine = proto.engine === 'v29' ? Life29 : proto.engine === 'v28' ? Meet28 : proto.engine === 'v27' ? Fate27 : proto.engine === 'v26' ? Fate26 : proto.engine === 'v25' ? Town25 : proto.engine === 'v24' ? Town24 : proto.engine === 'v23' ? Delve23 : proto.engine === 'v21' ? Town21 : proto.engine === 'v20' ? Town : proto.engine === 'v18' ? Village : Game;
     window.game = new Engine(app, protoId, proto, { ...base, ...patch, ...seed }, variant);
   };
   if (!proto.startChoice) {

@@ -354,7 +354,7 @@ export class UI28 {
       ['다시 산 날', sm.restarts],
       ['처치 · 플레이 시간', `${sm.kills} · ${sm.minutes}분`],
     ];
-    const log = sm.encounters.map((r) => `<div>${r.day}일 ${ENC[r.kind].icon} ${esc(r.job)} — ${esc(r.method || '놓침')} · ${esc(r.outcome)}</div>`).join('') || '<div class="muted">없음</div>';
+    const log = sm.encounters.map((r) => `<div>${r.day}일 ${ENC[r.kind]?.icon ?? this.encIcon?.(r.kind) ?? "•"} ${esc(r.who ? `${r.who}(${r.job})` : r.job)} — ${esc(r.method || '놓침')} · ${esc(r.outcome)}</div>`).join('') || '<div class="muted">없음</div>';
     const m = this.modal(`
       <div class="eyebrow">만남의 기록</div>
       <h2>${title}</h2>

@@ -18,7 +18,7 @@ export class Meet28 {
     this.protoId = protoId;
     this.proto = proto;
     this.variant = variant || '';
-    this.p = { ...P28, ...(proto.params28?.trade ? TRADE : {}), ...(proto.params28 || {}) };
+    this.p = { ...P28, ...(this.baseParams?.() || {}), ...(proto.params28?.trade ? TRADE : {}), ...(proto.params28 || {}) };
     this.questions = proto.questions;
     this.startedAt = new Date().toISOString();
     this.clock = 0;
@@ -43,11 +43,11 @@ export class Meet28 {
     this.initScene();
     this.fx = new Fx(this.scene);
     this.genWorld();
-    this.ui = new UI28(this);
+    this.ui = this.makeUI ? this.makeUI() : new UI28(this);
     this.s = this.freshState();
     this.syncMeshes();
     this.startDay(1);
-    this.ui.toast('1일 · 빛기둥이 선 곳마다 누군가 저마다의 사정에 처해 있다', 4.5);
+    this.ui.toast(this.introText?.() || '1일 · 빛기둥이 선 곳마다 누군가 저마다의 사정에 처해 있다', 4.5);
 
     this.last = performance.now();
     const loop = (now) => {
@@ -331,6 +331,7 @@ export class Meet28 {
       if (k === 'm') { const mu = sfx.toggleMute(); this.ui.toast(mu ? '소리 끔 (M)' : '소리 켬 (M)', 1.2); this.ui.render(); return; }
       if (this.paused || this.over) return;
       if (k === 'e') this.interact();
+      if (this.onKeyExtra?.(k)) return;
       if (k === 'f') this.placeFence();
       if (k === 'shift') this.roll();
       if (k === 'n' && this.s.phase === 'day') { this.s.t = this.p.dayLen; this.ev('skipDay'); }
@@ -1265,7 +1266,7 @@ export class Meet28 {
     if (s.phase === 'night' && this.spawnQueue?.length) {
       while (this.spawnQueue.length && this.spawnQueue[0].at <= s.t) {
         const q = this.spawnQueue.shift();
-        this.spawn(q.type, null, null, { a: q.a });
+        this.spawn(q.type, null, null, { a: q.a, camp: q.camp });
         if (q.type === 'bandit') this.ui.toast('피했던 도적이 무리를 끌고 왔다!', 2.5);
       }
     }
