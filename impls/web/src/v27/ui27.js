@@ -539,6 +539,6 @@ export class UI27 {
     };
     const leave = async (go) => { if (!trySave()) return; clearTimeout(timer); await post('saved'); go(); };
     m.querySelector('[data-a="restart"]').onclick = () => leave(() => location.reload());
-    m.querySelector('[data-a="save"]').onclick = () => leave(() => { location.href = location.pathname; });
+    m.querySelector('[data-a="save"]').onclick = () => leave(() => { location.href = new URLSearchParams(location.search).get('from') === 'fate' ? '/fate.html' : location.pathname; });
   }
 }

@@ -883,7 +883,7 @@ export class Fate27 {
     const pl = this.s.player;
     const ang = Math.atan2(P.dirZ, P.dirX);
     this.slashMesh.position.set(pl.x, 0.9, pl.z);
-    this.slashMesh.rotation.z = ang;
+    this.slashMesh.rotation.z = -ang; // rotation.x가 -π/2라서 평면 각도의 z가 뒤집힌다
     this.slashMesh.material.opacity = 1;
     sfx.slash();
     let hits = 0;

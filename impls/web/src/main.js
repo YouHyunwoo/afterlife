@@ -101,6 +101,7 @@ function renderHub() {
   }).join('');
   app.innerHTML = `
     <div class="hub">
+      <p><a class="btn primary" href="/fate.html">운명 나무 프로토타입 페이지(지금 기획) →</a></p>
       <h1>Afterlife · 재미 가설 프로토타입</h1>
       <p class="lead">정신을 잃은 주인공은 사후세계의 문턱에서 마을을 지키는 임무를 받았습니다. 낮에는 자원을 수집하고 밤에 쳐들어오는 적들을 막으세요.<br>
       가설마다 작은 프로토타입이 있습니다. '지금 검증할 것'부터 플레이하고 결과 화면에서 설문을 저장하세요.</p>

@@ -17,11 +17,66 @@
     "path": "impls/web/src/v27 (?p=p27, ?p=p27a)",
     "commit": "c6a88397"
   },
-  "state": "플레이 대기",
+  "state": "미통과",
   "runs": [
-    "P02-r1"
+    "P02-r1",
+    "P02-r2",
+    "P02-r3"
   ],
-  "verdict": null,
+  "verdict": {
+    "result": "미통과",
+    "runs": [
+      "P02-r1",
+      "P02-r2",
+      "P02-r3"
+    ],
+    "averages": {
+      "c1": 3.0,
+      "c2": 3.0,
+      "c3": 3.0,
+      "s1": 4.67,
+      "s2": 3.0,
+      "s3": 3.0,
+      "m:되돌림 횟수": 1.0,
+      "m:되돌린 거리": 7.33,
+      "m:되돌린 뒤 다른 빌드": 0.33,
+      "m:다른 가지로 건너감": 0.67,
+      "m:갈림 수": 1.0
+    },
+    "checks": [
+      {
+        "cond": "s1>=4",
+        "value": 4.67,
+        "ok": true
+      },
+      {
+        "cond": "s2>=4",
+        "value": 3.0,
+        "ok": false
+      },
+      {
+        "cond": "s3<=2",
+        "value": 3.0,
+        "ok": false
+      },
+      {
+        "cond": "c3<=3",
+        "value": 3.0,
+        "ok": true
+      },
+      {
+        "cond": "c1>=4",
+        "value": 3.0,
+        "ok": false
+      },
+      {
+        "cond": "m:되돌림 횟수>=2",
+        "value": 1.0,
+        "ok": false
+      }
+    ],
+    "warnings": []
+  },
   "decision": null,
   "impact": "❌ 낡음"
 }

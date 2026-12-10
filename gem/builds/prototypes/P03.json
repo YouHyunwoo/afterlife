@@ -16,7 +16,9 @@
     "commit": null
   },
   "state": "플레이 대기",
-  "runs": [],
+  "runs": [
+    "P03-r1"
+  ],
   "verdict": null,
   "decision": null,
   "impact": "✅ 유효"
