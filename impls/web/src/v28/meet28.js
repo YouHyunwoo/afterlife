@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BRANCHES, BRANCH, JOBS, NAMES, MONSTER, COMPANION, rng, pick } from '../v26/content26.js';
-import { P28, ENC, ENC_KINDS, BANDIT } from './content28.js';
+import { P28, TRADE, ENC, ENC_KINDS, BANDIT, VARIANTS, VARIANT_NAME, PERSONA, BOAR } from './content28.js';
 import { UI28 } from './ui28.js';
 import { Fx } from '../v27/fx27.js';
 import * as sfx from '../v27/sfx27.js';
@@ -9,7 +9,8 @@ import * as sfx from '../v27/sfx27.js';
 // 하루에 NPC 넷이 저마다 상황(사냥 중·위험에 처함·적대·도움 필요)에 처해 있다. 어떻게 푸느냐에 따라 합류·관계·기울기가 달라진다.
 // 운명 나무는 없다. 쓰러지면 그날 새벽부터 다시(같은 사람·같은 상황).
 const HEARTH = { x: 0, z: 0, r: 1.2 };
-const METHOD = { fight: '싸움', persuade: '설득', help: '도움', ignore: '외면', steal: '가로챔', flee: '피함' };
+const METHOD = { fight: '싸움', persuade: '설득', help: '도움', ignore: '외면', steal: '가로챔', flee: '피함', share: '나눠 받음' };
+const LOST = ['죽음', '끌려감'];
 
 export class Meet28 {
   constructor(container, protoId, proto, params, variant) {
@@ -17,7 +18,7 @@ export class Meet28 {
     this.protoId = protoId;
     this.proto = proto;
     this.variant = variant || '';
-    this.p = { ...P28, ...(proto.params28 || {}) };
+    this.p = { ...P28, ...(proto.params28?.trade ? TRADE : {}), ...(proto.params28 || {}) };
     this.questions = proto.questions;
     this.startedAt = new Date().toISOString();
     this.clock = 0;
@@ -74,6 +75,7 @@ export class Meet28 {
       nid: 1,
       dirs: [],
       avoided: [], // 피했거나 외면한 도적: 밤에 무리와 함께 온다
+      debt: 0, // 값을 치른 도적의 빚: 그날 밤 마물이 준다(맞바꿈판)
     };
   }
 
@@ -416,6 +418,7 @@ export class Meet28 {
     s.t = 0;
     s.gain = { courage: 0, guard: 0, purify: 0 };
     s.avoided = [];
+    s.debt = 0;
     this.dawnSnap = JSON.stringify(s);
     const r = rng(this.gameSeed + d * 7919);
     const kinds = [...ENC_KINDS];
@@ -430,15 +433,17 @@ export class Meet28 {
       const branch = kind === 'hunt' ? 'courage' : kind === 'help' ? (r() < 0.5 ? 'guard' : 'purify') : byShare();
       const job = pick(r, JOBS.filter((j) => j.branch === branch));
       const name = names.splice(Math.floor(r() * names.length), 1)[0];
-      return this.makeEnc({ id: `${d}-${kind}`, kind, job, branch, name, x: Math.cos(a) * dist, z: Math.sin(a) * dist, r });
+      const variant = this.p.trade ? pick(r, VARIANTS[kind]) : null;
+      const persona = this.p.trade ? pick(r, PERSONA) : null;
+      return this.makeEnc({ id: `${d}-${kind}`, kind, job, branch, name, x: Math.cos(a) * dist, z: Math.sin(a) * dist, r, variant, persona });
     });
-    this.ev('day', { encs: this.encs.map((e) => `${e.kind}:${e.job.id}`), shares: sh });
+    this.ev('day', { encs: this.encs.map((e) => `${e.kind}${e.variant ? `/${e.variant}` : ''}:${e.job.id}`), shares: sh });
     this.ui.render();
   }
 
-  makeEnc({ id, kind, job, branch, name, x, z, r }) {
+  makeEnc({ id, kind, job, branch, name, x, z, r, variant = null, persona = null }) {
     const def = ENC[kind];
-    const e = { id, kind, job, branch, name, x, z, hx: x, hz: z, state: 'wait', seen: false, done: false, hp: 100, t: 0, face: 0 };
+    const e = { id, kind, job, branch, name, x, z, hx: x, hz: z, state: 'wait', seen: false, done: false, hp: 100, t: 0, face: 0, variant, persona };
     const mesh = this.person(kind === 'hostile' ? 0x4a3a44 : 0xa8aeb8, 1.6, kind === 'hostile' ? 0x2a1a22 : 0x55504a);
     if (kind === 'hostile') {
       const hood = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x2a1a22 }));
@@ -462,9 +467,16 @@ export class Meet28 {
     e.extra = [];
     if (kind === 'hunt') {
       e.state = 'fight';
-      for (let i = 0; i < this.p.huntWolves; i++) {
-        const a = (i / this.p.huntWolves) * Math.PI * 2;
-        this.spawn('wolf', x + Math.cos(a) * 3.2, z + Math.sin(a) * 3.2, { enc: e });
+      if (variant === 'boar') {
+        // 멧돼지에게 밀리는 사냥꾼: 돕지 않으면 쓰러진다
+        e.hp = this.p.huntNpcHp;
+        e.maxHp = this.p.huntNpcHp;
+        this.spawn('boar', x + 3, z, { enc: e });
+      } else {
+        for (let i = 0; i < this.p.huntWolves; i++) {
+          const a = (i / this.p.huntWolves) * Math.PI * 2;
+          this.spawn('wolf', x + Math.cos(a) * 3.2, z + Math.sin(a) * 3.2, { enc: e });
+        }
       }
       e.cd = 0;
       // 사냥감: 쓰러진 사슴
@@ -484,10 +496,22 @@ export class Meet28 {
       e.deer = { x: x + 1.8, z: z - 1.2, mesh: deer, taken: false };
       e.extra.push(deer);
     } else if (kind === 'danger') {
-      e.at = this.p.dangerAt[0] + r() * (this.p.dangerAt[1] - this.p.dangerAt[0]);
+      // 맞바꿈판: 다른 만남을 시작하면 그때 먼 곳에서 터진다(겹침)
+      e.at = this.p.trade ? Infinity : this.p.dangerAt[0] + r() * (this.p.dangerAt[1] - this.p.dangerAt[0]);
       e.state = 'wander';
     } else if (kind === 'hostile') {
       e.state = 'block';
+    } else if (kind === 'help' && variant === 'sick') {
+      // 앓는 사람: 둘레의 그림자를 정화하면 낫는다
+      e.state = 'sick';
+      e.cured = 0;
+      mesh.rotation.z = Math.PI / 2;
+      mesh.position.y = 0.35;
+      for (let i = 0; i < this.p.cureShadows; i++) {
+        const a = r() * Math.PI * 2;
+        const d = 5 + r() * 4;
+        this.addShadow(x + Math.cos(a) * d, z + Math.sin(a) * d, e);
+      }
     } else if (kind === 'help') {
       e.state = 'trapped';
       e.chops = 0;
@@ -526,9 +550,19 @@ export class Meet28 {
     for (const x of e.extra) this.scene.remove(x);
   }
 
+  addShadow(x, z, cure = null) {
+    const mesh = new THREE.Mesh(new THREE.CircleGeometry(cure ? 0.95 : 0.75, 20), new THREE.MeshBasicMaterial({ color: cure ? 0x5a2f8a : 0x3a1f5a, transparent: true, opacity: 0.85, depthWrite: false }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.05, z);
+    this.scene.add(mesh);
+    this.shadows.push({ x, z, mesh, t: Math.random(), cure });
+  }
+
+  personaLine(e) { return e.persona ? ` ${e.persona.join}` : ''; }
+
   offerJoin(e, method, text) {
     this.ui.meet({
-      who: `${ENC[e.kind].icon} ${e.name}`, job: e.job, branch: e.branch, text,
+      who: `${ENC[e.kind].icon} ${e.persona ? `${e.persona.name} ` : ''}${e.name}`, job: e.job, branch: e.branch, text: text + this.personaLine(e),
       onYes: () => this.join(e, () => { this.removeEnc(e, false); this.resolve(e, method, '합류'); }, () => { this.resolve(e, method, '보냄'); e.state = 'leave'; e.t = 0; }),
       onNo: () => { this.resolve(e, method, '보냄'); e.state = 'leave'; e.t = 0; },
     });
@@ -546,6 +580,10 @@ export class Meet28 {
         this.seen.add(e.id);
         this.ev('seen', { kind: e.kind });
         sfx.talk();
+        if (this.p.trade && e.kind !== 'danger' && s.phase === 'day') {
+          const d = this.encs.find((x) => x.kind === 'danger' && x.state === 'wander' && !x.gone);
+          if (d) d.at = Math.min(d.at, s.t + this.p.dangerDelay);
+        }
         this.ui.render();
       }
       if (e.state === 'leave') {
@@ -582,7 +620,7 @@ export class Meet28 {
         e.state = 'won';
         if (e.helped) {
           this.addTilt('courage', '사냥을 함께해 용기 쪽으로');
-          if (dist < 14) this.offerJoin(e, METHOD.fight, '"덕분에 살았군. 네 칼솜씨라면 밤도 버티겠어. 함께 가지."');
+          if (dist < 14) this.huntReward(e);
         } else {
           this.resolve(e, e.seen ? METHOD.ignore : null, '혼자 이김', e.seen ? `${e.name}(${e.job.name})가 혼자 늑대를 물리치고 떠났다` : null);
           e.state = 'leave';
@@ -590,8 +628,37 @@ export class Meet28 {
         }
       }
     } else if (e.state === 'won' && e.helped && !e.done && dist < 3 && !this.paused) {
-      this.offerJoin(e, METHOD.fight, '"덕분에 살았군. 네 칼솜씨라면 밤도 버티겠어. 함께 가지."');
+      this.huntReward(e);
     }
+  }
+
+  // 함께 사냥한 뒤: 동료냐 몫이냐(맞바꿈판)
+  huntReward(e) {
+    const text = '"덕분에 살았군. 네 칼솜씨라면 밤도 버티겠어. 함께 가지."';
+    if (!this.p.trade) { this.offerJoin(e, METHOD.fight, text); return; }
+    const w = this.p.huntShareWood;
+    this.ui.choice({
+      eyebrow: `🏹 ${e.persona.name} ${e.name} · ${e.job.name}(${BRANCH[e.branch].name})`, color: ENC.hunt.css,
+      title: e.variant === 'boar' ? '멧돼지를 함께 쓰러뜨렸다' : '늑대를 함께 몰아냈다',
+      text: `${text}${this.personaLine(e)} — 아니면 사냥감을 나눠 갈 텐가?`,
+      opts: [
+        { k: 'join', label: '◆ 동료로 들인다', desc: `동료 칸을 하나 쓴다 (${this.s.comps.length}/${this.p.slots})`, c: BRANCH[e.branch].css },
+        { k: 'share', label: `🍖 몫을 나눠 받는다`, desc: `🪵+${w} · 체력 가득. 사냥꾼은 제 길을 간다`, c: '#ffd27a' },
+        { k: 'no', label: '그냥 보낸다', desc: '아무것도 받지 않는다', c: '#aab3c6' },
+      ],
+    }, {
+      join: () => this.join(e, () => { this.removeEnc(e, false); this.resolve(e, METHOD.fight, '합류'); }, () => { this.resolve(e, METHOD.fight, '보냄'); e.state = 'leave'; e.t = 0; }),
+      share: () => {
+        this.s.wood += w;
+        this.s.player.hp = this.p.playerHp;
+        if (e.deer) { e.deer.taken = true; this.scene.remove(e.deer.mesh); }
+        sfx.wood();
+        this.ui.float(e.x, 2.4, e.z, `🪵+${w}`, '#d9a066');
+        this.resolve(e, METHOD.share, '몫 받음', `${e.name}: "공평하군. 잘 가라."`);
+        e.state = 'leave'; e.t = 0;
+      },
+      no: () => { this.resolve(e, METHOD.fight, '보냄'); e.state = 'leave'; e.t = 0; },
+    });
   }
 
   updDanger(e, dt, dist) {
@@ -600,9 +667,14 @@ export class Meet28 {
       if (s.phase === 'day' && s.t >= e.at) {
         e.state = 'danger';
         e.timer = this.p.dangerTime;
-        for (let i = 0; i < this.p.dangerMobs; i++) {
-          const a = (i / this.p.dangerMobs) * Math.PI * 2;
-          this.spawn(i % 2 ? 'goblin' : 'wolf', e.x + Math.cos(a) * 2.6, e.z + Math.sin(a) * 2.6, { enc: e, circle: a });
+        if (e.variant === 'drag') {
+          // 고블린이 끌고 간다: 지도 끝에 닿으면 끝
+          for (let i = 0; i < 3; i++) this.spawn('goblin', e.x + (i - 1) * 1.4, e.z + 1.2, { enc: e });
+        } else {
+          for (let i = 0; i < this.p.dangerMobs; i++) {
+            const a = (i / this.p.dangerMobs) * Math.PI * 2;
+            this.spawn(i % 2 ? 'goblin' : 'wolf', e.x + Math.cos(a) * 2.6, e.z + Math.sin(a) * 2.6, { enc: e, circle: a });
+          }
         }
         sfx.trial();
         this.ui.alert(e);
@@ -611,9 +683,24 @@ export class Meet28 {
       return;
     }
     if (e.state !== 'danger') return;
-    e.timer -= dt;
-    e.face += dt * 3;
     const mobs = this.monsters.filter((m) => m.enc === e);
+    if (e.variant === 'drag') {
+      const a = Math.atan2(e.z, e.x);
+      if (mobs.length) { e.x += Math.cos(a) * this.p.dragSpeed * dt; e.z += Math.sin(a) * this.p.dragSpeed * dt; }
+      e.face = Math.atan2(-Math.cos(a), -Math.sin(a));
+      e.timer = Math.max(0, (this.p.mapHalf - Math.max(Math.abs(e.x), Math.abs(e.z))) / this.p.dragSpeed);
+      if (e.timer <= 0 && mobs.length) {
+        for (const m of mobs) { this.scene.remove(m.mesh); m.dead = true; }
+        this.monsters = this.monsters.filter((m) => !m.dead);
+        sfx.farewell();
+        this.resolve(e, e.seen ? METHOD.ignore : null, '끌려감', `✝ ${e.name}(${e.job.name})가 어둠 너머로 끌려갔다`);
+        this.removeEnc(e);
+        return;
+      }
+    } else {
+      e.timer -= dt;
+      e.face += dt * 3;
+    }
     if (!mobs.length) {
       e.state = 'saved';
       this.addTilt('courage', '위험에 처한 사람을 구해 용기 쪽으로');
@@ -646,19 +733,21 @@ export class Meet28 {
             e.mesh.visible = false;
             const m = this.spawn('bandit', e.x, e.z, { banditOf: e });
             m.mesh.position.set(e.x, 0, e.z);
-            this.ui.toast('도적이 칼을 뽑았다! 쓰러뜨리면 굴복한다', 2.5);
+            if (e.variant === 'gang') for (let i = 0; i < this.p.gangGoblins; i++) this.spawn('goblin', e.x + (i ? 2 : -2), e.z + 1.5, {});
+            this.ui.toast(e.variant === 'gang' ? '도적 무리가 덤벼든다! 두목을 쓰러뜨리면 굴복한다' : '도적이 칼을 뽑았다! 쓰러뜨리면 굴복한다', 2.5);
           },
           bribe: () => {
             if (this.s.wood < this.p.bribeWood) { sfx.deny(); this.ui.toast(`🪵 나무가 모자라다(${this.p.bribeWood})`, 1.5); e.state = 'block'; this.pushBack(e); return; }
             this.s.wood -= this.p.bribeWood;
             this.addTilt('guard', '말로 풀어 수호 쪽으로');
-            this.resolve(e, METHOD.persuade, '관계+', `${e.name}: "…고맙군. 이 빚은 잊지 않지." 도적이 길을 비켰다`);
+            if (this.p.trade) this.s.debt++;
+            this.resolve(e, METHOD.persuade, '관계+', `${e.name}: "…고맙군. 이 빚은 잊지 않지."${this.p.trade ? ' 오늘 밤 그의 무리가 화로 둘레를 지켜 준다' : ' 도적이 길을 비켰다'}`);
             e.state = 'leave';
             e.t = 0;
           },
           flee: () => {
             this.resolve(e, METHOD.flee, '밤에 옴', `${e.name}: "도망쳐 봐야 소용없다. 밤에 찾아가지."`);
-            this.s.avoided.push({ name: e.name });
+            this.s.avoided.push({ name: e.name, gang: e.variant === 'gang' });
             e.state = 'leave';
             e.t = 0;
           },
@@ -687,9 +776,9 @@ export class Meet28 {
     sfx.hit(true);
     this.ui.meet({
       who: `⚔ ${e.name}`, job: e.job, branch: e.branch,
-      text: '무릎을 꿇었다. "졌다… 네 밑에서라면 칼을 다시 바로 쓸 수 있겠지."',
+      text: `무릎을 꿇었다. "졌다… 네 밑에서라면 칼을 다시 바로 쓸 수 있겠지."${this.personaLine(e)}${this.p.trade ? ' (싸움으로 다쳐 부상 상태로 합류한다)' : ''}`,
       yes: '동료로 들인다', no: '살려 보낸다',
-      onYes: () => this.join(e, () => { this.removeEnc(e, false); this.resolve(e, METHOD.fight, '굴복·합류'); }, () => { this.resolve(e, METHOD.fight, '굴복·보냄'); e.state = 'leave'; e.t = 0; }),
+      onYes: () => { if (this.p.trade) e.injured = true; this.join(e, () => { this.removeEnc(e, false); this.resolve(e, METHOD.fight, '굴복·합류'); }, () => { this.resolve(e, METHOD.fight, '굴복·보냄'); e.state = 'leave'; e.t = 0; }); },
       onNo: () => { this.resolve(e, METHOD.fight, '굴복·보냄'); e.state = 'leave'; e.t = 0; },
     });
   }
@@ -731,7 +820,8 @@ export class Meet28 {
     if (e.hp > 0) return;
     this.fx.kill(e.x, e.z, 0xff3a3a);
     sfx.farewell();
-    this.resolve(e, METHOD.help, '죽음', `✝ 데려오던 ${e.name}(${e.job.name})가 늑대에게 쓰러졌다`);
+    if (e.kind === 'hunt') this.resolve(e, e.helped ? METHOD.fight : e.seen ? METHOD.ignore : null, '죽음', `✝ ${e.name}(${e.job.name})가 멧돼지에게 쓰러졌다`);
+    else this.resolve(e, METHOD.help, '죽음', `✝ 데려오던 ${e.name}(${e.job.name})가 늑대에게 쓰러졌다`);
     e.dead = true;
     e.state = 'dead';
     e.mesh.rotation.z = Math.PI / 2;
@@ -745,8 +835,10 @@ export class Meet28 {
       if (e.gone || e.done) { if (!e.gone && (e.dead || e.state === 'yield' || e.state === 'won')) this.removeEnc(e); continue; }
       if (e.kind === 'help' && e.state === 'follow') continue; // 밤에도 따라온다
       if (e.kind === 'danger' && e.state === 'danger') continue; // 시간이 다할 때까지 이어진다
-      if (e.kind === 'hostile') {
-        this.s.avoided.push({ name: e.name });
+      if (e.kind === 'danger') {
+        this.resolve(e, null, '일어나지 않음');
+      } else if (e.kind === 'hostile') {
+        this.s.avoided.push({ name: e.name, gang: e.variant === 'gang' });
         this.resolve(e, e.seen ? METHOD.ignore : null, '밤에 옴');
       } else if (e.kind === 'hunt') {
         if (e.helped) this.resolve(e, METHOD.fight, '말없이 떠남');
@@ -754,7 +846,7 @@ export class Meet28 {
         for (const m of this.monsters) if (m.enc === e) { this.scene.remove(m.mesh); m.dead = true; }
         this.monsters = this.monsters.filter((m) => !m.dead);
       } else if (e.kind === 'help') {
-        this.resolve(e, e.seen ? METHOD.ignore : null, '깔린 채 밤');
+        this.resolve(e, e.seen ? METHOD.ignore : null, e.state === 'sick' ? '앓는 채 밤' : '깔린 채 밤');
       }
       this.removeEnc(e);
     }
@@ -793,13 +885,18 @@ export class Meet28 {
     s.phase = 'night';
     s.t = 0;
     const r = rng(this.gameSeed + s.day * 15485863);
-    const n = this.p.packBase + this.p.packPerDay * (s.day - 1);
+    const n0 = this.p.packBase + this.p.packPerDay * (s.day - 1);
+    const n = s.debt ? Math.max(1, Math.round(n0 * (1 - this.p.debtNightCut * s.debt))) : n0;
+    if (s.debt) this.ui.toast(`값을 치른 도적의 무리가 화로 둘레를 지킨다 · 마물 ${n0} → ${n}`, 3.5);
     this.spawnQueue = [];
     for (let i = 0; i < n; i++) {
       const type = s.day >= this.p.goblinFromDay && r() < 0.4 ? 'goblin' : 'wolf';
       this.spawnQueue.push({ at: (i / n) * this.p.spawnSpread, type, a: s.dirs[i % s.dirs.length] + (r() - 0.5) * 0.35 });
     }
-    s.avoided.forEach((b, i) => this.spawnQueue.push({ at: 2 + i * 2, type: 'bandit', a: s.dirs[0] }));
+    s.avoided.forEach((b, i) => {
+      this.spawnQueue.push({ at: 2 + i * 2, type: 'bandit', a: s.dirs[0] });
+      if (b.gang) for (let k = 0; k < this.p.gangGoblins; k++) this.spawnQueue.push({ at: 2.5 + i * 2 + k * 0.4, type: 'goblin', a: s.dirs[0] + (k ? 0.12 : -0.12) });
+    });
     this.spawnQueue.sort((a, b) => a.at - b.at);
     sfx.night();
     this.ev('night', { count: n, bandits: s.avoided.length });
@@ -828,7 +925,8 @@ export class Meet28 {
 
   // ───────── 마물 ─────────
   spawn(type, x, z, opt = {}) {
-    const def = type === 'bandit' ? { ...BANDIT, hp: this.p.banditHp, dmg: this.p.banditDmg, speed: this.p.banditSpeed } : MONSTER[type];
+    const def = type === 'bandit' ? { ...BANDIT, hp: this.p.banditHp, dmg: this.p.banditDmg, speed: this.p.banditSpeed }
+      : type === 'boar' ? { ...BOAR, hp: this.p.boarHp ?? BOAR.hp, dmg: this.p.boarDmg ?? BOAR.dmg } : MONSTER[type];
     const g = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.8, emissive: 0x000000, flatShading: true });
     const eyeM = new THREE.MeshBasicMaterial({ color: type === 'goblin' ? 0xffe14a : 0xff3030 });
@@ -870,6 +968,16 @@ export class Meet28 {
       const d = this.p.mapHalf - 3;
       x = Math.cos(opt.a) * d;
       z = Math.sin(opt.a) * d;
+    }
+    if (type === 'boar') {
+      g.scale.setScalar(1.6);
+      const tuskM = new THREE.MeshStandardMaterial({ color: 0xf0e6cc });
+      for (const sx of [-1, 1]) {
+        const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.3, 5), tuskM);
+        tusk.position.set(sx * 0.16, 0.7, 1.1);
+        tusk.rotation.x = -1.1;
+        g.add(tusk);
+      }
     }
     g.position.set(x, 0, z);
     this.scene.add(g);
@@ -976,16 +1084,33 @@ export class Meet28 {
       this.fx.purify(n.o.x, n.o.z);
       sfx.purify();
       this.addTilt('purify', '그림자를 정화해 정화 쪽으로');
+      const e = n.o.cure;
+      if (e && !e.done && e.state === 'sick') {
+        e.cured++;
+        e.seen = true;
+        this.seen.add(e.id);
+        this.ui.float(n.o.x, 2, n.o.z, `${e.cured}/${this.p.cureShadows}`, '#b59cf0');
+        if (e.cured >= this.p.cureShadows) {
+          e.state = 'arrived';
+          e.mesh.rotation.z = 0;
+          e.mesh.position.y = 0;
+          e.mesh.userData.beam.visible = false;
+          this.fx.ring(e.x, e.z, 0xb59cf0, 4, 0.7);
+          this.offerJoin(e, METHOD.help, '"몸이 가벼워졌소… 그림자가 내 기운을 빨아먹고 있었구려. 은혜는 곁에서 갚겠소."');
+        }
+      }
     } else if (n.kind === 'deer') {
       const e = n.o;
       e.deer.taken = true;
       this.scene.remove(e.deer.mesh);
       s.player.hp = this.p.playerHp;
       for (const c of s.comps) if (!c.down) c.hp = COMPANION[c.branch].hp;
-      s.wood += 2;
+      const gain = this.p.trade ? this.p.stealWood : 2;
+      s.wood += gain;
       this.fx.emit(16, { x: e.deer.x, z: e.deer.z, y: 0.6, color: 0xffd27a, speed: 3, up: 3, life: 0.6, size: 0.4 });
       sfx.wood();
-      this.resolve(e, METHOD.steal, '화내며 떠남', `사냥감을 가로챘다(체력 회복 · 🪵+2). ${e.name}: "내 사냥감을! 두고 보자."`);
+      if (this.p.trade) s.avoided.push({ name: e.name, gang: false });
+      this.resolve(e, METHOD.steal, '화내며 떠남', `사냥감을 가로챘다(체력 회복 · 🪵+${gain}). ${e.name}: "내 사냥감을! 두고 보자."${this.p.trade ? ' — 오늘 밤 앙갚음하러 온다' : ''}`);
       for (const m of this.monsters) if (m.enc === e) m.enc = null;
       e.state = 'leave';
       e.t = 0;
@@ -1016,7 +1141,7 @@ export class Meet28 {
     const s = this.s;
     const add = () => {
       const def = COMPANION[e.branch];
-      s.comps.push({ id: `c-${e.id}`, name: e.name, job: e.job.id, jobName: e.job.name, branch: e.branch, hp: def.hp, injured: false, down: false, x: e.x, z: e.z });
+      s.comps.push({ id: `c-${e.id}`, name: e.name, job: e.job.id, jobName: e.job.name, branch: e.branch, hp: e.injured ? def.hp / 2 : def.hp, injured: !!e.injured, down: false, x: e.x, z: e.z, persona: e.persona?.name || '' });
       done();
       this.joinsTotal++;
       this.ev('join', { job: e.job.id, branch: e.branch, kind: e.kind });
@@ -1120,7 +1245,7 @@ export class Meet28 {
         '만난 NPC 수': this.seen.size,
         '만난 상황 종류': kindsSeen.size,
         '푼 방법 종류': methods.size,
-        '구하지 못한 수': this.res.filter((r) => r.outcome === '죽음').length,
+        '구하지 못한 수': this.res.filter((r) => LOST.includes(r.outcome)).length,
       },
     };
   }
@@ -1338,7 +1463,7 @@ export class Meet28 {
         m.lunge = 0.15;
         if (tgt.kind === 'player') this.hurtPlayer(m.def.dmg);
         else if (tgt.kind === 'comp') this.hurtComp(tgt.c, m.def.dmg);
-        else if (tgt.kind === 'enc') { if (tgt.e.kind === 'help') this.hurtEnc(tgt.e, m.def.dmg); else this.fx.hit(tgt.e.x, tgt.e.z, 0xff8a6a); }
+        else if (tgt.kind === 'enc') { if (tgt.e.kind === 'help' || (tgt.e.kind === 'hunt' && tgt.e.variant === 'boar')) this.hurtEnc(tgt.e, m.def.dmg); else this.fx.hit(tgt.e.x, tgt.e.z, 0xff8a6a); }
         else if (tgt.kind === 'fence') {
           tgt.f.hp -= m.def.dmg;
           this.fx.chop(tgt.f.x, tgt.f.z);
@@ -1389,7 +1514,7 @@ export class Meet28 {
     for (const e of this.encs) {
       if (e.gone) continue;
       const m = e.mesh;
-      if (!e.dead && e.state !== 'trapped') {
+      if (!e.dead && e.state !== 'trapped' && e.state !== 'sick') {
         const atk = (e.atkT ?? 9) < 0.2 ? Math.sin((e.atkT / 0.2) * Math.PI) * 0.4 : 0;
         e.atkT = (e.atkT ?? 9) + dt;
         m.position.set(e.x, (e.walk || e.state === 'leave') ? Math.abs(Math.sin(this.clock * 10)) * 0.07 : 0, e.z);

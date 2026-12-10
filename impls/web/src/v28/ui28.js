@@ -1,5 +1,5 @@
 import { BRANCHES, BRANCH, COMPANION } from '../v26/content26.js';
-import { ENC } from './content28.js';
+import { ENC, VARIANT_NAME } from './content28.js';
 import { saveRun } from '../storage.js';
 import { surveyHtml, readSurvey } from '../survey.js';
 import { postRun, runId } from '../recorder.js';
@@ -107,10 +107,10 @@ export class UI28 {
     if (e.done) return `<span class="res">${esc(e.method || '놓침')} · ${esc(e.outcome)}</span>`;
     if (!e.seen) return e.kind === 'danger' && e.state === 'danger' ? `<span class="hot">⏱ ${Math.ceil(e.timer)}초</span>` : '<span class="muted">아직 못 만남</span>';
     return {
-      hunt: '늑대와 싸우는 중',
-      danger: e.state === 'danger' ? `<span class="hot">⏱ ${Math.ceil(e.timer)}초</span>` : '',
+      hunt: e.variant === 'boar' ? (e.state === 'fight' ? `멧돼지에게 밀리는 중 ❤${Math.max(0, Math.round(e.hp))}` : '') : '늑대와 싸우는 중',
+      danger: e.state === 'danger' ? `<span class="hot">⏱ ${Math.ceil(e.timer)}초${e.variant === 'drag' ? ' · 끌려가는 중' : ''}</span>` : '',
       hostile: '길을 막고 있음',
-      help: e.state === 'trapped' ? `나무에 깔림 ${e.chops}/${this.g.p.rescueChops}` : e.state === 'follow' ? `따라오는 중 ❤${Math.max(0, Math.round(e.hp))}` : '',
+      help: e.state === 'trapped' ? `나무에 깔림 ${e.chops}/${this.g.p.rescueChops}` : e.state === 'sick' ? `앓는 중 · 둘레 그림자 정화 ${e.cured}/${this.g.p.cureShadows}` : e.state === 'follow' ? `따라오는 중 ❤${Math.max(0, Math.round(e.hp))}` : '',
     }[e.kind] || '';
   }
 
@@ -139,8 +139,9 @@ export class UI28 {
     const g = this.g;
     this.$('encs').innerHTML = g.encs.map((e) => {
       const d = ENC[e.kind];
-      const who = e.seen || e.done ? `${esc(e.name)} · ${esc(e.job.name)}<span class="muted">(${BRANCH[e.branch].name})</span>` : '<span class="muted">누군가</span>';
-      return `<div class="enc ${e.done ? 'done' : ''}" style="--c:${d.css}"><span class="ei">${d.icon}</span><div><div class="en"><b>${d.name}</b> ${who}</div><div class="es" data-e="${e.id}">${this.encStatus(e)}</div></div></div>`;
+      const who = e.seen || e.done ? `${e.persona ? `<span class="persona">${esc(e.persona.name)}</span> ` : ''}${esc(e.name)} · ${esc(e.job.name)}<span class="muted">(${BRANCH[e.branch].name})</span>` : '<span class="muted">누군가</span>';
+      const vn = e.variant && VARIANT_NAME[e.variant] ? VARIANT_NAME[e.variant] : d.name;
+      return `<div class="enc ${e.done ? 'done' : ''}" style="--c:${d.css}"><span class="ei">${d.icon}</span><div><div class="en"><b>${vn}</b> ${who}</div><div class="es" data-e="${e.id}">${this.encStatus(e)}</div></div></div>`;
     }).join('');
     this.$('encn').textContent = `${g.encs.filter((e) => e.done).length}/${g.encs.length}`;
   }
@@ -174,8 +175,8 @@ export class UI28 {
     if (n) {
       const txt = {
         tree: `${kc('E')} 나무 베기`,
-        shadow: `${kc('E')} 그림자 정화 <span class="muted">정화 쪽으로 기움</span>`,
-        deer: `${kc('E')} 사냥감 챙기기 <span class="muted">가로챔 · 사냥꾼이 화낸다</span>`,
+        shadow: n.o?.cure && !n.o.cure.done ? `${kc('E')} 그림자 정화 · <b>${esc(n.o.cure.name)}의 병 고치기</b> ${n.o.cure.cured}/${p.cureShadows}` : `${kc('E')} 그림자 정화 <span class="muted">정화 쪽으로 기움</span>`,
+        deer: `${kc('E')} 사냥감 챙기기 <span class="muted">가로챔 · 🪵+${p.trade ? p.stealWood : 2} · 사냥꾼이 ${p.trade ? '밤에 앙갚음하러 온다' : '화낸다'}</span>`,
         trapped: `${kc('E')} 나무를 베어 꺼내기 ${n.o?.chops ?? 0}/${p.rescueChops}`,
       }[n.kind];
       if (pr.innerHTML !== txt) pr.innerHTML = txt;
@@ -189,11 +190,12 @@ export class UI28 {
     for (const e of g.encs) {
       if (e.gone || e.dead) continue;
       const d = ENC[e.kind];
-      let t = `${d.name}${e.seen ? ` · ${e.job.name}` : ''}`;
+      let t = `${e.variant && VARIANT_NAME[e.variant] ? VARIANT_NAME[e.variant] : d.name}${e.seen ? ` · ${e.job.name}` : ''}`;
+      if (e.kind === 'hunt' && e.variant === 'boar' && e.state === 'fight') t = `${e.name} ❤${Math.max(0, Math.round(e.hp))} · 멧돼지에게 밀린다`;
       if (e.kind === 'danger' && e.state === 'danger') t = `⏱ ${Math.ceil(e.timer)} · ${e.name}를 구하라`;
       if (e.kind === 'help' && e.state === 'follow') t = `${e.name} ❤${Math.max(0, Math.round(e.hp))}`;
       if (e.done && e.state === 'leave') t = `${e.name}`;
-      list.push({ x: e.x, z: e.z, h: 3.9, t, c: d.css, edge: e.kind === 'danger' && e.state === 'danger' });
+      list.push({ x: e.x, z: e.z, h: 3.9, t, c: d.css, edge: (e.kind === 'danger' && e.state === 'danger') || (e.kind === 'hunt' && e.variant === 'boar' && e.state === 'fight' && e.seen) });
     }
     for (const c of g.s.comps) list.push({ x: c.x, z: c.z, h: 2.5, t: c.down ? `${c.jobName} 쓰러짐` : c.jobName, c: BRANCH[c.branch].css, small: true });
     const box = this.$('labels');
@@ -271,19 +273,37 @@ export class UI28 {
     const g = this.g;
     g.paused = true;
     const can = g.s.wood >= g.p.bribeWood;
+    const T = g.p.trade;
+    const gang = e.variant === 'gang';
+    const fightDesc = T ? `강하다(체력 ${g.p.banditHp}${gang ? ` · 고블린 ${g.p.gangGoblins} 함께` : ''}). 이기면 굴복 — 다친 채 동료가 된다` : '이기면 굴복한다 — 동료로 들일 수 있다';
+    const bribeDesc = T ? `동료는 못 얻는다. 오늘 밤 그의 무리가 화로를 지켜 준다(마물 -${Math.round(g.p.debtNightCut * 100)}%)` : '말로 푼다 · 관계가 좋아진다';
+    const fleeDesc = T ? `오늘 밤 ${gang ? '무리 전체가' : '무리와 함께'} 쳐들어온다` : '오늘 밤 무리와 함께 찾아온다';
     const m = this.modal(`
-      <div class="eyebrow">⚔ 적대 · ${esc(e.name)}</div>
-      <h2>도적이 길을 막았다 <span class="muted">· 전직 ${esc(e.job.name)}(${BRANCH[e.branch].name})</span></h2>
+      <div class="eyebrow">⚔ 적대 · ${e.persona ? `${esc(e.persona.name)} ` : ''}${esc(e.name)}</div>
+      <h2>${gang ? '도적 무리가' : '도적이'} 길을 막았다 <span class="muted">· 전직 ${esc(e.job.name)}(${BRANCH[e.branch].name})</span></h2>
       <p>칼끝을 겨눈다. "가진 나무 ${g.p.bribeWood}개를 내놓으면 곱게 보내 주지."</p>
       <div class="opts">
-        <button class="opt" data-a="fight" style="--c:#ff7a7a"><b>⚔ 싸운다</b><span>이기면 굴복한다 — 동료로 들일 수 있다</span></button>
-        <button class="opt" data-a="bribe" style="--c:#6fe08a" ${can ? '' : 'disabled'}><b>🪵${g.p.bribeWood} 준다</b><span>말로 푼다 · 관계가 좋아진다${can ? '' : ` (🪵${g.s.wood})`}</span></button>
-        <button class="opt" data-a="flee" style="--c:#aab3c6"><b>↩ 물러난다</b><span>오늘 밤 무리와 함께 찾아온다</span></button>
+        <button class="opt" data-a="fight" style="--c:#ff7a7a"><b>⚔ 싸운다</b><span>${fightDesc}</span></button>
+        <button class="opt" data-a="bribe" style="--c:#6fe08a" ${can ? '' : 'disabled'}><b>🪵${g.p.bribeWood} 준다</b><span>${bribeDesc}${can ? '' : ` (🪵${g.s.wood})`}</span></button>
+        <button class="opt" data-a="flee" style="--c:#aab3c6"><b>↩ 물러난다</b><span>${fleeDesc}</span></button>
       </div>`, 'meetm');
     m.querySelector('.modal').style.setProperty('--c', '#e0507a');
     for (const k of ['fight', 'bribe', 'flee']) {
       m.querySelector(`[data-a="${k}"]`).onclick = () => { this.closeModal(); g.paused = false; h[k](); };
     }
+  }
+
+  // 여러 갈래 선택(맞바꿈판): opts [{k, label, desc, c, disabled}], h[k]()
+  choice({ eyebrow, title, text, color, opts }, h) {
+    const g = this.g;
+    g.paused = true;
+    const m = this.modal(`
+      <div class="eyebrow">${esc(eyebrow)}</div>
+      <h2>${esc(title)}</h2>
+      <p>${esc(text)}</p>
+      <div class="opts">${opts.map((o) => `<button class="opt" data-a="${o.k}" style="--c:${o.c}" ${o.disabled ? 'disabled' : ''}><b>${esc(o.label)}</b><span>${esc(o.desc)}</span></button>`).join('')}</div>`, 'meetm');
+    m.querySelector('.modal').style.setProperty('--c', color);
+    for (const o of opts) m.querySelector(`[data-a="${o.k}"]`).onclick = () => { this.closeModal(); g.paused = false; h[o.k](); };
   }
 
   swap(comps, onPick, onDecline) {
@@ -292,7 +312,7 @@ export class UI28 {
     const m = this.modal(`
       <h2>동료 칸이 가득하다</h2>
       <div class="note">누구를 떠나보낼까? 떠난 동료는 돌아오지 않는다.</div>
-      <div class="choices">${comps.map((c) => `<button class="choice" data-id="${esc(c.id)}" style="--c:${BRANCH[c.branch].css}"><div class="n">◆ ${esc(c.jobName)} ${esc(c.name)}</div><div class="d">${BRANCH[c.branch].name}${c.injured ? ' · 부상' : ''}</div></button>`).join('')}</div>
+      <div class="choices">${comps.map((c) => `<button class="choice" data-id="${esc(c.id)}" style="--c:${BRANCH[c.branch].css}"><div class="n">◆ ${esc(c.jobName)} ${esc(c.name)}</div><div class="d">${BRANCH[c.branch].name}${c.persona ? ` · ${esc(c.persona)}` : ''}${c.injured ? ' · 부상' : ''}</div></button>`).join('')}</div>
       <div class="actions"><button class="btn" data-a="no">들이지 않는다</button></div>`);
     m.querySelectorAll('.choice').forEach((b) => { b.onclick = () => { this.closeModal(); g.paused = false; onPick(b.dataset.id); }; });
     m.querySelector('[data-a="no"]').onclick = () => { this.closeModal(); g.paused = false; onDecline?.(); };

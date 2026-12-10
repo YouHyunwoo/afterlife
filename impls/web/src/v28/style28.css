@@ -23,3 +23,4 @@
 .u27m .opt span { color: #c9d2e0; font-size: 13px; }
 .u27m .opt[disabled] { opacity: 0.4; cursor: not-allowed; }
 .u27m .elog { margin-top: 10px; font-size: 13px; line-height: 1.8; color: #d6dbe8; max-height: 180px; overflow: auto; }
+.u28 .persona { color: #ffd27a; font-size: 11px; font-weight: 700; }
