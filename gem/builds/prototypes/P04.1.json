@@ -15,11 +15,51 @@
     "path": "impls/web/src/v28 (?p=p28b)",
     "commit": null
   },
-  "state": "플레이 대기",
+  "state": "채택",
   "runs": [
     "P04.1-r1"
   ],
-  "verdict": null,
-  "decision": null,
+  "verdict": {
+    "result": "통과",
+    "runs": [
+      "P04.1-r1"
+    ],
+    "averages": {
+      "s1": 4.0,
+      "s2": 4.0,
+      "s3": 2.0,
+      "m:만난 NPC 수": 8.0,
+      "m:만난 상황 종류": 4.0,
+      "m:푼 방법 종류": 3.0,
+      "m:구하지 못한 수": 0.0
+    },
+    "checks": [
+      {
+        "cond": "s1>=4",
+        "value": 4.0,
+        "ok": true
+      },
+      {
+        "cond": "s2>=4",
+        "value": 4.0,
+        "ok": true
+      },
+      {
+        "cond": "s3<=2",
+        "value": 2.0,
+        "ok": true
+      },
+      {
+        "cond": "m:만난 NPC 수>=4",
+        "value": 8.0,
+        "ok": true
+      }
+    ],
+    "warnings": []
+  },
+  "decision": {
+    "to": "채택",
+    "reason": "사용자: \"채택하고 다음으로 넘어감\" (판정 통과 1판, 되풀이 문제는 메모대로 나중 구현 때: \"NPC에 따라 행동을 스스로 하게 해서 여러 상황을 만들게 해야함\")"
+  },
   "impact": "✅ 유효"
 }
