@@ -12,6 +12,16 @@ import { Dots } from './dots21.js';
 import { Rise, patchParams } from './rise22.js';
 import { MapArt, Chooser } from './map22.js';
 
+// 울타리 칸이 같은 칸인가: 자리만 가까운 게 아니라 방향·길이도 같아야 한다.
+// (P27: 곧은 칸 자리에 비스듬한 칸이 생기면 가운데가 0.7m밖에 안 떨어져, 옛 칸이 옛 방향 그대로 남아 이음매가 어긋났다)
+function sameSeg(q, p) {
+  if (Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) >= 1.1) return false;
+  if (q.ang == null || p.ang == null) return true;
+  let d = Math.abs(q.ang - p.ang) % Math.PI;
+  d = Math.min(d, Math.PI - d);
+  return d < 0.3 && Math.abs((q.len || 0) - (p.len || 0)) < 0.3;
+}
+
 // P21(99번): 플레이어는 건물 아이콘을 눌러 "짓자"는 신호만 준다. 신호는 큐에 쌓이고 시민이 순서대로 짓는다.
 // 재료가 모자라면 시민이 알아서 나무꾼·석공으로 나뉘어 캔다. 늑대는 낮에 굴에 쌓이고 밤에 쳐들어온다(둘째 밤부터 엘리트).
 // 길드를 지으면 모험가가 와서 마을을 지킨다. 5일을 버티면 통과, 영주관이 무너지면 끝.
@@ -37,7 +47,7 @@ export class Town21 {
 
     this.t = 0;
     // 하루 길이: p.dayLen초(없으면 240). 시계를 빨리 돌리지 않고 낮·밤 시간 자체를 줄인다
-    setDay(params.dayLen ?? 240);
+    setDay(params.dayLen ?? 240, params.lightK ?? 0.75);
     this.speed = 1;
     this.slow = 1;
     this.tempo = params.tempo ?? 1; // 기본 템포(배속 ×1일 때도 이만큼 빠르게 흐른다)
@@ -583,7 +593,7 @@ export class Town21 {
   // 새로 세워야 할 칸 수(이미 선 칸이 그 자리에 있으면 그대로 쓴다)
   fenceNewCount() {
     const built = this.fence.segs.filter((q) => q.built);
-    return this.fencePoints().filter((p) => !built.some((q) => Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 1.1)).length;
+    return this.fencePoints().filter((p) => !built.some((q) => sameSeg(q, p))).length;
   }
 
   // 울타리를 친 뒤 영역이 바뀌었나(새 집이 울타리 밖)
@@ -625,7 +635,7 @@ export class Town21 {
     const segs = [];
     // 그 자리에 이미 선 칸은 그대로 둔다
     for (const p of pts) {
-      const o = old.find((q) => !used.has(q) && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 1.1);
+      const o = old.find((q) => !used.has(q) && sameSeg(q, p));
       if (o) { used.add(o); segs.push(o); continue; }
       segs.push({ pos: p.pos, ang: p.ang, len: p.len, hp: 0, maxHp: this.p.fenceHp ?? 70, built: false, paid: false, work: 0, model: null });
     }

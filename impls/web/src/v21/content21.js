@@ -5,9 +5,9 @@ export let DAY = 240; // 하루 4분
 export let LIGHT = 180; // 밝은 때 3분 + 어두운 때 1분
 export let DUSK = 176; // 시민이 집으로(어둡기 직전)
 // 판마다 하루 길이를 정한다(p.dayLen초). 낮:밤 = 3:1을 지키고, 귀가는 어둡기 4초 전
-export function setDay(day = 240) {
+export function setDay(day = 240, lightK = 0.75) {
   DAY = day;
-  LIGHT = Math.round(day * 0.75);
+  LIGHT = Math.round(day * lightK);
   DUSK = LIGHT - 4;
 }
 
