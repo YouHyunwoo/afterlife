@@ -17,9 +17,12 @@
     "path": "impls/web/src/v26",
     "commit": null
   },
-  "state": "구현 중",
+  "state": "보류",
   "runs": [],
   "verdict": null,
-  "decision": null,
+  "decision": {
+    "to": "보류",
+    "reason": "보류로 닫기 (추천) — 가설이 바뀌었거나 파생 판이 대신 채택됨"
+  },
   "impact": "❌ 낡음"
 }

@@ -15,11 +15,14 @@
     "path": "impls/web/src/v28 (?p=p28)",
     "commit": "4e96dd60"
   },
-  "state": "플레이 대기",
+  "state": "보류",
   "runs": [
     "P04-r1"
   ],
   "verdict": null,
-  "decision": null,
-  "impact": "✅ 유효"
+  "decision": {
+    "to": "보류",
+    "reason": "보류로 닫기 (추천) — 가설이 바뀌었거나 파생 판이 대신 채택됨"
+  },
+  "impact": "❌ 낡음"
 }
