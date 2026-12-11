@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Afterlife · 월드 지형 쇼케이스 (1차판)</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #141a26; overflow: hidden; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #e6e9ef; }
+      #c { display: block; position: fixed; inset: 0; }
+      #panel { position: fixed; left: 12px; top: 12px; width: 268px; max-height: calc(100% - 24px); overflow: auto; background: rgba(12, 16, 26, 0.82); border: 1px solid #2a3346; border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+      #panel.hide { display: none; }
+      #panel h1 { font-size: 15px; margin: 0 0 6px; }
+      #panel h2 { font-size: 12px; color: #9fb0c8; margin: 12px 0 4px; font-weight: 600; letter-spacing: .02em; }
+      #panel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 0; }
+      #panel input[type=number] { width: 84px; background: #1a2233; color: #e6e9ef; border: 1px solid #2a3346; border-radius: 4px; padding: 2px 4px; }
+      #panel select { background: #1a2233; color: #e6e9ef; border: 1px solid #2a3346; border-radius: 4px; padding: 2px 4px; }
+      #panel button { background: #22304a; color: #e6e9ef; border: 1px solid #34466a; border-radius: 4px; padding: 3px 8px; margin: 4px 4px 0 0; cursor: pointer; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      td { padding: 1px 0; } td:last-child { text-align: right; font-variant-numeric: tabular-nums; color: #ffb27a; }
+      .hint { color: #8d9bb3; font-size: 12px; }
+      kbd { background: #1f2738; border: 1px solid #34466a; border-radius: 3px; padding: 0 4px; font-size: 11px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="panel">
+      <h1>월드 지형 쇼케이스 (1차판)</h1><div class="hint"><a style="color:#8fc3ff" href="./showcase-day01.html">← Day01 원본 재구현</a></div>
+      <div class="hint">키: <kbd>P</kbd> 픽셀 · <kbd>N</kbd> 낮/밤 · <kbd>G</kbd> 잎 회전 · <kbd>H</kbd> 패널 · <kbd>R</kbd> 월드 재생성<br>
+        클릭: 지형 = 피해 마크, 나무 = 쓰러짐, 바위 = 파괴. 마우스 이동: 흙먼지(지면), 동심원(물).</div>
+
+      <h2>그래픽 기법 (켜기/끄기)</h2>
+      <label>픽셀 표현 (P) <input type="checkbox" data-k="pixel" /></label>
+      <label>낮 / 밤 (N) <input type="checkbox" data-k="night" /></label>
+      <label>풀 바람 <input type="checkbox" data-k="wind" /></label>
+      <label>나뭇잎 랜덤 회전 (G) <input type="checkbox" data-k="leafRandom" /></label>
+      <label>눈 덮개 <input type="checkbox" data-k="snow" /></label>
+      <label>물 깊이·거품·빛 무늬 <input type="checkbox" data-k="water" /></label>
+      <label>피해 마크 <input type="checkbox" data-k="marks" /></label>
+      <label>흙먼지 (이동) <input type="checkbox" data-k="dust" /></label>
+      <label>굴뚝 연기 <input type="checkbox" data-k="smoke" /></label>
+      <label>창문·수정 Bloom (밤) <input type="checkbox" data-k="bloom" /></label>
+      <label>바위 파괴 방식
+        <select id="rock-mode"><option value="dissolve">Perlin Dissolve</option><option value="sink">Sink</option></select>
+      </label>
+
+      <h2>월드 (지형 노이즈 · 바다 · 강)</h2>
+      <label>시드 <input id="w-seed" type="number" data-world="seed" /></label>
+      <label>주파수 <input id="w-freq" type="number" step="0.005" /></label>
+      <label>능선 강도 <input id="w-ridge" type="number" step="0.1" /></label>
+      <label>강 누적 임계값 <input id="w-threshold" type="number" step="10" /></label>
+      <button id="w-rebuild">재생성</button><button id="w-rand">무작위 시드</button>
+      <div class="hint">값을 바꾼 뒤 재생성을 누른다. 강 임계값이 낮을수록 강이 많다.</div>
+
+      <h2>성능</h2>
+      <table>
+        <tr><td>FPS</td><td id="st-fps">-</td></tr>
+        <tr><td>프레임 시간 (ms)</td><td id="st-ms">-</td></tr>
+        <tr><td>드로콜</td><td id="st-draw">-</td></tr>
+        <tr><td>삼각형</td><td id="st-tri">-</td></tr>
+        <tr><td>나무 / 바위</td><td><span id="st-trees">-</span> / <span id="st-rocks">-</span></td></tr>
+        <tr><td>시드 · 시간대</td><td><span id="st-seed">-</span> · <span id="st-night">낮</span></td></tr>
+      </table>
+    </div>
+    <script type="module" src="/src/showcase/day01/main.js"></script>
+  </body>
+</html>
