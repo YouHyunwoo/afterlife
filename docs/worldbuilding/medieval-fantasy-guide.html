@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>중세 판타지 해부도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 배우는 사람을 위한 차분하고 정돈된 해설서, 게임 개발자에게 바로 쓰이는 깊이
+   IDEA 채색 필사본(illuminated manuscript)의 한 장: 울트라마린·주홍·금박, 그림이 먼저고 글은 그 옆 주석
+   PICTURE 중세 판타지 세계 한 폭의 풍경(성·탑·수도원·마을·숲·던전·용·길), 번호로 장르 요소를 짚음
+   COLOUR 흰 바탕, 울트라마린 주도, 주홍 강조, 금은 표식에만; 밤에는 같은 그림의 야경
+   TYPE Nanum Myeongjo 800(제목) + Noto Sans KR(본문)
+   LAYOUT 제목이 위, 풍경이 전폭, 번호 범례 4열 → 이후 섹션은 그림+글 2열, 600px 아래 1열 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1124);--ink:light-dark(#16151c,#ecebf4);--mut:light-dark(#585766,#a9a9be);
+--blue:light-dark(#1f33a8,#8a9bff);--red:light-dark(#c8361f,#ff7d5f);--gold:light-dark(#a87a12,#e7c25a);
+--surf:light-dark(#eef0fb,#171a38);--line:light-dark(#d9dbea,#2b2e52);
+--sky1:light-dark(#2438b8,#070a22);--sky2:light-dark(#a9b8ff,#283276);--far:light-dark(#8494e4,#2a3370);
+--hill:light-dark(#4f8a4a,#1d3b2a);--tree:light-dark(#2c6236,#132a1d);--rock:light-dark(#575c7c,#262944);
+--stone:light-dark(#eeeae1,#a3a3ba);--shade:light-dark(#bdb8ad,#64657e);--road:light-dark(#dccca4,#5e5747);--sun:light-dark(#f4d35e,#f1e4b0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Nanum Myeongjo","Noto Serif KR",serif;font-weight:800;letter-spacing:-.02em;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.2vw,54px)}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:12px}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--blue)}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;color:var(--mut);max-width:62ch;margin-top:14px}
+.def{display:inline;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--gold) 35%,transparent) 62%);color:var(--ink)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg);position:relative;z-index:5}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);padding:8px 14px;border-radius:999px;font-size:14.5px;min-height:40px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--surf);outline:2px solid transparent}
+@media(min-width:900px){nav.scroll{position:sticky;top:0}}
+.scene{position:relative;aspect-ratio:12/5;background:var(--sky1);overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media(max-width:600px){.scene{aspect-ratio:4/3}}
+.legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--line);border-bottom:1px solid var(--line)}
+.legend div{background:var(--bg);padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start}
+.num{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px;grid-row:span 2}
+.legend b{font-size:16px}.legend span{font-size:14px;color:var(--mut);line-height:1.45}
+@media(max-width:900px){.legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.legend{grid-template-columns:minmax(0,1fr)}}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.alt{background:var(--surf)}
+.formula{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.formula div{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:16px}
+.formula div:last-child{grid-column:1/-1;border:2px solid var(--blue)}
+.formula b{display:block;font-family:"Nanum Myeongjo",serif;font-size:19px;color:var(--blue)}
+.formula div:last-child b{color:var(--red)}
+.formula span{font-size:14.5px;color:var(--mut)}
+@media(max-width:600px){.formula{grid-template-columns:minmax(0,1fr)}}
+.era{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr) minmax(0,2fr);margin-top:18px;border-radius:8px;overflow:hidden;font-size:14px}
+.era div{padding:12px 12px 10px;color:#fff}
+.era div:nth-child(1){background:#6c7392}.era div:nth-child(2){background:var(--blue)}.era div:nth-child(3){background:var(--red)}
+:root .era div:nth-child(2),:root .era div:nth-child(3){color:light-dark(#fff,#0f1124)}
+.era small{display:block;opacity:.9;font-size:13px}
+.eranote{font-size:14px;color:var(--mut);margin-top:8px}
+.tl{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:0 0 18px 22px}
+.tl li::before{content:"";position:absolute;left:-9px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--c,var(--blue));border:3px solid var(--bg)}
+.tl .y{font-weight:700;white-space:nowrap;color:var(--c,var(--blue))}
+.tl .w{font-weight:700}
+.tl .d{display:block;font-size:14.5px;color:var(--mut)}
+.tlkey{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin:4px 0 16px}
+.tlkey i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.quad{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;gap:8px}
+.quad .ax{font-size:13.5px;color:var(--mut);display:flex;align-items:center;justify-content:center}
+.quad .ay{writing-mode:vertical-rl;transform:rotate(180deg);grid-row:1/3}
+.quad .axx{grid-column:2/4;justify-content:space-between}
+.cell{border-radius:10px;padding:16px;border:1px solid var(--line);background:var(--bg)}
+.cell h3{font-size:19px}
+.cell .ex{font-size:14px;color:var(--mut);margin-top:6px}
+.cell p{font-size:15px;margin:0}
+.c1{border-top:5px solid var(--gold)}.c2{border-top:5px solid var(--blue)}.c3{border-top:5px solid #7a7f99}.c4{border-top:5px solid var(--red)}
+.note{border-left:3px solid var(--gold);padding:8px 14px;background:var(--bg);font-size:15px;margin-top:14px;border-radius:0 8px 8px 0}
+.spec{margin-top:26px}
+.spec .bar{height:14px;border-radius:99px;background:linear-gradient(90deg,#7a7f99,var(--blue),var(--red));position:relative;margin:30px 6px 8px}
+.spec .pt{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:var(--bg);border:3px solid var(--ink);transform:translate(-50%,-50%)}
+.spec .labs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:14px}
+.spec .labs div:nth-child(2){text-align:center}.spec .labs div:nth-child(3){text-align:right}
+.spec .labs b{display:block;font-size:15px}
+.pyr{display:grid;gap:6px;justify-items:center}
+.pyr div{border-radius:6px;padding:10px 12px;text-align:center;color:#fff;font-size:14.5px;line-height:1.4}
+.pyr b{display:block;font-size:16px}
+.pyr div:nth-child(1){width:34%;background:var(--red)}
+.pyr div:nth-child(2){width:54%;background:#8a3b7a}
+.pyr div:nth-child(3){width:74%;background:var(--blue)}
+.pyr div:nth-child(4){width:100%;background:#4f5677}
+:root .pyr div:nth-child(1),:root .pyr div:nth-child(3){color:light-dark(#fff,#0f1124)}
+@media(max-width:480px){.pyr div:nth-child(1){width:60%}.pyr div:nth-child(2){width:76%}.pyr div:nth-child(3){width:88%}}
+.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.side div{border:1px dashed var(--mut);border-radius:8px;padding:12px;font-size:14.5px}
+.side b{display:block;font-size:15.5px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:500}
+td:first-child{font-weight:700;white-space:nowrap}
+.myth td:first-child{white-space:normal}
+.myth td:nth-child(2){color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg)}
+.card h3{font-size:18px;color:var(--blue)}
+.card ul{margin:0;padding-left:18px;font-size:15px}
+.card li{margin-bottom:3px}
+.trope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.trope{grid-template-columns:minmax(0,1fr)}}
+.trope div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.trope b{font-size:16.5px}
+.trope span{display:block;font-size:14.5px;color:var(--mut)}
+.trope em{display:block;font-style:normal;font-size:14.5px;margin-top:6px}
+.trope em::before{content:"비틀기  ";color:var(--red);font-weight:700}
+.qs{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:700px){.qs{grid-template-columns:minmax(0,1fr)}}
+.qs label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;min-height:44px}
+.qs input{width:20px;height:20px;margin-top:3px;accent-color:var(--blue);flex:none}
+.qs input:checked+span{color:var(--mut);text-decoration:line-through}
+.qs small{display:block;color:var(--mut);font-size:13.5px;text-decoration:none}
+.prog{display:flex;align-items:center;gap:12px;margin:6px 0 14px;font-size:15px}
+.prog .t{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog .f{height:100%;background:var(--blue);width:0;transition:width .3s}
+.prog button{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+.map{position:relative;aspect-ratio:600/380;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.mlist{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:14.5px}
+.mlist li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.mlist .num{width:26px;height:26px;font-size:13px;grid-row:auto}
+.mlist span{line-height:1.45}
+@media(max-width:480px){.mlist{grid-template-columns:minmax(0,1fr)}}
+.refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.refs{grid-template-columns:minmax(0,1fr)}}
+.ref{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.ref h3{font-size:17.5px;color:var(--blue)}
+.ref .use{font-size:14px;color:var(--mut);margin:0 0 8px}
+.ref ul{margin:0;padding-left:18px;font-size:15px}
+.ref li{margin-bottom:4px}
+.combo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--line);border-radius:10px;overflow:hidden;margin-top:18px}
+.combo div{background:var(--surf);padding:12px 14px;font-size:14.5px}
+.combo b{display:block;font-size:16px}
+@media(max-width:560px){.combo{grid-template-columns:minmax(0,1fr)}}
+.src{font-size:14.5px;columns:2 320px;padding-left:18px}
+.src li{margin-bottom:6px;break-inside:avoid}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--mut);font-weight:500}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:no-preference){#dragon{animation:fly 7s ease-in-out infinite}@keyframes fly{50%{transform:translate(-14px,10px)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:24px">
+  <div class="wrap">
+    <h1>중세 판타지 해부도</h1>
+    <p class="lead"><span class="def">중세 판타지 = 중세 유럽의 사회·기술·풍경을 뼈대로, 마법·괴물·이종족 같은 초자연을 얹은 가상의 세계.</span> 역사 그 자체가 아니라, 기사 로맨스·북유럽 신화·톨킨·D&amp;D를 거치며 굳어진 ‘중세다운 느낌’의 약속 묶음입니다. 아래 풍경의 번호가 그 약속들입니다.</p>
+  </div>
+</header>
+
+<div class="scene" aria-label="중세 판타지 세계의 전형적인 풍경: 성, 마법사의 탑, 수도원, 마을, 숲, 던전, 용, 길">
+<svg id="sc" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice" role="img">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+    <linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hill)"/><stop offset="1" stop-color="var(--tree)"/></linearGradient>
+  </defs>
+  <rect width="1200" height="500" fill="url(#sky)"/>
+  <circle cx="200" cy="105" r="44" fill="var(--sun)" opacity=".95"/>
+  <path d="M0 330 L140 230 L260 300 L380 215 L520 310 L640 250 L760 300 L960 110 L1080 250 L1200 190 L1200 500 L0 500Z" fill="var(--far)" opacity=".85"/>
+  <path d="M960 110 L930 150 L948 145 L960 158 L974 144 L990 152Z" fill="#fff" opacity=".85"/>
+  <path d="M820 400 L900 255 L960 300 L1050 220 L1200 330 L1200 440Z" fill="var(--rock)"/>
+  <path d="M900 255 L960 300 L930 400 L880 400Z" fill="#000" opacity=".18"/>
+  <ellipse cx="898" cy="382" rx="24" ry="18" fill="#08080f"/>
+  <path d="M0 425 Q190 335 340 362 Q470 385 545 348 Q605 318 665 348 Q760 395 880 388 Q1040 378 1200 405 L1200 500 L0 500Z" fill="url(#hl)"/>
+  <path d="M572 500 Q650 455 606 425 Q565 398 612 348" stroke="var(--road)" stroke-width="11" fill="none" stroke-linecap="round"/>
+  <g id="trees"></g>
+  <g id="castle">
+    <rect x="552" y="268" width="116" height="70" fill="var(--stone)"/>
+    <rect x="610" y="268" width="58" height="70" fill="var(--shade)"/>
+    <rect x="590" y="208" width="42" height="64" fill="var(--stone)"/>
+    <rect x="611" y="208" width="21" height="64" fill="var(--shade)"/>
+    <rect x="540" y="236" width="28" height="102" fill="var(--stone)"/>
+    <rect x="652" y="236" width="28" height="102" fill="var(--shade)"/>
+    <polygon points="536,238 554,196 572,238" fill="var(--red)"/>
+    <polygon points="648,238 666,196 684,238" fill="var(--red)"/>
+    <polygon points="586,210 611,168 636,210" fill="var(--red)"/>
+    <line x1="611" y1="168" x2="611" y2="146" stroke="var(--ink)" stroke-width="2"/>
+    <path d="M611 146 L632 152 L611 158Z" fill="var(--sun)"/>
+    <path d="M598 338 L598 312 Q610 296 622 312 L622 338Z" fill="#2a2433"/>
+    <g id="cren" fill="var(--stone)"></g>
+  </g>
+  <g>
+    <rect x="318" y="248" width="28" height="122" fill="var(--stone)"/>
+    <rect x="332" y="248" width="14" height="122" fill="var(--shade)"/>
+    <polygon points="310,252 332,186 354,252" fill="var(--blue)"/>
+    <rect x="326" y="272" width="10" height="16" rx="5" fill="var(--sun)"/>
+    <path d="M300 205 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z M368 190 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z" fill="var(--sun)"/>
+  </g>
+  <g>
+    <rect x="758" y="338" width="64" height="44" fill="var(--stone)"/>
+    <rect x="790" y="338" width="32" height="44" fill="var(--shade)"/>
+    <polygon points="752,340 790,312 828,340" fill="var(--rock)"/>
+    <rect x="768" y="294" width="16" height="46" fill="var(--stone)"/>
+    <polygon points="764,296 776,258 788,296" fill="var(--rock)"/>
+    <path d="M776 258 V242 M770 248 H782" stroke="var(--sun)" stroke-width="3"/>
+    <rect x="800" y="356" width="8" height="14" rx="4" fill="var(--sun)"/>
+  </g>
+  <g id="village"></g>
+  <g id="dragon" fill="var(--red)">
+    <path d="M790 135 Q830 120 870 128 Q890 130 908 118 L903 133 Q882 142 860 141 Q825 147 790 135Z"/>
+    <polygon points="818,131 846,74 860,128"/>
+    <polygon points="836,131 884,90 870,133"/>
+    <path d="M792 135 Q768 142 752 126" stroke="var(--red)" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+  <g id="marks"></g>
+</svg>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<nav class="scroll" aria-label="섹션">
+  <a href="#what">정의</a><a href="#history">계보</a><a href="#genres">하위 장르</a><a href="#society">사회 구조</a><a href="#parts">세계의 부품</a><a href="#tropes">클리셰</a><a href="#myths">통념 vs 실제</a><a href="#build">설계 질문</a><a href="#village">마을 레퍼런스</a><a href="#sources">출처</a>
+</nav>
+
+<section class="band" id="what">
+  <div class="wrap two">
+    <div>
+      <h2>세 겹으로 쌓인 장르</h2>
+      <p>중세 판타지는 하나의 공식 정의가 없습니다. TV Tropes조차 “간결한 정의는 없다”고 정리할 정도입니다. 다만 거의 모든 자료가 공통으로 꼽는 구조는 <b>역사 + 신화 + 상상</b>의 세 겹입니다.</p>
+      <p>중요한 점은 <b>‘중세’가 실제 1000년 전체가 아니라는 것</b>입니다. 판타지가 빌려오는 그림은 대부분 성기·후기 중세(11~15세기)이고, 판금 갑옷이나 화려한 궁정은 그보다도 늦은 14~16세기 모습입니다.</p>
+    </div>
+    <div>
+      <div class="formula">
+        <div><b>중세 역사</b><span>봉건 영주, 성과 장원, 교회, 기사, 길드, 검·활·갑옷 수준의 기술</span></div>
+        <div><b>신화·전설</b><span>아서왕 로맨스, 북유럽 사가, 켈트·게르만 민담의 엘프·드워프·용</span></div>
+        <div><b>판타지 요소</b><span>작동하는 마법, 괴물, 이종족, 예언, 신이 실재하는 세계</span></div>
+        <div><b>= 중세 판타지</b><span>현실이 아닌 ‘2차 세계’에서, 중세다운 질서와 초자연이 공존하는 이야기</span></div>
+      </div>
+      <div class="era" aria-label="중세의 시대 구분">
+        <div>초기 중세<small>476 서로마 멸망 ~ 1000년경</small></div>
+        <div>성기 중세<small>1000 ~ 1300년경</small></div>
+        <div>후기 중세<small>1300 ~ 1500년경</small></div>
+      </div>
+      <p class="eranote">판타지 비주얼의 주 공급원은 파랑·주홍 구간(성기·후기 중세)입니다. 막대 길이는 실제 기간 비율.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="history">
+  <div class="wrap two">
+    <div>
+      <h2>어떻게 지금의 모습이 됐나</h2>
+      <p>오늘날 ‘중세 판타지’ 하면 떠오르는 엘프·드워프·오크·모험가 파티는 <b>톨킨이 문학으로 묶고, D&amp;D가 게임 규칙으로 표준화한 것</b>입니다. 이후의 게임 대부분은 이 표준을 그대로 쓰거나, 의도적으로 비틀어 개성을 만듭니다.</p>
+      <p>톨킨 이전의 뿌리는 중세 기사 로맨스와 북유럽 사가이고, 톨킨 이후의 갈래는 크게 두 방향입니다. 더 웅장하게(에픽), 혹은 더 어둡고 현실적으로(그림다크·다크 판타지).</p>
+      <div class="tlkey" id="tlkey"></div>
+    </div>
+    <ol class="tl" id="tl"></ol>
+  </div>
+</section>
+
+<section class="band" id="genres">
+  <div class="wrap two">
+    <div>
+      <h2>하위 장르 지도: 규모와 톤</h2>
+      <p>‘중세 판타지’ 안에서도 결이 크게 다릅니다. 가장 쓸모 있는 두 축은 <b>이야기의 규모</b>(한 사람의 생존인가, 세계의 운명인가)와 <b>톤</b>(희망적인가, 냉혹한가)입니다.</p>
+      <div class="note"><b>주의: ‘로우 판타지’는 뜻이 둘입니다.</b> 원래는 ‘현실 세계에 마법이 조금 끼어드는 이야기’지만, 게임·커뮤니티에서는 ‘마법이 드물고 현실적인 가상 세계’라는 뜻으로 더 많이 씁니다. 검과 마법을 하이 판타지에 넣느냐도 자료마다 다릅니다. 경계는 흐릿합니다.</div>
+      <div class="spec">
+        <h3>마법의 밀도</h3>
+        <div class="bar"><span class="pt" style="left:8%"></span><span class="pt" style="left:50%"></span><span class="pt" style="left:92%"></span></div>
+        <div class="labs">
+          <div><b>로우 매직</b>마법이 전설·소문 수준. 『얼음과 불의 노래』</div>
+          <div><b>미들</b>마법사는 드물고 두려운 존재. 『위처』</div>
+          <div><b>하이 매직</b>마법이 일상 도구. D&amp;D 『포가튼 렐름』</div>
+        </div>
+      </div>
+    </div>
+    <div class="quad">
+      <div class="ax ay">밝음 ↑ · 톤 · ↓ 어두움</div>
+      <div class="cell c1"><h3>모험·동화풍</h3><p>작은 일행의 여정과 발견. 위험은 있어도 따뜻하다.</p><div class="ex">『호빗』, 『던전밥』</div></div>
+      <div class="cell c2"><h3>하이·에픽 판타지</h3><p>2차 세계, 선과 악의 대결, 세계를 구하는 여정.</p><div class="ex">『반지의 제왕』, 『드래곤 라자』, 드래곤 퀘스트</div></div>
+      <div class="cell c3"><h3>검과 마법 · 다크 판타지</h3><p>한 영웅(또는 반영웅)의 생존과 복수. 폭력·공포가 짙다.</p><div class="ex">『코난』, 『베르세르크』, 다크 소울</div></div>
+      <div class="cell c4"><h3>그림다크 · 정치 판타지</h3><p>왕좌·전쟁·배신. 명확한 선악이 없고 마법은 대개 적다.</p><div class="ex">『얼음과 불의 노래』, 『위처』, 엘든 링</div></div>
+      <div></div>
+      <div class="ax axx"><span>← 개인의 운명</span><span>규모</span><span>세계의 운명 →</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="society">
+  <div class="wrap two">
+    <div>
+      <h2>누가 땅을 갖고, 누가 일하나</h2>
+      <p>중세 판타지 세계의 질서는 <b>봉건제</b>가 기본값입니다. 왕이 영주에게 땅(봉토)을 주고, 영주는 충성과 군역으로 갚고, 그 아래 농민이 일해서 모두를 먹여 살리는 <b>의무의 사슬</b>입니다.</p>
+      <p>중세 사람들 스스로는 사회를 <b>세 신분</b>으로 설명했습니다. 기도하는 자(성직자), 싸우는 자(귀족·기사), 일하는 자(농민·장인). 11세기 이후에는 이 틀 밖에서 <b>도시민·상인·길드</b>가 커졌고, 판타지의 모험가는 대개 이 ‘틀 밖’ 출신입니다.</p>
+      <div class="note">역사학자들은 ‘봉건제’를 하나의 통일된 제도로 보지 않습니다. 지역마다 달랐고, 당대 사람들이 정식 체계로 부른 적도 없습니다. 게임에서는 오히려 이 다양함이 국가별 개성이 됩니다.</div>
+    </div>
+    <div>
+      <div class="pyr" aria-label="봉건 사회 피라미드">
+        <div><b>왕 · 군주</b>명목상 모든 땅의 주인</div>
+        <div><b>대영주 (공작·백작·주교)</b>봉토를 받고 충성·군역을 바침</div>
+        <div><b>기사 · 하급 영주</b>군사력의 중추, 장원을 다스림</div>
+        <div><b>농민 (자유농 ~ 농노)</b>인구의 대다수. 노동·지대·부역을 바치고 보호를 받음</div>
+      </div>
+      <div class="side">
+        <div><b>교회 · 성직자</b>세속 위계와 나란한 또 하나의 권력. 땅·법정·학문을 가짐. 판타지에선 신전·성기사단으로 변주.</div>
+        <div><b>도시민 · 상인 · 길드</b>피라미드 바깥에서 돈과 기술로 성장. 판타지에선 모험가 길드·도둑 길드·마법사 길드로 변주.</div>
+      </div>
+      <div class="scroll" style="margin-top:16px">
+        <table class="stack">
+          <thead><tr><th>계층</th><th>게임에서 주로 맡는 역할</th></tr></thead>
+          <tbody>
+            <tr><td>왕·영주</td><td>퀘스트 의뢰, 세금·영지 관리, 전쟁 선포, 정치 음모</td></tr>
+            <tr><td>기사·성기사</td><td>동료, 라이벌, 정예 적, 명예와 맹세의 드라마</td></tr>
+            <tr><td>성직자</td><td>치유·부활, 신앙 체계, 이단·종교 갈등</td></tr>
+            <tr><td>상인·길드</td><td>상점·제작·경제 루프, 의뢰 게시판</td></tr>
+            <tr><td>농민·마을</td><td>지켜야 할 대상, 소문·정보원, 생활감</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="parts">
+  <div class="wrap">
+    <h2>세계를 이루는 부품</h2>
+    <p>장르의 ‘표준 세팅’은 대체로 아래 부품으로 조립됩니다. 전부 쓸 필요는 없고, 무엇을 <b>빼거나 바꾸는지</b>가 그 세계의 개성이 됩니다.</p>
+    <div class="cards" id="cards"></div>
+    <h3 style="margin-top:30px">전형적인 종족과 그 뿌리</h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>종족</th><th>뿌리</th><th>굳어진 이미지</th><th>비틀어 볼 방향</th></tr></thead>
+        <tbody id="races"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="tropes">
+  <div class="wrap">
+    <h2>자주 보는 클리셰, 그리고 비트는 법</h2>
+    <p>클리셰는 플레이어가 세계를 빨리 이해하게 해 주는 지름길입니다. 문제는 그대로 쓰는 것이 아니라 <b>이유 없이</b> 쓰는 것입니다. 많은 작품이 클리셰를 뒤집어 새로움을 만들고, 그 뒤집기가 다시 새 클리셰가 되기도 합니다.</p>
+    <div class="trope" id="trope"></div>
+  </div>
+</section>
+
+<section class="band" id="myths">
+  <div class="wrap two">
+    <div>
+      <h2>판타지가 만든 ‘가짜 중세’</h2>
+      <p>판타지는 역사서가 아니라서 정확할 의무는 없습니다. 하지만 통념과 실제의 차이를 알면, <b>일부러 고른 설정</b>과 <b>몰라서 생긴 설정</b>을 구분할 수 있습니다.</p>
+      <p>작가들이 자주 쓰는 기준은 <b>‘정확성’보다 ‘진정성’</b>입니다. 모든 사실을 맞출 필요는 없지만, 그 세계 안에서 사람들이 무엇을 먹고, 무엇을 두려워하고, 누구에게 복종하는지가 그럴듯해야 합니다.</p>
+    </div>
+    <div class="scroll">
+      <table class="stack myth">
+        <thead><tr><th>통념</th><th>판타지 속 모습</th><th>실제 중세</th></tr></thead>
+        <tbody id="myth"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="build">
+  <div class="wrap two">
+    <div>
+      <h2>내 세계관 점검표</h2>
+      <p>판타지 작가 패트리샤 렌(Patricia Wrede)의 세계관 질문 목록과 여러 작법 가이드에서 반복되는 질문을 게임 개발용으로 추렸습니다. 답이 없는 칸이 곧 아직 비어 있는 설정입니다.</p>
+      <p>핵심 경고 하나: <b>마법이 존재하면 경제·전쟁·계급이 모두 바뀝니다.</b> “백성이 굶주리느라 바쁜데 왜 고대의 악이 돌아오는 걸 신경 쓰나?”라는 질문에 답할 수 있어야 세계가 살아 보입니다.</p>
+      <div class="prog"><div class="t"><div class="f" id="pf"></div></div><span id="pn">0 / 0</span><button type="button" id="reset">초기화</button></div>
+      <p style="font-size:14px;color:var(--mut)">체크 상태는 이 브라우저에만 저장됩니다.</p>
+    </div>
+    <ul class="qs" id="qs"></ul>
+  </div>
+</section>
+
+<section class="band" id="village">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <h2>마을 이미지 레퍼런스</h2>
+        <p>중세 마을은 집 몇 채가 아니라 <b>먹고사는 구조</b>입니다. 영주 저택과 교회가 중심을 잡고, 길을 따라 늘어선 농가 뒤로 긴 텃밭이 붙고, 그 바깥을 띠 모양으로 나눈 공동 경작지와 목초지·숲이 둘러쌉니다. 오른쪽 배치도는 역사 교과서의 ‘전형적인 장원’ 그림을 단순화한 것입니다.</p>
+        <p>관광지 사진은 대부분 부유한 <b>도시</b>입니다. 농촌 마을의 진짜 모습은 재현 마을과 당대 그림이 더 가깝습니다.</p>
+        <div class="combo">
+          <div><b>배치</b>장원 배치도</div>
+          <div><b>질감</b>실제 마을 · 재현 마을</div>
+          <div><b>분위기</b>컨셉아트 · 게임</div>
+        </div>
+      </div>
+      <div>
+        <div class="map" aria-label="중세 장원 마을 배치도">
+          <svg id="manor" viewBox="0 0 600 380" preserveAspectRatio="xMidYMid meet" role="img"></svg>
+        </div>
+        <ol class="mlist" id="mlist"></ol>
+      </div>
+    </div>
+    <div class="refs" style="margin-top:28px">
+      <div class="ref"><h3>실제 중세 마을 사진</h3><p class="use">재질, 지붕 색, 골목 폭, 사람이 사는 생활감</p><ul>
+        <li><a href="https://www.ricksteves.com/watch-read-listen/read/articles/europes-best-preserved-towns">로텐부르크</a> (독일): 목골조 집 1,300채 이상, 성벽</li>
+        <li><a href="https://www.mightytravels.com/2024/11/exploring-europes-7-best-preserved-medieval-villages---a-historic-journey-through-time/">몽파지에</a> (프랑스): 1284년 계획도시, 격자와 광장</li>
+        <li><a href="https://www.nationalgeographic.com/travel/article/best-of-europe-historic-villages">레보드프로방스 · 라벤햄</a>: 언덕 위 성 아래 마을, 상인 마을</li>
+        <li><a href="https://www.touropia.com/most-beautiful-medieval-cities-in-europe/">카르카손 · 브뤼헤 · 치타델라</a>: 성벽 도시</li>
+      </ul></div>
+      <div class="ref"><h3>마을 배치도</h3><p class="use">게임 맵 설계에 가장 직접적으로 쓰임</p><ul>
+        <li><a href="https://highered.mheducation.com/sites/dl/free/0076632857/314986/Idealized_Diagram_Medieval_Manor.pdf">중세 장원 개념도</a> (McGraw-Hill PDF)</li>
+        <li><a href="https://en.wikipedia.org/wiki/Open-field_system">개방 경지제</a> (Wikipedia, 셰퍼드 역사 지도 수록)</li>
+        <li><a href="https://htt.herefordshire.gov.uk/herefordshires-past/the-medieval-period/villages/planned-villages">계획 마을의 구조</a> (Herefordshire)</li>
+      </ul></div>
+      <div class="ref"><h3>재현된 중세 마을</h3><p class="use">나무·흙·초가로 지은 거칠고 소박한 시골</p><ul>
+        <li><a href="https://en.wikipedia.com/wiki/User:Thypingvinen/sandbox/Middelaldercentret">미델알데르센트레트</a> (덴마크): 1400년경 장터 마을</li>
+        <li><a href="https://www.medieval.eu/the-carolingian-monastery-at-campus-galli/">캄푸스 갈리</a> (독일): 수도원과 마을</li>
+        <li><a href="https://www.guedelon.fr/en/?p=705">게들롱</a> (프랑스): 중세 기술로 짓는 성 건설 현장</li>
+      </ul></div>
+      <div class="ref"><h3>컨셉아트</h3><p class="use">판타지풍 색감과 과장, 게임 에셋으로 옮기는 법</p><ul>
+        <li><a href="https://80.lv/articles/turning-a-2d-concept-into-a-real-time-3d-medieval-village-scene">2D 컨셉 → 실시간 3D 마을</a> (80.lv)</li>
+        <li><a href="https://80.lv/articles/medieval-village-production-guide?amp=1">중세 마을 제작 가이드</a> (80.lv)</li>
+        <li>ArtStation 팩: <a href="https://www.artstation.com/a/31233436">마을</a> · <a href="https://www.artstation.com/marketplace/p/yA26e/200-medieval-style-isometric-house-concept-and-reference">쿼터뷰 집</a> · <a href="https://www.artstation.com/a/51634968">겨울 마을</a> (일부 AI 생성, 구매 전 확인)</li>
+      </ul></div>
+      <div class="ref"><h3>게임</h3><p class="use">플레이어가 마을을 읽는 법: 동선과 랜드마크</p><ul>
+        <li>킹덤 컴: 딜리버런스: 실제 보헤미아 마을 고증</li>
+        <li>매너 로드: 마을이 자라는 구조</li>
+        <li>위처 3 화이트 오차드 · 스카이림 리버우드</li>
+      </ul></div>
+      <div class="ref"><h3>중세 당대 그림</h3><p class="use">당대 사람이 직접 그린 농사·옷·도구</p><ul>
+        <li><a href="https://commons.wikimedia.org/wiki/Category:Tr%C3%A8s_Riches_Heures_du_Duc_de_Berry">『베리 공의 매우 호화로운 기도서』</a> 월별 그림</li>
+        <li><a href="https://commons.wikimedia.org/wiki/Category:Luttrell_Psalter">러트렐 시편집</a>: 농민의 일상</li>
+      </ul></div>
+    </div>
+    <p style="font-size:14px;color:var(--mut);margin-top:12px">이미지 사용권은 확인하지 않았습니다. 참고용으로만 보고, 쓰려면 각 출처의 라이선스를 확인하세요.</p>
+  </div>
+</section>
+
+<section class="band" id="sources">
+  <div class="wrap">
+    <h2>출처</h2>
+    <ol class="src">
+      <li><a href="https://tvtropes.org/pmwiki/pmwiki.php/Main/MedievalEuropeanFantasy">TV Tropes: Medieval European Fantasy</a></li>
+      <li><a href="https://tvtropes.org/pmwiki/pmwiki.php/Main/StandardFantasySetting">TV Tropes: Standard Fantasy Setting</a></li>
+      <li><a href="https://www.worldanvil.com/w/fantasy-kingdom-building/a/defining-medieval-fantasy-article">World Anvil: Defining Medieval Fantasy</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/High_fantasy">Wikipedia: High fantasy</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Tolkien%27s_impact_on_fantasy">Wikipedia: Tolkien's impact on fantasy</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/History_of_fantasy">Wikipedia: History of fantasy</a></li>
+      <li><a href="https://www.masterclass.com/articles/a-complete-overview-of-fantasy-subgenres">MasterClass: Fantasy subgenres</a></li>
+      <li><a href="https://www.gamedeveloper.com/design/what-writers-can-learn-from-the-main-sub-genres-of-fantasy-literature">Game Developer: Sub-genres of fantasy literature</a></li>
+      <li><a href="https://kindlepreneur.com/high-vs-low-fantasy/">Kindlepreneur: High vs low fantasy</a></li>
+      <li><a href="https://courses.lumenlearning.com/suny-worldhistory/chapter/feudalism/">Lumen Learning: Feudalism</a></li>
+      <li><a href="https://www.dbu.edu/mitchell/medieval-resources/medievalmanors.html">DBU: The “Feudalism” model and its limits</a></li>
+      <li><a href="https://www.sfwa.org/?p=1962">SFWA: Fantasy worldbuilding questions, magic</a></li>
+      <li><a href="https://www.sfwa.org/?p=1970">SFWA: Fantasy worldbuilding questions, commerce</a></li>
+      <li><a href="https://www.medievalists.net/2026/10/20-myths-about-the-middle-ages/">Medievalists.net: 20 myths about the Middle Ages</a></li>
+      <li><a href="https://www.writersdigest.com/historical-fiction/6-things-writers-should-know-about-the-middle-ages">Writer's Digest: 6 things writers should know about the Middle Ages</a></li>
+      <li><a href="https://gizmodo.com/10-worst-misconceptions-about-medieval-life-youd-get-fr-1686799982">Gizmodo: Misconceptions about medieval life from fantasy</a></li>
+    </ol>
+    <p style="font-size:14px;color:var(--mut);margin-top:12px">2026년 12월 웹 조사 기준. 작품 연도는 첫 출간·출시 기준입니다.</p>
+  </div>
+</section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* 풍경: 나무·마을·성가퀴·번호 표식 */
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const tree=(x,y,s)=>`<path d="M${x} ${y-46*s} L${x+17*s} ${y} L${x-17*s} ${y}Z" fill="var(--tree)"/><path d="M${x} ${y-46*s} L${x+17*s} ${y} L${x} ${y}Z" fill="#000" opacity=".15"/>`;
+let t='';
+for(let i=0;i<14;i++)t+=tree(20+i*19+rnd()*8,428-i*4+rnd()*10,.8+rnd()*.5);
+for(let i=0;i<9;i++)t+=tree(385+i*17+rnd()*6,400+rnd()*22,.7+rnd()*.5);
+for(let i=0;i<8;i++)t+=tree(1000+i*24+rnd()*8,440+rnd()*14,.8+rnd()*.4);
+$('trees').innerHTML=t;
+let v='';
+[[680,418],[712,428],[744,414],[776,430],[812,420],[700,448],[742,452],[790,456],[836,444]].forEach(([x,y])=>{
+  v+=`<rect x="${x}" y="${y-18}" width="26" height="18" fill="var(--stone)"/><rect x="${x+13}" y="${y-18}" width="13" height="18" fill="var(--shade)"/><polygon points="${x-3},${y-17} ${x+13},${y-31} ${x+29},${y-17}" fill="var(--red)"/>`;
+});
+$('village').innerHTML=v;
+let c='';for(let x=552;x<668;x+=14)c+=`<rect x="${x}" y="260" width="8" height="9"/>`;
+for(let x=590;x<632;x+=12)c+=`<rect x="${x}" y="201" width="7" height="8"/>`;
+$('cren').innerHTML=c;
+
+const L=[
+ ['성','왕과 영주의 권력. 정치·전쟁·퀘스트의 출발점',612,120],
+ ['마법사의 탑','마법과 금지된 지식. 고립된 현자',332,160],
+ ['수도원·신전','신앙과 기록. 치유와 이단',776,214],
+ ['마을','농민과 장인. 지켜야 할 일상',740,372],
+ ['숲·황야','미지의 땅. 요정·짐승·도적',430,340],
+ ['던전','지하의 괴물과 보물. 모험의 무대',898,330],
+ ['용','최상위 괴물. 탐욕·재앙의 상징',846,62],
+ ['길·여관','교역과 여행. 모험가가 모이는 곳',548,452]
+];
+$('marks').innerHTML=L.map((m,i)=>`<g><circle cx="${m[2]}" cy="${m[3]}" r="24" fill="var(--blue)" stroke="#fff" stroke-width="4"/><text x="${m[2]}" y="${m[3]+9}" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" font-family="Noto Sans KR,sans-serif">${i+1}</text></g>`).join('');
+$('legend').innerHTML=L.map((m,i)=>`<div><span class="num">${i+1}</span><b>${esc(m[0])}</b><span>${esc(m[1])}</span></div>`).join('');
+
+/* 계보 */
+const K={src:['#6c7392','중세의 원천'],lit:['var(--gold)','근대 문학'],std:['var(--blue)','장르 표준화'],game:['var(--red)','게임·현대']};
+$('tlkey').innerHTML=Object.values(K).map(k=>`<span><i style="background:${k[0]}"></i>${k[1]}</span>`).join('');
+const TL=[
+ ['src','12~15세기','아서왕과 기사 로맨스','기사도, 성배 탐색, 용과 마법사(멀린). ‘중세다운 모험’의 원형'],
+ ['src','13세기','아이슬란드 사가·에다','엘프(álfar)·드워프(dvergar), 저주받은 보물, 영웅의 운명'],
+ ['lit','1858','조지 맥도널드 『판타스테스』','근대 판타지 문학의 출발점. 톨킨과 C.S. 루이스에게 영향'],
+ ['lit','1896','윌리엄 모리스 『세상 끝의 우물』','가상의 중세 세계를 배경으로 한 초기 판타지 로맨스'],
+ ['lit','1932','로버트 E. 하워드 『코난』','검과 마법(Sword & Sorcery)의 탄생. 개인 영웅의 거친 모험'],
+ ['std','1937 · 1954','톨킨 『호빗』·『반지의 제왕』','2차 세계, 종족·언어·역사까지 설계. 현대 판타지의 표준과 시장을 만듦'],
+ ['std','1974','던전 앤 드래곤(D&D)','종족·직업·레벨·던전·모험가 파티. 톨킨식 세계를 게임 규칙으로'],
+ ['game','1996','『얼음과 불의 노래』 · 디아블로','정치·그림다크의 부상, 어두운 액션 RPG'],
+ ['game','1998','『드래곤 라자』 · 리니지','한국형 중세 판타지의 대중화. 소설과 MMORPG'],
+ ['game','2004 · 2011','월드 오브 워크래프트 · 스카이림 · 다크 소울','오픈월드와 다크 판타지 게임의 정점들'],
+ ['game','2015 · 2022','위처 3 · 엘든 링','로우 매직의 도덕적 회색지대, 신화적 다크 판타지']
+];
+$('tl').innerHTML=TL.map(r=>`<li style="--c:${K[r[0]][0]}"><span class="y">${esc(r[1])}</span> <span class="w">${esc(r[2])}</span><span class="d">${esc(r[3])}</span></li>`).join('');
+
+/* 부품 카드 */
+const CARDS=[
+ ['장소',['성·요새와 왕궁','수도원·신전·대성당','장원·농촌 마을','성벽 도시와 시장','여관·선술집','숲·황야·폐허','던전·지하 묘지·광산']],
+ ['사람과 직업',['왕·영주·귀족 가문','기사·성기사·용병','사제·수도사·이단 심문관','마법사·연금술사·마녀','상인·장인·길드','음유시인·도적·사냥꾼','떠돌이 모험가 일행']],
+ ['기술 수준',['검·창·도끼·활·석궁','사슬 갑옷 → 판금 갑옷','투석기·공성탑, 화약은 없거나 막 등장','말·마차·범선 정도의 이동','물레방아·풍차','필사본, 인쇄술 없음·희귀','문맹이 다수, 글은 권력']],
+ ['마법',['누가 쓸 수 있나: 혈통·학문·신앙·계약','대가: 마나·수명·제물·광기','한계: 무엇을 못 하는가','사회의 시선: 존경·통제·박해','마법 물품: 검·반지·두루마리','신이 실재하나, 기적은 마법과 다른가']],
+ ['경제',['농업 중심, 흉년이 곧 위기','금·은·동화와 물물교환','교역로·항구·대상(隊商)','길드의 독점과 도제제','세금·통행세·십일조','모험가 보상은 누가 내나']],
+ ['믿음과 전설',['다신교·일신교·자연신앙','고대 제국의 몰락과 유적','예언·혈통·잃어버린 왕','악마·언데드·저주','성유물과 순례','멈춘 역사인가, ‘변하는 시대’인가']]
+];
+$('cards').innerHTML=CARDS.map(c=>`<div class="card"><h3>${esc(c[0])}</h3><ul>${c[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+
+const RACES=[
+ ['엘프','게르만·북유럽 민담','장수, 숲, 활, 고고함','몰락한 제국의 후예, 도시 빈민 엘프'],
+ ['드워프','북유럽 신화의 대장장이 난쟁이','광산, 대장장이, 고집, 수염','바다의 조선공 드워프, 장인 길드의 지배자'],
+ ['오크·고블린','영어 고어 ‘orc’, 톨킨이 종족으로 정립','야만, 악의 군대','문화와 명예가 있는 부족 사회'],
+ ['하플링','톨킨의 호빗 → D&D가 이름 변경','작고 소박, 먹보, 의외의 용기','떠돌이 상인 집단, 도시의 정보통'],
+ ['용','유럽 신화·성인 전설','보물을 지키는 탐욕스러운 재앙','멸종 직전의 보호종, 계약을 맺는 고대 군주'],
+ ['인간','—','가장 흔하고 가장 다양한 종족','짧은 수명이 곧 야망과 변화의 동력']
+];
+$('races').innerHTML=RACES.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('');
+
+const TROPES=[
+ ['선택받은 자','평범한 소년이 예언의 영웅이었다','예언이 틀렸거나, 선택받은 자가 조연이다'],
+ ['암흑 군주','세계를 위협하는 절대악','악의 쪽에도 사정과 정치가 있다'],
+ ['모험가 길드','의뢰 게시판에서 일을 받는 직업 모험가','길드가 착취하는 노동조합이거나 국가의 하청'],
+ ['여관에서 시작','낯선 이들이 선술집에서 일행이 된다','여관 자체가 지켜야 할 거점이 된다'],
+ ['중세 정체(停滯)','수천 년 동안 기술이 그대로인 세계','산업혁명 직전, 마법이 기술을 대체 중'],
+ ['마법 검·성물','운명을 쥔 전설의 무기','무기가 저주이거나, 진짜 힘은 평범한 도구에'],
+ ['현자 멘토','회색 수염의 마법사가 길을 알려 준다','멘토가 거짓말을 하거나 일찍 사라진다'],
+ ['선과 악의 종족','엘프는 선, 오크는 악','종족이 아니라 개인과 집단이 선악을 고른다']
+];
+$('trope').innerHTML=TROPES.map(t=>`<div><b>${esc(t[0])}</b><span>${esc(t[1])}</span><em>${esc(t[2])}</em></div>`).join('');
+
+const MYTH=[
+ ['물이 더러워 맥주만 마셨다','모두 에일을 들이킴','물을 일상적으로 마셨다'],
+ ['지구가 평평하다고 믿었다','무지한 민중','교육받은 사람들은 둥글다고 알았다'],
+ ['검은 무거운 쇳덩이','힘으로 내려치는 둔기','장검도 대략 1~1.5kg, 정교한 무기였다'],
+ ['식탁 예절이 없었다','손으로 뜯고 뼈를 던짐','적어도 상류층엔 분명한 예절이 있었다'],
+ ['마녀 화형이 일상','중세 = 마녀사냥','11~12세기엔 드물었고, 마녀사냥의 절정은 근세(16~17세기)'],
+ ['농민은 다 같은 계층','한 덩어리의 가난한 촌민','자유농·농노(빌런) 등 신분이 다양했다'],
+ ['여성은 일하지 않았다','집 안의 공주와 하녀','장인·상인으로 일한 여성이 많았다'],
+ ['정조대','십자군 기사의 아내','대부분 후대가 만든 이야기'],
+ ['모두가 같은 얼굴','단일한 백인 유럽','교역·순례·이주로 다양한 사람들이 있었다']
+];
+$('myth').innerHTML=MYTH.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('');
+
+/* 점검표 */
+const QS=[
+ ['마법은 무엇을 못 하나?','한계가 규칙보다 중요하다'],
+ ['마법의 대가는 무엇인가?','공짜 마법은 긴장을 없앤다'],
+ ['마법이 경제·전쟁을 어떻게 바꾸나?','치유 마법이 있으면 의사는? 화염구가 있으면 성벽은?'],
+ ['사람들은 무엇을 먹고 사나?','식량·흉년·교역로'],
+ ['땅과 권력은 누가 쥐고 있나?','왕, 교회, 길드, 마법사 중 누가 더 센가'],
+ ['사람들은 무엇을 믿나?','신이 실재하는지, 기적의 증거가 있는지'],
+ ['이종족끼리는 어떤 관계인가?','동맹·차별·교역·전쟁의 역사'],
+ ['왜 지금 모험가가 필요한가?','국가가 해결 못 하는 문제가 무엇인가'],
+ ['세계는 변하고 있나?','중세 정체인지, 전환기인지'],
+ ['플레이어가 처음 보는 장소는?','그 한 장소가 세계 전체를 설명하게']
+];
+const KEY='mf-checks';let saved=[];
+try{saved=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){saved=[]}
+$('qs').innerHTML=QS.map((q,i)=>`<li><label for="q${i}"><input type="checkbox" id="q${i}" ${saved.includes(i)?'checked':''}><span>${esc(q[0])}<small>${esc(q[1])}</small></span></label></li>`).join('');
+const upd=()=>{const on=QS.map((_,i)=>$('q'+i).checked?i:-1).filter(i=>i>=0);
+  $('pf').style.width=(on.length/QS.length*100)+'%';$('pn').textContent=on.length+' / '+QS.length;
+  try{localStorage.setItem(KEY,JSON.stringify(on))}catch(e){}};
+$('qs').addEventListener('change',upd);
+$('reset').addEventListener('click',()=>{QS.forEach((_,i)=>$('q'+i).checked=false);upd()});
+upd();
+
+/* 장원 마을 배치도 */
+const strips=(x,y,w,h,n,a,b,horiz)=>{let s='';for(let i=0;i<n;i++){const f=i%2?a:b;
+  s+=horiz?`<rect x="${x}" y="${y+i*h/n}" width="${w}" height="${h/n}" fill="${f}"/>`:`<rect x="${x+i*w/n}" y="${y}" width="${w/n}" height="${h}" fill="${f}"/>`}
+  return s+`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="4 4"/>`};
+const fa='color-mix(in srgb,var(--gold) 55%,var(--bg))',fb='color-mix(in srgb,var(--gold) 30%,var(--hill))';
+const pa='color-mix(in srgb,var(--hill) 45%,var(--bg))';
+let m=`<rect width="600" height="380" fill="color-mix(in srgb,var(--hill) 30%,var(--bg))"/>`;
+seed=11;for(let i=0;i<46;i++)m+=`<circle cx="${8+rnd()*82}" cy="${rnd()*380}" r="${11+rnd()*9}" fill="var(--tree)" opacity="${.75+rnd()*.25}"/>`;
+m+=strips(110,18,300,100,16,fa,fb,false);
+m+=strips(110,262,190,104,9,fa,fb,true);
+m+=`<rect x="312" y="262" width="186" height="104" fill="color-mix(in srgb,var(--road) 55%,var(--bg))"/><rect x="312" y="262" width="186" height="104" fill="none" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="4 4"/>`;
+m+=`<rect x="420" y="18" width="88" height="150" rx="8" fill="${pa}"/>`;
+for(let i=0;i<5;i++)m+=`<ellipse cx="${440+rnd()*50}" cy="${40+rnd()*110}" rx="7" ry="4.5" fill="var(--stone)" stroke="var(--ink)" stroke-opacity=".4"/>`;
+m+=`<path d="M545 0 Q500 110 548 200 Q598 290 560 380" stroke="var(--blue)" stroke-opacity=".55" stroke-width="20" fill="none"/>`;
+m+=`<path d="M92 205 Q300 192 600 206" stroke="var(--road)" stroke-width="11" fill="none"/>`;
+for(let i=0;i<8;i++){const x=196+i*30;if(i===3||i===4)continue;
+  m+=`<rect x="${x}" y="148" width="22" height="42" fill="color-mix(in srgb,var(--hill) 55%,var(--bg))" stroke="var(--ink)" stroke-opacity=".2"/><rect x="${x}" y="178" width="22" height="13" fill="var(--stone)"/><rect x="${x}" y="175" width="22" height="5" fill="var(--red)"/>`;
+  m+=`<rect x="${x}" y="218" width="22" height="40" fill="color-mix(in srgb,var(--hill) 55%,var(--bg))" stroke="var(--ink)" stroke-opacity=".2"/><rect x="${x}" y="218" width="22" height="13" fill="var(--stone)"/><rect x="${x}" y="216" width="22" height="5" fill="var(--red)"/>`}
+m+=`<rect x="290" y="130" width="40" height="40" fill="var(--stone)" stroke="var(--ink)" stroke-opacity=".4"/><rect x="302" y="112" width="16" height="22" fill="var(--shade)"/><polygon points="300,114 310,96 320,114" fill="var(--rock)"/>`;
+m+=`<circle cx="310" cy="236" r="16" fill="${pa}" stroke="var(--ink)" stroke-opacity=".3"/><circle cx="310" cy="236" r="5" fill="var(--blue)"/>`;
+m+=`<rect x="114" y="128" width="72" height="62" rx="4" fill="none" stroke="var(--ink)" stroke-opacity=".5" stroke-width="3"/><rect x="128" y="140" width="44" height="30" fill="var(--stone)"/><rect x="128" y="136" width="44" height="7" fill="var(--red)"/>`;
+m+=`<rect x="512" y="210" width="34" height="24" fill="var(--stone)" stroke="var(--ink)" stroke-opacity=".4"/><circle cx="551" cy="226" r="11" fill="none" stroke="var(--ink)" stroke-width="3" stroke-opacity=".6"/>`;
+const MK=[['영주 저택','담장 안 저택과 직영지(demesne)',150,112],['교회','마을의 중심. 십일조와 기록',310,82],['농가와 텃밭','길을 따라 늘어선 집, 뒤에 긴 텃밭',214,234],['우물·광장','소문과 모임의 장소',346,248],['공동 경작지','띠 모양으로 나눠 경작(돌려짓기)',260,66],['휴경지','올해 쉬는 밭. 가축을 풀어 둠',405,314],['공유 목초지','양·소를 함께 먹이는 땅',464,94],['물레방아','영주 소유. 사용료를 냄',528,262],['숲','땔감·사냥·돼지 방목. 위험한 곳',50,300]];
+$('manor').innerHTML=m+MK.map((k,i)=>`<g><circle cx="${k[2]}" cy="${k[3]}" r="15" fill="var(--blue)" stroke="#fff" stroke-width="3"/><text x="${k[2]}" y="${k[3]+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" font-family="Noto Sans KR,sans-serif">${i+1}</text></g>`).join('');
+$('mlist').innerHTML=MK.map((k,i)=>`<li><span class="num">${i+1}</span><span><b>${esc(k[0])}</b> ${esc(k[1])}</span></li>`).join('');
+}
+</script>
+</body>
+</html>
