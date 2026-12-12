@@ -1,0 +1,172 @@
+/* Day01 쇼케이스 HUD 시안 10종. #hud[data-s] 로 스타일을 고른다. 마우스는 장면으로 통과시킨다. */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);
+  --ink:#f3ead8;--sub:#cdbf9f;--acc:#ffb45a;--accInk:#1c1208;--hp:#e8574a;--off:rgba(0,0,0,.35);--track:rgba(0,0,0,.45);--dg:#9ad26a;--slot:rgba(0,0,0,.35);--icon:#ffd9a0;--dim:rgba(255,255,255,.35)}
+#hud>*{position:absolute}
+#hud .anchor{left:0;top:0;will-change:transform}
+#hud svg.hi{width:1em;height:1em;fill:currentColor;flex:none;vertical-align:-.14em}
+#hud small{display:block;color:var(--sub);font-size:13px;font-weight:500}
+#hud b{font-weight:800}
+.pn{box-sizing:border-box;padding:10px 14px}
+
+/* 공통 배치(모서리) */
+#hud .clock{left:24px;top:22px;display:flex;align-items:center;gap:10px;font-size:18px}
+#hud .clock .sun{font-size:28px;color:#ffcf4a}
+#hud .hp{left:24px;top:96px;min-width:290px}
+#hud .hp .lab{display:flex;justify-content:space-between;font-size:15px;font-weight:700;margin-bottom:6px}
+#hud .hearts{display:flex;gap:3px;font-size:22px}
+#hud .hearts .on{color:var(--hp)} #hud .hearts .off{color:var(--off)}
+#hud .bar{display:block;height:12px;background:var(--track);border-radius:3px;overflow:hidden;min-width:120px}
+#hud .bar i{display:block;height:100%;background:var(--hp)}
+#hud .belly{left:50%;bottom:20px;transform:translateX(-50%)}
+#hud .belly .tt{font-size:14px;font-weight:700;margin-bottom:6px;display:flex;gap:8px;align-items:baseline}
+#hud .belly .tt small{display:inline}
+#hud .belly .row{display:flex;gap:14px}
+#hud .plate{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;text-align:center}
+#hud .plate b{font-size:14px}
+#hud .plate small{font-size:13px}
+#hud .slot{position:relative;width:64px;height:64px;display:grid;place-items:center;background:var(--slot);border-radius:12px;font-size:38px;color:var(--icon)}
+#hud .slot .g{position:absolute;left:6px;right:6px;bottom:5px;height:5px;background:var(--track);border-radius:3px;overflow:hidden}
+#hud .slot .g i{display:block;height:100%;background:var(--dg)}
+#hud .plate.empty .slot,#hud .plate.lock .slot{color:var(--dim)}
+#hud .plate.lock{width:70px}
+#hud .rail{right:24px;top:22px;display:flex;flex-direction:column;gap:6px;font-size:15px;min-width:170px}
+#hud .rail .r{display:flex;align-items:center;gap:8px}
+#hud .rail .r svg{color:var(--acc)}
+#hud .rail .r b{margin-left:auto}
+#hud .prompt{font-size:17px;font-weight:700;white-space:nowrap;display:flex;align-items:center;margin-top:-8px}
+#hud .k{display:inline-grid;place-items:center;min-width:26px;height:26px;margin-right:8px;background:var(--acc);color:var(--accInk);border-radius:6px;font-weight:900}
+#hud .alert{left:50%;top:22px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;font-size:18px}
+#hud .alert>svg{font-size:26px;color:var(--acc)}
+#hud .ring{position:relative;display:inline-grid;place-items:center}
+#hud .ring svg{position:absolute;inset:0}
+#hud .ring circle{fill:none}
+#hud .ring .tr{stroke:var(--track)} #hud .ring .fg{stroke:var(--dg);stroke-linecap:round}
+#hud .ring .in{position:relative;font-size:26px;color:var(--icon);display:grid}
+
+/* 토스트(나무·바위를 부수면) */
+#hud .toasts{right:24px;bottom:150px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#hud .toast{display:flex;gap:8px;align-items:center;font-size:17px;animation:hudIn .25s ease-out}
+#hud .toast svg{font-size:24px}
+#hud .toast.out{opacity:0;transform:translateY(-8px);transition:.5s}
+@keyframes hudIn{from{opacity:0;transform:translateX(20px)}}
+
+/* 수첩 창 */
+#hud .book{left:50%;top:50%;transform:translate(-50%,-50%);width:760px;pointer-events:auto;padding:22px 28px}
+#hud .book .bh{display:flex;justify-content:space-between;align-items:baseline;font-size:22px;margin-bottom:10px}
+#hud .book .cols{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+#hud .book .st{font-size:14px;font-weight:800;color:var(--acc);margin:12px 0 6px;letter-spacing:.04em}
+#hud .book .li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(127,127,127,.3);font-size:15px}
+#hud .book .li>svg{font-size:28px;color:var(--icon)}
+#hud .book .li .bar{width:90px;--hp:var(--dg)}
+#hud .book .li.unk{opacity:.55}
+#hud .book .q{font-size:18px}
+
+/* 선택 막대 */
+#hud-pick{position:fixed;left:50%;bottom:6px;transform:translateX(-50%) translateY(0);z-index:6;display:flex;gap:8px;align-items:center;font:12px "Noto Sans KR",sans-serif;color:#cfd6e0;background:rgba(10,12,18,.72);border:1px solid #2a3346;border-radius:16px;padding:3px 10px;opacity:.35;transition:opacity .2s}
+#hud-pick:hover{opacity:1}
+#hud-pick button{background:#22304a;color:#e6e9ef;border:1px solid #34466a;border-radius:10px;padding:0 8px;cursor:pointer}
+#hud-pick small{color:#8d9bb3}
+#hud .belly{bottom:38px}
+
+/* ================= 1. 양피지·잉크 ================= */
+#hud[data-s=parch]{--ink:#3a2412;--sub:#7a5634;--acc:#8a2a1a;--accInk:#f6e6bc;--hp:#a8301e;--off:#cdb07a;--track:#c9ad74;--dg:#4a7a2a;--slot:transparent;--icon:#4a2a14;--dim:#b49a68;font-family:"Noto Serif KR",serif}
+#hud[data-s=parch] .pn{background:#ead6a6;box-shadow:0 6px 14px rgba(0,0,0,.45);filter:url(#hud-rough)}
+#hud[data-s=parch] .pn::after{content:"";position:absolute;inset:5px;border:1px dashed rgba(70,40,20,.4);pointer-events:none}
+#hud[data-s=parch] .clock{rotate:-1.2deg} #hud[data-s=parch] .hp{rotate:.8deg} #hud[data-s=parch] .rail{rotate:1deg}
+#hud[data-s=parch] .slot{border:1.5px solid #3a2412;border-radius:50% 46% 52% 44%}
+#hud[data-s=parch] .k{border-radius:50%;background:none;color:#3a2412;border:1.5px solid #3a2412}
+#hud[data-s=parch] .clock .sun{color:#b86a1a}
+
+/* ================= 2. 단색 아이콘 원형 ================= */
+#hud[data-s=mono]{--ink:#fff;--sub:rgba(255,255,255,.75);--acc:#fff;--accInk:#111;--track:rgba(255,255,255,.22);--dg:#fff;--icon:#fff}
+#hud[data-s=mono] .pn{text-shadow:0 1px 4px rgba(0,0,0,.9)}
+#hud[data-s=mono] .cluster{left:28px;bottom:30px;display:flex;gap:18px;padding:0}
+#hud[data-s=mono] .cluster .c{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px}
+#hud[data-s=mono] .cluster .c.warn .in{color:#ff8a7a}
+#hud[data-s=mono] .ring svg{filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
+#hud[data-s=mono] .clock{left:auto;right:28px;top:24px;display:block;text-align:right;font-size:24px;font-weight:300}
+#hud[data-s=mono] .clock b{font-weight:400;letter-spacing:.06em}
+#hud[data-s=mono] .alert{top:auto;bottom:150px;font-weight:400;letter-spacing:.1em}
+#hud[data-s=mono] .k{background:none;border:1.5px solid #fff;color:#fff}
+
+/* ================= 3. 디제틱 ================= */
+#hud[data-s=dieg]{--ink:#fff4e0;--sub:#e8d4b4;--acc:#ffb45a;--track:rgba(0,0,0,.5);--dg:#ffb45a;--icon:#ffd9a0}
+#hud[data-s=dieg] .feet{width:120px;text-align:center}
+#hud[data-s=dieg] .feet svg{width:120px;height:44px;display:block}
+#hud[data-s=dieg] .feet ellipse{fill:none;stroke-width:5}
+#hud[data-s=dieg] .feet .tr{stroke:rgba(0,0,0,.45)} #hud[data-s=dieg] .feet .fg{stroke:#ff7a4a;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(255,120,60,.8))}
+#hud[data-s=dieg] .feet b{font-size:14px;text-shadow:0 1px 3px #000}
+#hud[data-s=dieg] .fp{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;text-shadow:0 1px 3px #000;white-space:nowrap}
+#hud[data-s=dieg] .fp .ring{background:radial-gradient(circle,rgba(40,26,16,.85) 55%,transparent 58%);border-radius:50%;box-shadow:0 0 14px rgba(255,150,60,.45)}
+#hud[data-s=dieg] .fp .in{font-size:20px}
+#hud[data-s=dieg] .tag{display:flex;gap:8px;align-items:center;font-size:15px;color:#efe2ff;text-shadow:0 1px 4px #000;border-left:2px solid #b48cff;padding-left:10px;margin-top:-10px}
+#hud[data-s=dieg] .tag small{color:#d6c6f0}
+#hud[data-s=dieg] .tag svg{color:#c8a0ff;font-size:20px}
+#hud[data-s=dieg] .clock{left:50%;transform:translateX(-50%);top:14px;font-size:15px;color:rgba(255,240,220,.9);text-shadow:0 1px 4px #000;letter-spacing:.1em}
+#hud[data-s=dieg] .prompt{text-shadow:0 1px 4px #000}
+
+/* ================= 4. 철 프레임 ================= */
+#hud[data-s=iron]{--ink:#f2ece0;--sub:#c0b8a8;--acc:#e8873a;--accInk:#1c1d20;--hp:#d8483a;--off:#2e3034;--track:#1e1f22;--dg:#e8873a;--slot:#2a2c30;--icon:#f0d4a8;--dim:#5a5c60}
+#hud[data-s=iron] .pn{background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px),linear-gradient(#55585e,#3c3e43);
+  clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.4),inset 0 0 0 2px #26282c;padding:12px 18px}
+#hud[data-s=iron] .slot{border-radius:4px;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.15)}
+#hud[data-s=iron] .bar{border-radius:0;box-shadow:inset 0 1px 2px #000}
+#hud[data-s=iron] .k{border-radius:3px}
+
+/* ================= 5. 나무 창 ================= */
+#hud[data-s=wood]{--ink:#fff4dc;--sub:#ffe0b0;--acc:#ffd25a;--accInk:#4a2c14;--hp:#ff6b5a;--off:#5a3618;--track:#4a2a12;--dg:#9ad26a;--slot:#5e3a1e;--icon:#ffe0a8;--dim:#a8805a}
+#hud[data-s=wood] .pn{border-radius:14px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 22px),linear-gradient(#a8743f,#7a4e26);
+  box-shadow:inset 0 2px 0 rgba(255,220,170,.5),inset 0 -3px 0 rgba(0,0,0,.3),0 5px 0 #4a2c14,0 9px 16px rgba(0,0,0,.45)}
+#hud[data-s=wood] .slot{box-shadow:inset 0 3px 5px rgba(0,0,0,.45)}
+
+/* ================= 6. 모닥불 빛 ================= */
+#hud[data-s=ember]{--ink:#ffe8c0;--sub:#d0a870;--acc:#ffa040;--accInk:#1c1612;--hp:#ff7a4a;--off:#3a2a1a;--track:#0e0a08;--dg:#ffa040;--slot:#2a2016;--icon:#ffc070;--dim:#5a4630}
+#hud[data-s=ember] .pn{background:radial-gradient(ellipse at 50% 140%,rgba(255,140,50,.42),transparent 62%),rgba(24,18,13,.9);border:1px solid #4a3420;border-bottom-color:#ff9a40;border-radius:8px;box-shadow:0 4px 18px rgba(255,130,40,.25),inset 0 -6px 14px rgba(255,130,40,.18)}
+#hud[data-s=ember] .slot{box-shadow:inset 0 -6px 10px rgba(255,130,40,.3)}
+#hud[data-s=ember] .embers{left:30%;right:30%;bottom:0;height:200px}
+#hud[data-s=ember] .embers i{position:absolute;bottom:20px;width:4px;height:4px;border-radius:1px;background:#ffb050;box-shadow:0 0 6px #ff8a30;animation:hudEmber 3s linear infinite;opacity:0}
+@keyframes hudEmber{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(14px,-180px);opacity:0}}
+
+/* ================= 7. 글자만 외곽선 ================= */
+#hud[data-s=bare]{--ink:#fff;--sub:#e6ece6;--acc:#ffe066;--accInk:#10161a;--hp:#ff5a5a;--off:rgba(16,22,26,.7);--track:rgba(16,22,26,.7);--dg:#8fe07a;--slot:rgba(16,22,26,.5);--icon:#ffe0a0}
+#hud[data-s=bare] .pn{padding:4px 6px;text-shadow:2px 0 0 #10161a,-2px 0 0 #10161a,0 2px 0 #10161a,0 -2px 0 #10161a,1px 1px 0 #10161a,-1px -1px 0 #10161a,1px -1px 0 #10161a,-1px 1px 0 #10161a}
+#hud[data-s=bare] .hp{top:70px;display:flex;align-items:center;gap:10px;min-width:0}
+#hud[data-s=bare] .hearts svg{filter:drop-shadow(0 0 1px #10161a) drop-shadow(0 0 1px #10161a)}
+#hud[data-s=bare] .belly{left:24px;transform:none}
+#hud[data-s=bare] .slot{border:2px solid #10161a}
+
+/* ================= 8. 어두운 띠와 금선 ================= */
+#hud[data-s=band]{--ink:#f4ecd8;--sub:#c8b890;--acc:#e6c882;--accInk:#10121e;--hp:#e86a5a;--track:rgba(255,255,255,.15);--dg:#e6c882;--slot:rgba(10,12,24,.5);--icon:#f4dca0;font-family:"Noto Serif KR",serif}
+#hud[data-s=band] .pn{background:linear-gradient(90deg,transparent,rgba(10,12,24,.82) 40px,rgba(10,12,24,.82) calc(100% - 40px),transparent);border-top:1px solid rgba(230,200,130,.75);border-bottom:1px solid rgba(230,200,130,.75);padding:8px 60px;letter-spacing:.04em}
+#hud[data-s=band] .hp{left:0;top:24px;display:flex;align-items:center;gap:14px;min-width:0;padding-left:30px}
+#hud[data-s=band] .hp .bar{width:180px;height:8px;border-radius:0;box-shadow:0 0 0 1px rgba(230,200,130,.6)}
+#hud[data-s=band] .clock{left:auto;right:0;top:24px;padding-right:30px}
+#hud[data-s=band] .rail{right:0;top:auto;bottom:38px;padding-right:30px}
+#hud[data-s=band] .alert{top:160px;font-size:26px;padding:12px 120px}
+#hud[data-s=band] .alert small{text-align:center}
+#hud[data-s=band] .slot{border-radius:0;box-shadow:0 0 0 1px rgba(230,200,130,.7)}
+#hud[data-s=band] .k{border-radius:0;background:none;color:#e6c882;box-shadow:0 0 0 1px #e6c882}
+
+/* ================= 9. 요리 도구 ================= */
+#hud[data-s=cook]{--ink:#3a2410;--sub:#6a4a28;--acc:#c0441e;--accInk:#fff0d8;--hp:#c0441e;--off:#b08a54;--track:#b08a54;--dg:#4e8a34;--icon:#fff3dc;--dim:#a08060}
+#hud[data-s=cook] .pn{background:repeating-linear-gradient(90deg,rgba(120,80,40,.1) 0 1px,transparent 1px 7px),linear-gradient(#e2bf88,#cfa46a);border-radius:18px 18px 22px 22px;box-shadow:inset 0 2px 0 rgba(255,240,210,.6),0 5px 0 #8a6236,0 9px 16px rgba(0,0,0,.45)}
+#hud[data-s=cook] .belly .tt{font-size:16px}
+#hud[data-s=cook] .pot{position:relative;display:block;width:86px;height:70px}
+#hud[data-s=cook] .potI{position:absolute;inset:0;width:86px!important;height:76px!important;color:#2e2620}
+#hud[data-s=cook] .soup{position:absolute;left:18px;right:18px;bottom:12px;background:linear-gradient(#e08a3a,#b85a1e);border-radius:0 0 22px 22px}
+#hud[data-s=cook] .plate:nth-child(2) .soup{background:linear-gradient(#a8507a,#7a2a50)}
+#hud[data-s=cook] .pin{position:absolute;left:0;right:0;top:20px;display:grid;place-items:center;font-size:28px;color:#fff3dc;filter:drop-shadow(0 1px 2px #000)}
+#hud[data-s=cook] .plate.empty .pin,#hud[data-s=cook] .plate.lock .pin{color:#8a7458}
+#hud[data-s=cook] .plate{width:112px}
+
+/* ================= 10. 잿빛 단색과 불씨 ================= */
+#hud[data-s=ash]{--ink:#d8d4cc;--sub:#8a867e;--acc:#ff8a30;--accInk:#141210;--hp:#ff8a30;--off:#3a3834;--track:#141210;--dg:#ff8a30;--slot:#2a2826;--icon:#bdb8ae;--dim:#5a5650}
+#hud[data-s=ash] .pn{background:rgba(30,28,26,.88);border:1px solid #4a4640;border-radius:4px}
+#hud[data-s=ash] .num,#hud[data-s=ash] .rail b{color:#ff8a30}
+#hud[data-s=ash] .plate:not(.empty):not(.lock) .slot{color:#ffb070;box-shadow:inset 0 0 0 1px rgba(255,138,48,.5)}
+#hud[data-s=ash] .alert>svg{color:#ff8a30}
+
+/* 밤에는 판을 조금 더 어둡게 */
+#hud.night .pn{filter:brightness(.88)}
+#hud[data-s=parch].night .pn{filter:url(#hud-rough) brightness(.85)}

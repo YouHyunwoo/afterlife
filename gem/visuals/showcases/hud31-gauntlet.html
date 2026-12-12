@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>P31 HUD 건틀릿 쇼케이스</title>
+<style>
+:root { --bg:#14120f; --panel:#221e19; --edge:#4a4036; --ink:#f3ead8; --muted:#a9a093; --ember:#ffa95c; --red:#e0563f; --ok:#9ccf6a; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; line-height:1.6; padding:32px 40px 80px; }
+h1 { font-family:Batang,"바탕",serif; font-size:30px; margin:0 0 4px; }
+h2 { font-family:Batang,"바탕",serif; font-size:22px; margin:0 0 10px; color:var(--ember); border-bottom:1px solid var(--edge); padding-bottom:6px; }
+h3 { font-size:16px; margin:18px 0 8px; }
+.sub { color:var(--muted); font-size:14px; }
+table { width:100%; border-collapse:collapse; font-size:14px; margin:8px 0 16px; }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--edge); vertical-align:top; }
+th { color:var(--muted); font-weight:600; }
+.tag { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:700; }
+.fail { background:rgba(224,86,63,.18); color:#ff9a8a; border:1px solid #7a2a20; }
+.pend { background:rgba(255,169,92,.14); color:var(--ember); border:1px solid #7a4a20; }
+.pass { background:rgba(156,207,106,.16); color:var(--ok); border:1px solid #3e6a2a; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+figure { margin:0; background:var(--panel); border:1px solid var(--edge); border-radius:8px; padding:8px; }
+figure img { width:100%; display:block; border-radius:4px; }
+figcaption { color:var(--muted); font-size:13px; margin-top:6px; }
+ul { margin:6px 0 6px 18px; padding:0; font-size:14px; }
+li { margin:3px 0; }
+.box { background:var(--panel); border:1px solid var(--edge); border-radius:8px; padding:14px 18px; margin:10px 0; font-size:14px; }
+.note { color:var(--muted); font-size:13px; }
+.score { font-size:40px; font-weight:800; font-family:Batang,serif; }
+/* 단계 전환 */
+.steps { display:flex; gap:8px; margin:22px 0 6px; flex-wrap:wrap; }
+.steps button { font:inherit; font-size:14px; padding:8px 16px; border-radius:999px; border:1px solid var(--edge); background:var(--panel); color:var(--ink); cursor:pointer; }
+.steps button.on { background:linear-gradient(180deg,#c9762f,#8c4a1c); border-color:#e08d4a; color:#fff8ee; font-weight:700; }
+.steps button.todo { opacity:.6; }
+.stage { display:none; margin-top:18px; }
+.stage.on { display:block; }
+.nav { display:flex; justify-content:space-between; margin-top:20px; }
+.nav button { font:inherit; font-size:14px; padding:8px 16px; border-radius:6px; border:1px solid var(--edge); background:var(--panel); color:var(--ink); cursor:pointer; }
+.nav button:disabled { opacity:.35; cursor:default; }
+</style>
+</head>
+<body>
+
+<h1>P31 HUD 건틀릿 쇼케이스</h1>
+<div class="sub">제작 에이전트(sonnet)가 만들고 비평가 에이전트(opus)가 까다롭게 평가하는 반복 기록. 통과 기준: 1~5차는 85점 이상, 6차부터는 사용자가 올린 목표인 95점 이상이고 치명 항목 없음. 상용 게임처럼 보이면 높은 점수를 주도록 기준을 두었다. 아래 버튼으로 단계를 하나씩 본다.</div>
+
+<h2 style="margin-top:26px">요약</h2>
+<table>
+  <tr><th>단계</th><th>제작 결과</th><th>비평 점수</th><th>판정</th><th>핵심 지적</th></tr>
+  <tr><td>1차</td><td>골격 A + 체력 링·수첩·접시·레일 (4 상태)</td><td><span class="score">72</span> / 100</td><td><span class="tag fail">FAIL</span></td><td>Tab 서랍 없음, 월드 라벨 잘림, 빈 수첩 공간, 이모지 의존, 접시 전부 빔, 빨강 규칙 위반</td></tr>
+  <tr><td>2차</td><td>1차 지적 10항목 대응 + Tab 서랍, SVG 아이콘, 채운 접시, 라벨 차폐</td><td><span class="score">79</span> / 100</td><td><span class="tag fail">FAIL</span></td><td>치명 없음. 우측 비네트 사각 경계와 잔여 라벨, 아이콘 형태, 철·양피지 재질 평면성, 수첩 빈 공간</td></tr>
+  <tr><td>3차</td><td>2차 지적 8항목 반영 (비네트 재작성, 아이콘 채움, 색 규칙, 철 clip-path, 가죽 표지, 빈 공간, 버튼 위계, 석쇠 돌판)</td><td><span class="score">82</span> / 100</td><td><span class="tag fail">FAIL</span></td><td>치명 없음. 작은 철판 리벳이 글자에 붙음, 접시 수치 13px, 아이콘 체계 둘로 갈림, 넓은 강화 아이콘 DNA형 잔존, 제목 글꼴 시스템 느낌, 불 앞 연출 약함</td></tr>
+  <tr><td>4차</td><td>3차 지적 8항목 반영 (리벳·수치 정리, 아이콘 한 체계, 수첩 공백, 글꼴, 불 앞 돌판, 버튼 위계, 비네트, 잔여 흔적)</td><td><span class="score">84</span> / 100</td><td><span class="tag fail">FAIL</span></td><td>치명 없음. 우측 안개 위 검은 얼룩(비네트 패치), 리벳 패딩이 뒤 규칙에 덮여 무효, 접시 손잡이 막대, 불씨 미약, 버튼 주 채움 6개</td></tr>
+  <tr><td>5차</td><td>4차 지적 5항목 반영 (검은 패치 제거, 리벳·패딩 정리, 접시 마감, 버튼 위계, 체력 low와 게이지·아이콘 마감)</td><td><span class="score">85</span> / 100</td><td><span class="tag pass">PASS (경계)</span></td><td>치명 없음. 경계선 통과. 우측 안개의 흐린 라벨 흔적이 1순위 감점. 빈 접시 아이콘이 수프 그릇처럼 보임. 철 패널 재질이 납작함. 불씨가 접시 밑에 깔림</td></tr>
+  <tr><td>6차</td><td>목표 95점으로 재개. 배경 라벨 직접 지우기, 돌판이 게이지처럼 읽히는 문제, 빈 접시 아이콘, 철 재질 복원, 불씨, 채움 버튼 하나, 체력 낮음 마감</td><td><span class="tag pend">제작 중</span></td><td><span class="tag pend">대기</span></td><td>-</td></tr>
+</table>
+
+<div class="steps" id="steps">
+  <button data-i="0" class="on">1차 · 72점 FAIL</button>
+  <button data-i="1">2차 · 79점 FAIL</button>
+  <button data-i="2">3차 · 82점 FAIL</button>
+  <button data-i="3">4차 · 84점 FAIL</button>
+  <button data-i="4">5차 · 85점 PASS</button>
+  <button data-i="5" class="todo">6차 · 제작 중</button>
+</div>
+
+<!-- 1차 -->
+<section class="stage on" data-i="0">
+  <h2>1차 · 제작 → 비평</h2>
+  <div class="box">
+    <div class="score">72<span style="font-size:18px;color:var(--muted)"> / 100</span> <span class="tag fail">FAIL</span></div>
+    <h3>상용 수준 판단</h3>
+    <ul>
+      <li>이모지 의존이 커서(70개 안팎) 레일 SVG 하나만 다른 문법으로 튄다.</li>
+      <li>제목 글꼴이 고딕 하나라 수첩이 웹 대시보드처럼 읽힌다.</li>
+      <li>철 프레임이 평면이고, 양피지 결이 모눈종이처럼 보인다.</li>
+      <li>수첩 쪽마다 빈 공간이 커서 완성품이 아니라 틀로 보인다.</li>
+    </ul>
+    <h3>치명 항목</h3>
+    <ul>
+      <li><b>Tab 서랍 상태 없음</b>: 요구한 서랍이 정의되지 않았다.</li>
+      <li><b>월드 라벨 잘림</b>: 배경에 구워진 "바위 언덕 · 단서 2개(갈래" 같은 글자가 잘린 채 남았다.</li>
+    </ul>
+    <h3>잘한 점</h3>
+    <ul>
+      <li>기본 화면의 정보 계층이 정돈됐고 키 안내는 한 줄로 숨겼다.</li>
+      <li>보라는 단서·넓은 강화에만, 주황은 시간·Q·굽기에만 써서 색 역할이 대체로 지켜졌다.</li>
+    </ul>
+  </div>
+  <div class="note">1차 PNG는 2차 제작 때 같은 이름으로 덮어써져 보존되지 않았다. 판정 내용만 남긴다.</div>
+</section>
+
+<!-- 2차 -->
+<section class="stage" data-i="1">
+  <h2>2차 · 제작 → 비평</h2>
+  <div class="box">
+    <div class="score">79<span style="font-size:18px;color:var(--muted)"> / 100</span> <span class="tag fail">FAIL</span></div>
+    <div class="sub" style="margin-top:6px">치명 항목 없음. 엄격히 따져도 요구 4요소와 Tab 서랍, 5개 상태가 모두 있고 글자 크기와 겹침은 기준을 지켰다. 감점은 품질에서 나왔다.</div>
+    <h3>1차 지적 대응</h3>
+    <ul>
+      <li>해결: Tab 서랍, 접시 채움, 체력 링 색 규칙과 모닥불 회피, 넓은 강화 위계, 수치 불일치 대부분</li>
+      <li>부분: 월드 라벨(경계가 딱딱한 사각 패치와 잔여 글자), 빈 공간, 빨강 버튼, 철·양피지 재질, 글꼴, 불 앞 연출</li>
+    </ul>
+    <h3>상용 수준 판단 (세 가지 차이)</h3>
+    <ul>
+      <li><b>아이콘</b>: 1.8px 균일 선의 웹 아이콘 문법. 사슴은 Y자 새총, 멧돼지는 떡, 칼은 깃펜, 넓은 강화는 DNA처럼 읽힌다.</li>
+      <li><b>수첩 내부</b>: 흰 반투명 카드, 알약 칩, 점선 자리 표시. 양피지 위 잉크 장부로 읽히지 않는다.</li>
+      <li><b>철 프레임</b>: 리벳 두 점과 둥근 모서리, 차가운 회색뿐. 빛을 받는 테두리와 긁힘이 없다.</li>
+    </ul>
+    <h3>개선 우선순위 (제작 3차 지시에 반영)</h3>
+    <ul>
+      <li>배경과 비네트 경계, 잔여 라벨 제거</li>
+      <li>아이콘을 채운 실루엣으로 재작성</li>
+      <li>색 규칙 정리(보라 틴트, 보라 열매, 빨강 소제목)</li>
+      <li>철 재질(clip-path, 명암 테, 리벳)</li>
+      <li>수첩을 가죽 표지와 종이 두께가 있는 책으로</li>
+      <li>빈 공간 3곳과 버튼 위계, 불 앞 연출</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 3차 -->
+<section class="stage" data-i="2">
+  <h2>3차 · 제작 → 비평 (82점 FAIL)</h2>
+  <div class="box">
+    <div class="score">82<span style="font-size:18px;color:var(--muted)"> / 100</span> <span class="tag fail">FAIL</span></div>
+    <div class="sub" style="margin-top:6px">치명 없음. 85점선까지 3점 부족. 작은 철판의 리벳이 글자 획에 1~3px로 붙고, 접시 버프 수치가 13px이고, 아이콘이 선형과 실루엣 두 체계로 갈리고, 넓은 강화 아이콘이 DNA처럼 읽힌다. 제목은 여전히 시스템 명조 느낌이다. 불 앞 연출은 정지 화면에서 약하다.</div>
+    <h3>잘한 점</h3>
+    <ul>
+      <li>상태 간 수치가 맞물린다(짐 6/10 = 맡기기 합 6, 정수 4→2·1).</li>
+      <li>멧돼지·열매·약초·정수 아이콘이 다시 그려져 형태가 읽힌다. 수첩의 흰 카드가 잉크 선으로 바뀌었다.</li>
+    </ul>
+  </div>
+  <div class="grid">
+    <figure><img src="../showcases/round3/hud31-final--hud.png" alt="HUD 기본"><figcaption>기본 HUD</figcaption></figure>
+    <figure><img src="../showcases/round3/hud31-final--drawer.png" alt="Tab 서랍"><figcaption>Tab 서랍</figcaption></figure>
+    <figure><img src="../showcases/round3/hud31-final--eat.png" alt="먹기 요리"><figcaption>먹기 · 요리 창</figcaption></figure>
+    <figure><img src="../showcases/round3/hud31-final--camp.png" alt="캠프"><figcaption>캠프 창</figcaption></figure>
+    <figure><img src="../showcases/round3/hud31-final--death.png" alt="죽음"><figcaption>죽음 · 넓은 강화</figcaption></figure>
+  </div>
+</section>
+
+<section class="stage" data-i="3">
+  <h2>4차 · 제작 → 비평 (84점 FAIL)</h2>
+  <div class="box">
+    <div class="score">84<span style="font-size:18px;color:var(--muted)"> / 100</span> <span class="tag fail">FAIL</span></div>
+    <div class="sub" style="margin-top:6px">치명 없음. 85점선까지 1점 부족. 수첩 세 장은 인디 상용작 수준에 가깝다는 평가. 발목은 기본 HUD다. 우측 안개 위 검은 가로 얼룩은 QA에서 반려될 수준이라고 지적했다. 리벳 패딩 규칙이 뒤 선언에 덮여 무효였다. 접시 손잡이 막대가 삐져나오고, 불씨는 정지 화면에서 거의 안 보인다.</div>
+    <h3>잘한 점</h3>
+    <ul>
+      <li>수첩 재구성: 잉크 괘선, 세로 사건 기록, 능력치 줄로 흰 카드 격자가 장부 같은 지면으로 바뀌었다.</li>
+      <li>아이콘 체계가 채움 실루엣 한 문법으로 묶였고 꼬치·칼·모래시계가 잘 읽힌다.</li>
+    </ul>
+  </div>
+  <div class="grid">
+    <figure><img src="../showcases/round4/hud31-final--hud.png" alt="HUD 기본"><figcaption>기본 HUD</figcaption></figure>
+    <figure><img src="../showcases/round4/hud31-final--drawer.png" alt="Tab 서랍"><figcaption>Tab 서랍</figcaption></figure>
+    <figure><img src="../showcases/round4/hud31-final--eat.png" alt="먹기 요리"><figcaption>먹기 · 요리 창</figcaption></figure>
+    <figure><img src="../showcases/round4/hud31-final--camp.png" alt="캠프"><figcaption>캠프 창</figcaption></figure>
+    <figure><img src="../showcases/round4/hud31-final--death.png" alt="죽음"><figcaption>죽음 · 넓은 강화</figcaption></figure>
+  </div>
+</section>
+
+<section class="stage" data-i="4">
+  <h2>5차 · 제작 → 비평 (85점 PASS, 경계)</h2>
+  <div class="box">
+    <div class="score">85<span style="font-size:18px;color:var(--muted)"> / 100</span> <span class="tag pass">PASS (경계)</span></div>
+    <div class="sub" style="margin-top:6px">치명 없음. 85점 기준선에서 통과. 비평가는 우측 안개의 흐린 라벨 흔적을 1순위로 꼽았고, 엄격히 보면 실패로 뒤집힐 수 있는 수준이라고 했다. 빈 접시 아이콘이 수프 그릇처럼 읽히고, 철 패널이 리벳을 잃어 납작해졌고, 불씨는 접시 밑에 깔린다.</div>
+    <h3>잘한 점</h3>
+    <ul>
+      <li>하단 배 칸: 120px 접시, 소화 링, 숯 띠가 '불 앞에서 먹는다'를 기본 화면에서 바로 전달한다.</li>
+      <li>Tab 서랍: 아는 것은 줄로, 모르는 것은 홈 상자의 개수로. 정보를 숨기는 규칙이 시각적으로 명확하다.</li>
+    </ul>
+  </div>
+  <div class="grid">
+    <figure><img src="../showcases/round5/hud31-final--hud.png" alt="HUD 기본"><figcaption>기본 HUD</figcaption></figure>
+    <figure><img src="../showcases/round5/hud31-final--hud-low.png" alt="체력 30% 이하"><figcaption>체력 낮음(2/10)</figcaption></figure>
+    <figure><img src="../showcases/round5/hud31-final--drawer.png" alt="Tab 서랍"><figcaption>Tab 서랍</figcaption></figure>
+    <figure><img src="../showcases/round5/hud31-final--eat.png" alt="먹기 요리"><figcaption>먹기 · 요리 창</figcaption></figure>
+    <figure><img src="../showcases/round5/hud31-final--camp.png" alt="캠프"><figcaption>캠프 창</figcaption></figure>
+    <figure><img src="../showcases/round5/hud31-final--death.png" alt="죽음"><figcaption>죽음 · 넓은 강화</figcaption></figure>
+  </div>
+</section>
+
+<section class="stage" data-i="5">
+  <h2>6차 · 목표 95점으로 재개 (제작 중)</h2>
+  <div class="box">
+    <span class="tag pend">제작 중</span>
+    <div class="sub" style="margin-top:8px">사용자가 목표를 95점 이상으로 올렸다. 5차 비평의 남은 항목에 더해, 오케스트레이터가 찾은 문제(접시 아래 돌판이 진짜 게이지처럼 보이고 실제 소화 링은 거의 안 보임)를 넘겼다. 배경 PNG에서 라벨을 직접 지우고, 철 재질을 베벨과 마모로 되살리고, 펼침마다 채움 버튼을 하나만 남긴다. 결과가 오면 점수와 PNG를 채운다.</div>
+  </div>
+</section>
+
+<div class="nav">
+  <button id="prev" disabled>← 이전 단계</button>
+  <span class="note" id="pos">1 / 5</span>
+  <button id="next">다음 단계 →</button>
+</div>
+
+<h2 style="margin-top:40px;font-size:18px">기준 메모</h2>
+<div class="box">
+  <ul>
+    <li>90~100: 상용 액션·생존 게임 HUD와 나란히 놓아도 이질감이 없음</li>
+    <li>80~89: 상용 수준에 가까움, 사소한 여백·질감만 남음</li>
+    <li>70~79: 아마추어 느낌이 남음</li>
+    <li>69 이하: 가독성 실패, 겹침·잘림, 요구 누락, 분위기 불일치 중 하나</li>
+    <li>PASS = 85점 이상 + 치명 항목 없음 (1~5차)</li>
+    <li>6차부터 PASS = 95점 이상 + 치명 항목 없음</li>
+  </ul>
+</div>
+
+<script>
+(() => {
+  const stages = [...document.querySelectorAll('.stage')];
+  const btns = [...document.querySelectorAll('#steps button')];
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const pos = document.getElementById('pos');
+  let cur = 0;
+  const show = (i) => {
+    cur = Math.max(0, Math.min(stages.length - 1, i));
+    stages.forEach((s, k) => s.classList.toggle('on', k === cur));
+    btns.forEach((b, k) => b.classList.toggle('on', k === cur));
+    prev.disabled = cur === 0;
+    next.disabled = cur === stages.length - 1;
+    pos.textContent = `${cur + 1} / ${stages.length}`;
+  };
+  btns.forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.i))));
+  prev.addEventListener('click', () => show(cur - 1));
+  next.addEventListener('click', () => show(cur + 1));
+  show(0);
+})();
+</script>
+</body>
+</html>

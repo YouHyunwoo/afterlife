@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko" data-s="hud">
+<head>
+<meta charset="utf-8">
+<title>P31 HUD 시안 A · 가장자리 철 프레임</title>
+<style>
+/* 시안 A: 화면 가장자리에 붙이는 철 프레임 HUD. 배 칸은 하단 중앙, 나머지 기록은 우측 레일 + 펼침 서랍. 수치는 예시다. */
+:root { --iron:#1c1e21; --iron2:#2a2d31; --rust:#b5652a; --ember:#ffa95c; --ink:#f3ead8; --muted:#a9a093; --red:#e0563f; --green:#9ccf6a; --violet:#c8a8ff; }
+* { box-sizing: border-box; }
+html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:#000; font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--ink); }
+.stage { position:relative; width:1920px; height:1080px; overflow:hidden; }
+.bg { position:absolute; inset:0; width:1920px; height:1080px; }
+.frame { position:absolute; background:linear-gradient(180deg, rgba(42,45,49,.94), rgba(22,24,27,.92)); border:1px solid #4a4540; border-top:2px solid var(--rust); border-radius:6px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.03); }
+.lbl { font-size:12px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase; }
+.kbd { display:inline-block; min-width:22px; padding:1px 6px; border-radius:4px; border:1px solid #5a5248; border-bottom-width:2px; background:#14161a; color:#f3ead8; font:700 12px/1.4 ui-monospace,Consolas,monospace; text-align:center; }
+
+/* 좌상단: 시각 · 날씨 · 지역 한 줄 */
+.clock { left:20px; top:20px; width:340px; padding:10px 14px; }
+.clock .row { display:flex; justify-content:space-between; align-items:baseline; }
+.clock .day { font-size:26px; font-weight:800; }
+.clock .time { font-size:20px; font-weight:700; color:var(--ember); font-variant-numeric:tabular-nums; }
+.clock .sub { font-size:14px; color:var(--muted); margin-top:4px; }
+.clock .bar { position:relative; height:6px; margin-top:8px; border-radius:3px; background:linear-gradient(90deg,#8a6a3a 0 33%,#8a3a2a 33% 66%,#2c3e6a 66%); }
+.clock .bar i { position:absolute; top:-4px; width:3px; height:14px; background:#fff; border-radius:2px; left:22%; }
+
+/* 좌상단 아래: 체력 · 짐 · 바람 */
+.vit { left:20px; top:128px; width:340px; padding:10px 14px; }
+.hp { display:flex; align-items:center; gap:10px; font-size:14px; }
+.hp .heart { font-size:20px; }
+.hp .seg { flex:1; display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
+.hp .seg i { height:12px; border-radius:2px; background:var(--red); box-shadow:0 0 6px rgba(224,86,63,.5); }
+.hp .seg i.off { background:#3a2a28; box-shadow:none; }
+.vit .meta { display:flex; gap:12px; margin-top:8px; font-size:14px; color:var(--ink); }
+.vit .meta b { color:var(--ember); }
+.vit .wind { margin-top:8px; font-size:13px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+.vit .wind .arr { display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; background:radial-gradient(circle,rgba(255,169,92,.35),rgba(255,169,92,.05)); transform:rotate(-30deg); color:var(--ember); }
+
+/* 우측 레일: 접힌 기록 · Tab으로 서랍 */
+.rail { right:20px; top:20px; width:64px; padding:6px; display:flex; flex-direction:column; gap:6px; }
+.rail .it { height:58px; border-radius:6px; background:rgba(255,255,255,.03); border:1px solid #3c3a36; text-align:center; padding-top:6px; }
+.rail .it .ic { font-size:20px; }
+.rail .it .n { font-size:12px; font-weight:700; color:var(--ink); margin-top:2px; font-variant-numeric:tabular-nums; }
+.rail .it.new { border-color:var(--violet); box-shadow:0 0 10px rgba(200,168,255,.35); }
+.rail .it.new .n { color:var(--violet); }
+.drawer { right:96px; top:20px; width:360px; padding:12px 14px; display:none; }
+.drawer h4 { margin:2px 0 8px; font-size:14px; color:var(--ember); }
+.drawer .dot { display:flex; gap:4px; flex-wrap:wrap; }
+.drawer .dot span { width:26px; height:26px; border-radius:6px; display:grid; place-items:center; font-size:13px; font-weight:800; border:1px dashed #6c6356; color:#8a8074; }
+.drawer .dot span.got { border-style:solid; border-color:var(--violet); background:rgba(200,168,255,.18); color:#fff; }
+.drawer .r { font-size:13px; display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid rgba(255,255,255,.05); }
+.drawer .r span:last-child { color:var(--muted); }
+
+/* 하단 중앙: 배 칸 (소화 링) */
+.belly { position:absolute; left:50%; bottom:58px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:10px; }
+.belly .row { display:flex; gap:10px; align-items:flex-end; }
+.bs { position:relative; width:132px; height:136px; border-radius:12px; background:linear-gradient(180deg,rgba(40,36,32,.95),rgba(16,15,14,.95)); border:1px solid #4a4540; text-align:center; padding-top:8px; }
+.bs .no { position:absolute; left:8px; top:6px; font:700 12px ui-monospace,Consolas,monospace; color:#9c9284; }
+.bs .ring { width:64px; height:64px; margin:4px auto 0; border-radius:50%; position:relative; display:grid; place-items:center;
+  background:conic-gradient(var(--c) calc(var(--p) * 1%), #2b2824 0); }
+.bs .ring::after { content:""; position:absolute; inset:6px; border-radius:50%; background:#15130f; }
+.bs .ring span { position:relative; z-index:1; font-size:28px; }
+.bs .nm { font-size:14px; font-weight:800; margin-top:6px; color:#fff3e0; }
+.bs .pw { font-size:12px; color:var(--c); margin-top:2px; }
+.bs .sk { font-size:12px; color:var(--muted); margin-top:2px; }
+.bs.empty { border-style:dashed; border-color:#7a6650; color:#b8a68c; display:flex; flex-direction:column; justify-content:center; align-items:center; font-size:14px; }
+.bs.lock { width:44px; border-style:dashed; opacity:.5; display:grid; place-items:center; font-size:16px; }
+.bs.raw::before { content:"날것"; position:absolute; right:8px; top:6px; font-size:11px; color:#ff9a8a; }
+.bs.mix::before { content:"섞음"; position:absolute; right:8px; top:6px; font-size:11px; color:#ffd27a; }
+.bs.ready { box-shadow:0 0 14px var(--c); }
+.belly .cap { font-size:14px; color:var(--ink); background:rgba(20,18,16,.85); border:1px solid #4a4540; border-radius:999px; padding:4px 14px; }
+.belly .cap b { color:var(--ember); }
+.prompt { left:50%; bottom:290px; transform:translateX(-50%); padding:8px 16px; font-size:15px; white-space:nowrap; }
+.keys { left:20px; bottom:20px; padding:6px 12px; font-size:13px; color:var(--muted); display:flex; gap:10px; align-items:center; }
+.keys b { color:var(--ink); font-weight:700; }
+
+/* 창: 먹기·요리 · 캠프 · 죽음 */
+.dim { position:absolute; inset:0; background:rgba(4,4,8,.5); display:none; }
+.win { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:980px; padding:20px 24px; display:none; border-top-width:3px; }
+.win .eb { font-size:13px; color:var(--ember); letter-spacing:.06em; }
+.win h2 { margin:6px 0 10px; font-size:22px; }
+.win .note { font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:12px; }
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.row2 { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; background:rgba(255,255,255,.04); border-left:3px solid var(--c); margin-bottom:8px; }
+.row2 .ic { font-size:26px; width:36px; text-align:center; }
+.row2 .tx { flex:1; font-size:14px; }
+.row2 .tx small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+.btn { display:inline-block; padding:7px 12px; border-radius:6px; background:#2c2f34; border:1px solid #5a5248; color:var(--ink); font:inherit; font-size:13px; cursor:default; }
+.btn.p { background:linear-gradient(180deg,#c9762f,#8c4a1c); border-color:#e08d4a; color:#fff8ee; font-weight:700; }
+.btn.off { opacity:.4; }
+.ings { display:flex; gap:8px; margin:6px 0 10px; }
+.ings .ing { width:88px; padding:8px 4px; border-radius:10px; text-align:center; border:1px solid var(--c); background:rgba(255,255,255,.03); font-size:13px; }
+.ings .ing .ic { font-size:26px; }
+.ings .ing.on { background:color-mix(in srgb, var(--c) 25%, transparent); box-shadow:0 0 12px color-mix(in srgb, var(--c) 50%, transparent); }
+.preview { padding:10px 12px; border-radius:8px; border:1px dashed rgba(255,169,92,.5); background:rgba(255,169,92,.07); font-size:14px; min-height:56px; }
+.preview b { color:#ffe0b0; }
+.foot { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+.sr { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.05); }
+.sr small { color:var(--muted); }
+.up { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; margin-bottom:6px; border-radius:8px; background:rgba(255,180,100,.06); border:1px solid rgba(255,180,100,.3); font-size:14px; }
+.up.wide { background:rgba(181,156,240,.08); border-color:rgba(181,156,240,.4); }
+.up .c { color:#ffc890; font-weight:700; font-size:13px; }
+.up.wide .c { color:#d8c8ff; }
+.lose { font-size:14px; line-height:1.7; padding:10px 12px; border-radius:8px; background:rgba(224,86,63,.08); border:1px solid rgba(224,86,63,.35); }
+.keep { font-size:14px; line-height:1.7; padding:10px 12px; border-radius:8px; background:rgba(156,207,106,.08); border:1px solid rgba(156,207,106,.35); margin-top:8px; }
+
+/* 상태별 표시 */
+html[data-s="eat"] .win-eat, html[data-s="eat"] .dim { display:block; }
+html[data-s="camp"] .win-camp, html[data-s="camp"] .dim { display:block; }
+html[data-s="death"] .win-death, html[data-s="death"] .dim { display:block; }
+html[data-s="hud"] .drawer { display:block; }
+html[data-s="hud"] .drawer { display:none; }
+html[data-s="camp"] .hud-prompt, html[data-s="eat"] .hud-prompt, html[data-s="death"] .hud-prompt { display:none; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <img class="bg" src="bg-p31-clean.png" alt="">
+
+  <!-- HUD: 기본 상태 -->
+  <div class="frame clock" id="clock">
+    <div class="row"><span class="day">1일 <span class="lbl">☀ 낮</span></span><span class="time">2:59</span></div>
+    <div class="sub">☀ 맑음 · 🔥 잿더미 들판 · 굴 앞 들판</div>
+    <div class="bar"><i></i></div>
+  </div>
+
+  <div class="frame vit">
+    <div class="hp"><span class="heart">♥</span><div class="seg" id="hpseg"></div></div>
+    <div class="meta"><span>🔸 <b>0</b> 정수</span><span>🪵 <b>3</b> 나무</span><span>짐 <b>1/10</b></span></div>
+    <div class="wind"><span class="arr">➜</span>바람 잔잔 · 냄새 0 · 요리 냄새는 여기서 바람을 탄다</div>
+  </div>
+
+  <div class="frame rail">
+    <div class="it"><div class="ic">👥</div><div class="n">0/2</div></div>
+    <div class="it new"><div class="ic">🔎</div><div class="n">0/8</div></div>
+    <div class="it"><div class="ic">📖</div><div class="n">0/6</div></div>
+    <div class="it"><div class="ic">📓</div><div class="n">Tab</div></div>
+  </div>
+
+  <div class="frame drawer" id="drawer">
+    <h4>🔎 단서 · 지역</h4>
+    <div class="r"><span>🔥 잿더미 들판</span><span>열림</span></div>
+    <div class="r"><span>⛰ 바위 언덕</span><span>🔒 갈래 A 0/2</span></div>
+    <div class="r"><span>🌫 안개 늪</span><span>🔒 갈래 B 0/2</span></div>
+    <div class="dot" style="margin-top:8px"><span>A</span><span>A</span><span>A</span><span>A</span><span>B</span><span>B</span><span>B</span><span>B</span></div>
+  </div>
+
+  <div class="frame keys hud-prompt"><span><b>WASD</b> 이동</span><span><b>클릭</b> 베기</span><span><b>Q</b> 먹기</span><span><b>C</b> 요리</span><span><b>Z</b> 잠</span><span><b>1~6</b> 기술</span><span><b>Tab</b> 수첩</span><span><b>H</b> 키 안내</span></div>
+
+  <div class="frame prompt hud-prompt">
+    <span class="kbd">E</span> 굴 · 캠프 <span style="color:var(--muted)">맡기기 · 좁은 강화 · 동료 · <span class="kbd">C</span> 부엌 · <span class="kbd">Z</span> 잠</span>
+  </div>
+
+  <div class="belly" id="belly">
+    <div class="cap">지금 힘 <b>없음</b> · 배가 비었다 — <span class="kbd">Q</span> 먹기 · 짐 1/10 🦌 날 사슴 1</div>
+    <div class="row">
+      <div class="bs empty"><span class="no">1</span>빈 칸</div>
+      <div class="bs empty"><span class="no">2</span>빈 칸</div>
+      <div class="bs empty"><span class="no">3</span>빈 칸</div>
+      <div class="bs lock">🔒</div>
+    </div>
+  </div>
+
+  <!-- 먹기 · 요리 창 -->
+  <div class="dim"></div>
+  <div class="frame win win-eat">
+    <div class="eb">🍖 먹기 <span class="kbd">Q</span> · 🔥 요리 <span class="kbd">C</span> — 한 창에서 고르고 굽는다</div>
+    <h2>무엇을 배에 담을까 <span style="font-size:14px;color:var(--muted)">· 배 0/3</span></h2>
+    <div class="note">날것: 힘 ×2 · 탈 위험 약초 없이는 있음 · 섞은 요리는 두 힘이 한 칸에 각 ×0.8 · 동료에게 주면 그 동료가 세진다</div>
+    <div class="cols">
+      <div>
+        <div class="row2" style="--c:#ffb860"><span class="ic">🦌</span><span class="tx"><b>사슴 구이</b><small>공격 +12% · 기술 돌진 · 오래 간다</small></span><span class="btn p">내가 먹는다</span></div>
+        <div class="row2" style="--c:#ff7a6a"><span class="ic">🐗</span><span class="tx"><b>날 멧돼지</b> <span style="font-size:11px;color:#ff9a8a">날것</span><small>힘 ×2 · 탈 위험 · 짐 +6 (타기)</small></span><span class="btn p">내가 먹는다</span></div>
+        <div class="row2" style="--c:#b8f070"><span class="ic">🫐</span><span class="tx"><b>열매 섞음 요리</b><small>재생 +0.6/초 · 칸 소화 약함</small></span><span class="btn">동료에게 주기</span></div>
+      </div>
+      <div>
+        <div class="lbl" style="margin-bottom:6px">🔥 요리 — 둘 고르면 섞기 · 하나면 구이</div>
+        <div class="ings">
+          <div class="ing on" style="--c:#ff7a6a"><div class="ic">🐗</div>날 멧돼지<br><small style="color:var(--muted)">×1</small></div>
+          <div class="ing" style="--c:#b8f070"><div class="ic">🫐</div>열매<br><small style="color:var(--muted)">×2</small></div>
+          <div class="ing" style="--c:#7fb0ff"><div class="ic">🌿</div>약초<br><small style="color:var(--muted)">×1</small></div>
+        </div>
+        <div class="preview"><b>🐗 + 🫐 → ❔ 처음 보는 조합 — 무엇이 될까?</b><br><small style="color:var(--muted)">힘 섞기 · 냄새 ×1.4 (바람을 탄다) · 굽는 동안 밤 습격 위험 ↑</small></div>
+      </div>
+    </div>
+    <div class="foot"><span class="btn">닫기 Esc</span><span class="btn p">굽는다</span></div>
+  </div>
+
+  <!-- 캠프 창 -->
+  <div class="frame win win-camp">
+    <div class="eb">⛺ 굴 · 캠프 · 죽으면 여기서 깨어난다</div>
+    <h2>쉬어 가는 곳 <span style="font-size:14px;color:var(--muted)">· 🔸 정수 4</span></h2>
+    <div class="cols">
+      <div>
+        <div class="lbl" style="margin-bottom:6px">📦 맡기기 — 죽어도 남는다</div>
+        <div class="sr"><span>🦌 사슴 고기</span><span><small>짐 2 · 맡김 0</small> <span class="btn">맡기기</span> <span class="btn off">찾기</span></span></div>
+        <div class="sr"><span>🫐 열매</span><span><small>짐 1 · 맡김 3</small> <span class="btn">맡기기</span> <span class="btn">찾기</span></span></div>
+        <div class="lbl" style="margin:12px 0 6px">⛺ 기다리는 동료</div>
+        <div class="sr"><span>🏹 사냥꾼</span><span class="btn">데려간다</span></div>
+        <div class="note" style="margin-top:8px"><span class="kbd">C</span> 부엌 요리 · 냄새 ×0.4 · <span class="kbd">Z</span> 잠</div>
+      </div>
+      <div>
+        <div class="lbl" style="margin-bottom:6px">🔧 좁은 강화 — 이 캠프에서</div>
+        <div class="up"><span>🍖 <b>배 칸 +1</b> <small style="color:var(--muted)">배가 한 칸 더 열린다</small></span><span class="c">🔸4 · 0/1</span></div>
+        <div class="up"><span>🔪 <b>베기 속도</b> <small style="color:var(--muted)">공격 +8%</small></span><span class="c">🔸2 · 1/3</span></div>
+        <div class="up"><span>🔥 <b>부엌 냄새 줄이기</b> <small style="color:var(--muted)">캠프 요리 냄새 ×0.4 → ×0.3</small></span><span class="c">🔸3 · 0/2</span></div>
+      </div>
+    </div>
+    <div class="foot"><span class="btn">닫기 Esc</span></div>
+  </div>
+
+  <!-- 죽음 창 -->
+  <div class="frame win win-death" style="border-top-color:#b59cf0">
+    <div class="eb">💀 2일 · 쓰러졌다</div>
+    <h2>정신이 흐려지는 동안 몸이 기억한다</h2>
+    <div class="cols">
+      <div>
+        <div class="lose">잃는 것: 배 속 2칸 · 재료 3 · 요리 1<br>동료(🏹 사냥꾼)는 흩어진다 · 그동안 굴마다 마물이 는다</div>
+        <div class="keep">남는 것: 🔸 정수 · 요리책 · 단서 · 캠프 · 맡긴 재료 · 길들인 레벨</div>
+      </div>
+      <div>
+        <div class="lbl" style="margin-bottom:6px">🌌 넓은 강화 — 죽어야 얻는 큰 그림 · 🔸 정수 4</div>
+        <div class="up wide"><span>🧬 <b>배 칸 소화 느리게</b> <small style="color:var(--muted)">모든 칸 -15% 속도</small></span><span class="c">🔸5</span></div>
+        <div class="up wide"><span>🐾 <b>길들이기 조건 열림</b> <small style="color:var(--muted)">좋아하는 먹이 한 번 더 알려 줌</small></span><span class="c">🔸3</span></div>
+      </div>
+    </div>
+    <div class="foot"><span class="btn">여기서 끝내고 설문</span><span class="btn p">⛺ 굴에서 깨어난다</span></div>
+  </div>
+</div>
+
+<script>
+// 상태 전환: ?s=hud | eat | camp | death  (스크린샷용)
+document.documentElement.dataset.s = new URLSearchParams(location.search).get('s') || 'hud';
+// 체력 칸 10개 예시 (7/10)
+document.getElementById('hpseg').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < 7 ? '' : 'off'}"></i>`).join('');
+</script>
+</body>
+</html>

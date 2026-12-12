@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>픽셀 3D 세계용 HUD 스타일 20종</title>
+<!--
+  3D 픽셀 세계(저해상도로 렌더한 3D) 위에 올릴 픽셀 HUD 20종 비교 시안.
+  화면은 640x360 원본 해상도로 그리고, PNG는 3배 최근접 확대(1920x1080)로 만든다.
+  그래서 글자·테두리·아이콘이 모두 세계와 같은 크기의 픽셀이 된다.
+  ?st=1..20 스타일, ?bg=day|night 배경(낮: 사용자 레퍼런스 화면, 밤: P31 모닥불 장면을 픽셀로 줄인 것).
+  아이콘은 이 파일의 격자 문자열로 직접 찍었다.
+-->
+<style>
+html,body{margin:0;width:640px;height:360px;overflow:hidden;background:#000}
+body{position:relative;font:10px/1.2 "Galmuri9",monospace;color:var(--ink);-webkit-font-smoothing:none;font-smooth:never;text-rendering:optimizeSpeed}
+.bg{position:absolute;inset:0;background:var(--bgimg) 0 0/640px 360px no-repeat;image-rendering:pixelated}
+.hud>*{position:absolute}
+.hidden{display:none!important}
+.big{font-size:20px;line-height:20px}
+small{font-size:10px;color:var(--sub)}
+svg.px{display:inline-block;vertical-align:top;shape-rendering:crispEdges;flex:none}
+.ol{filter:drop-shadow(1px 0 0 var(--io)) drop-shadow(-1px 0 0 var(--io)) drop-shadow(0 1px 0 var(--io)) drop-shadow(0 -1px 0 var(--io))}
+
+/* 픽셀 판: 모서리 한 칸이 빠진 1px 테두리 + 안쪽 밝은 윗줄·어두운 아랫줄 + 2px 그림자 */
+.pn{background:var(--pf);color:var(--ink);padding:4px 6px;
+  box-shadow:0 -1px 0 var(--pb),0 1px 0 var(--pb),-1px 0 0 var(--pb),1px 0 0 var(--pb),inset 0 1px 0 var(--hi),inset 0 -1px 0 var(--lo),0 3px 0 rgba(0,0,0,.35)}
+.row{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.k{display:inline-block;background:var(--acc);color:var(--accInk);padding:0 3px;margin-right:4px;box-shadow:0 1px 0 var(--lo)}
+.bar{height:5px;background:var(--track);box-shadow:0 0 0 1px var(--pb);position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--hp)}
+.bar i::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,.45)}
+.hearts{display:flex;gap:1px}
+.slot{width:22px;height:22px;display:grid;place-items:center;background:var(--slot);position:relative;
+  box-shadow:0 -1px 0 var(--pb),0 1px 0 var(--pb),-1px 0 0 var(--pb),1px 0 0 var(--pb),inset 0 1px 0 var(--slotHi,rgba(255,255,255,.12))}
+.slot .g{position:absolute;left:2px;right:2px;bottom:2px;height:2px;background:var(--track)}
+.slot .g i{position:absolute;left:0;top:0;bottom:0;background:var(--dg)}
+.slot .n{position:absolute;left:1px;top:0;font-size:10px;line-height:10px;color:var(--sub)}
+.slot.dim svg{opacity:.45}
+.belly{display:flex;gap:4px;align-items:flex-start}
+.belly .cell{display:flex;flex-direction:column;align-items:center;gap:2px;width:44px}
+.belly .cell b{font-weight:normal;font-size:10px;line-height:10px;white-space:nowrap}
+.rail{display:flex;flex-direction:column;gap:2px}
+
+/* =============== 1. 양피지·잉크 =============== */
+[data-st="1"] .pn{background:var(--pf);box-shadow:none;clip-path:polygon(0 2px,3px 0,30% 1px,60% 0,calc(100% - 2px) 1px,100% 3px,calc(100% - 1px) 50%,100% calc(100% - 2px),calc(100% - 3px) 100%,50% calc(100% - 1px),2px 100%,0 calc(100% - 3px),1px 50%)}
+[data-st="1"] .pn::after{content:"";position:absolute;inset:2px;outline:1px dashed rgba(70,40,20,.35);pointer-events:none}
+[data-st="1"] .slot{background:transparent;box-shadow:0 0 0 1px var(--ink)}
+/* =============== 2. 단색 아이콘 원형 =============== */
+[data-st="2"] .pn{background:none;box-shadow:none;padding:0;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000}
+/* =============== 3. 고딕 미니멀 =============== */
+[data-st="3"] .pn{background:none;box-shadow:none;padding:0;text-shadow:1px 1px 0 #000}
+[data-st="3"] .bar{height:3px;box-shadow:0 0 0 1px #000,0 0 0 2px var(--pb)}
+[data-st="3"] .slot{background:rgba(8,6,4,.8);box-shadow:0 0 0 1px var(--pb)}
+[data-st="3"] .alert{background:linear-gradient(90deg,transparent,rgba(0,0,0,.75) 25%,rgba(0,0,0,.75) 75%,transparent);box-shadow:0 -1px 0 var(--pb),0 1px 0 var(--pb);padding:4px 0;width:400px;text-align:center}
+/* =============== 4. 디제틱 =============== */
+[data-st="4"] .pn{background:none;box-shadow:none;padding:0;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000}
+/* =============== 5. 반투명 단축 칸 =============== */
+[data-st="5"] .pn{background:rgba(10,10,12,.62);box-shadow:0 0 0 1px rgba(255,255,255,.28)}
+[data-st="5"] .slot{background:rgba(10,10,12,.62);box-shadow:0 0 0 1px rgba(255,255,255,.28);width:24px;height:24px}
+[data-st="5"] .slot.sel{box-shadow:0 0 0 1px #ffd27a,0 0 0 2px rgba(0,0,0,.6)}
+/* =============== 6. 철 프레임 =============== */
+[data-st="6"] .pn{background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px),var(--pf)}
+[data-st="6"] .pn::before,[data-st="6"] .pn::after{content:"";position:absolute;top:2px;width:2px;height:2px;background:#a8a49c;box-shadow:0 1px 0 #2a2826}
+[data-st="6"] .pn::before{left:2px}[data-st="6"] .pn::after{right:2px}
+[data-st="6"] .pn{padding-left:7px;padding-right:7px}
+/* =============== 7. 나무 창 =============== */
+[data-st="7"] .pn{background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,transparent 1px 6px),var(--pf)}
+/* =============== 8. 룬 석판 =============== */
+[data-st="8"] .pn{background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.08) 0 1px,transparent 1px) 0 0/7px 5px,var(--pf);clip-path:polygon(2px 0,calc(100% - 3px) 0,100% 2px,100% calc(100% - 2px),calc(100% - 2px) 100%,3px 100%,0 calc(100% - 3px),0 2px)}
+[data-st="8"] .glow{color:#ffb050;text-shadow:0 0 0 #ffb050,1px 0 0 rgba(255,120,40,.5),-1px 0 0 rgba(255,120,40,.5)}
+/* =============== 9. 어두운 고전 창(이중 테) =============== */
+[data-st="9"] .pn{box-shadow:0 -1px 0 #000,0 1px 0 #000,-1px 0 0 #000,1px 0 0 #000,inset 0 0 0 1px var(--pb),inset 0 0 0 2px #000,inset 0 0 0 3px var(--hi),0 3px 0 rgba(0,0,0,.4);padding:6px 8px}
+/* =============== 10. 가죽 배낭 =============== */
+[data-st="10"] .pn{box-shadow:0 -1px 0 var(--pb),0 1px 0 var(--pb),-1px 0 0 var(--pb),1px 0 0 var(--pb),0 3px 0 rgba(0,0,0,.35);outline:1px dashed #e8c48a;outline-offset:-3px;padding:6px 8px}
+/* =============== 11. 모닥불 빛 =============== */
+[data-st="11"] .pn{background:linear-gradient(0deg,rgba(255,140,50,.28),transparent 60%),var(--pf);box-shadow:0 -1px 0 var(--pb),0 1px 0 #ff9a40,-1px 0 0 var(--pb),1px 0 0 var(--pb),0 2px 0 rgba(255,140,50,.35)}
+[data-st="11"] .ember{position:absolute;width:1px;height:1px;background:#ffb050}
+/* =============== 12. 판화 2톤 =============== */
+[data-st="12"] .pn{box-shadow:0 0 0 2px #000,0 0 0 3px var(--pb),3px 4px 0 2px #000}
+[data-st="12"] .slot{box-shadow:0 0 0 2px #000}
+/* =============== 13. 탐험 지도 =============== */
+[data-st="13"] .pn{background:radial-gradient(circle,rgba(110,70,30,.25) 0 1px,transparent 1px) 0 0/5px 5px,var(--pf);outline:1px dashed rgba(110,70,30,.6);outline-offset:-3px;padding:6px 8px}
+/* =============== 14. 천 깃발(세로로 매달림) =============== */
+[data-st="14"] .ban{clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 6px),0 100%);padding-bottom:10px!important;box-shadow:inset 0 1px 0 var(--hi),inset 2px 0 0 rgba(0,0,0,.15),inset -2px 0 0 rgba(0,0,0,.15)}
+/* =============== 15. 글자만 외곽선 =============== */
+[data-st="15"] .pn{background:none;box-shadow:none;padding:0;text-shadow:1px 0 #10161a,-1px 0 #10161a,0 1px #10161a,0 -1px #10161a,1px 1px #10161a,-1px 1px #10161a,1px -1px #10161a,-1px -1px #10161a}
+[data-st="15"] .slot{background:rgba(16,22,26,.55)}
+/* =============== 16. 어두운 띠와 금선 =============== */
+[data-st="16"] .pn{background:linear-gradient(90deg,transparent,rgba(10,12,24,.85) 10px,rgba(10,12,24,.85) calc(100% - 10px),transparent);box-shadow:0 -1px 0 var(--pb),0 1px 0 var(--pb);padding:3px 14px}
+[data-st="16"] .slot{box-shadow:0 0 0 1px var(--pb)}
+/* =============== 17. 구슬 =============== */
+[data-st="17"] .strip{background:repeating-linear-gradient(90deg,rgba(0,0,0,.15) 0 1px,transparent 1px 4px),var(--pf)}
+/* =============== 18. 요리 도구 =============== */
+[data-st="18"] .pn{background:repeating-linear-gradient(90deg,rgba(120,80,40,.12) 0 1px,transparent 1px 5px),var(--pf)}
+/* =============== 19. 잿빛 단색 + 불씨 =============== */
+[data-st="19"] .pn{background:rgba(28,26,24,.88)}
+/* =============== 20. 매달린 나무 팻말 =============== */
+[data-st="20"] .hang::before,[data-st="20"] .hang::after{content:"";position:absolute;top:-40px;width:1px;height:40px;background:#c8a878;box-shadow:1px 0 0 #6a5030}
+[data-st="20"] .hang::before{left:6px}[data-st="20"] .hang::after{right:6px}
+[data-st="20"] .pn{background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),var(--pf)}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="hud" id="hud"></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const st = Math.min(20, Math.max(1, +(Q.get('st') || 1)));
+const bgName = Q.get('bg') === 'night' ? 'night' : 'day';
+document.documentElement.dataset.st = st;
+const root = document.documentElement.style;
+root.setProperty('--bgimg', `url(bg-px-${bgName}.png)`);
+// 장면 좌표(640x360): 캐릭터, 상호작용 대상, 모닥불
+const SCN = bgName === 'day'
+  ? {cx:430, cy:190, tx:462, ty:150, fx:395, fy:230}
+  : {cx:317, cy:172, tx:317, ty:150, fx:315, fy:135};
+
+/* ---------- 픽셀 아이콘(격자 문자열) ---------- */
+const ICON = {
+  heart:[".##.##.","#+#####","#######",".#####.","..###..","...#..."],
+  heartO:[".##.##.","#.....#","#.....#",".#...#.","..#.#..","...#..."],
+  roast:[".##.##.##.","s#+s#+s#+s",".##.##.##."],
+  berry:["....g...","...g....",".##.##..","#+##+##.","#######.",".##+##..","..###...","........"],
+  plate:["..####..",".#....#.","#..ww..#",".#....#.","..####.."],
+  lock:["..###..",".#...#.",".#...#.","#######","###+###","###.###","#######"],
+  clue:[".###....","#+..#...","#...#...","#...#...",".###s...","....ss..",".....ss.","......s."],
+  mate:["..###..","..#+#..","..###..",".......",".#####.","#######","#######"],
+  fire:["...#...","...##..","..###..",".##+##.",".#+++#.","##+y+##","##+y+##",".##+##.","..###.."],
+  sun:["....#....",".#.....#.","...###...","..#+###..","#.#####.#","..#####..","...###...",".#.....#.","....#...."],
+  star:["...#...","...#...","#######",".#####.","..###..",".##.##.","#.....#"],
+  pot:["#.......#","#########","#+#######","#########",".#######.","..#####.."],
+  pin:[".###.","#+###","#####",".###.","..#..","..#.."],
+  rune:["#.#.#",".###.","#.#.#",".#.#.","#...#"],
+};
+function icon(name, s=1, col='currentColor', opt={}) {
+  const g = ICON[name], h = g.length, w = g[0].length;
+  const C = {'#':col,'+':opt.hi||'rgba(255,255,255,.55)','s':opt.s||'#8a5a2a','g':opt.g||'#5eb84a','w':opt.w||'rgba(255,255,255,.35)','y':opt.y||'#ffe680'};
+  let r = '';
+  g.forEach((line,y)=>[...line].forEach((c,x)=>{ if (C[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${C[c]}"/>`; }));
+  return `<svg class="px ${opt.ol===false?'':'ol'}" width="${w*s}" height="${h*s}" viewBox="0 0 ${w} ${h}">${r}</svg>`;
+}
+
+/* ---------- 색 묶음 ---------- */
+const T = {
+  parch:{pf:'#e6cf9c',pb:'#5a3a1e',hi:'#f6e6bc',lo:'#b8975c',ink:'#3a2412',sub:'#7a5634',acc:'#8a2a1a',accInk:'#f6e6bc',hp:'#a8301e',track:'#c9ad74',slot:'#dcc28c',dg:'#4a7a2a',io:'#3a2412',icon:'#4a2a14'},
+  mono:{pf:'transparent',pb:'#fff',hi:'#fff',lo:'#000',ink:'#ffffff',sub:'#d8d8d8',acc:'#ffffff',accInk:'#000',hp:'#ffffff',track:'rgba(255,255,255,.25)',slot:'transparent',dg:'#ffffff',io:'#000',icon:'#ffffff'},
+  gothic:{pf:'transparent',pb:'#8a7a52',hi:'#c9a24a',lo:'#000',ink:'#e8dcc0',sub:'#a99872',acc:'#c9a24a',accInk:'#120e08',hp:'#a8262a',track:'#1a1410',slot:'#0c0a08',dg:'#c9a24a',io:'#000',icon:'#e6d6ad'},
+  dieg:{pf:'transparent',pb:'#fff',hi:'#fff',lo:'#000',ink:'#fff4e0',sub:'#e0d0b8',acc:'#ffb45a',accInk:'#1a1208',hp:'#ff7a4a',track:'rgba(0,0,0,.5)',slot:'#2a1e16',dg:'#ffb45a',io:'#1a1208',icon:'#ffd9a0'},
+  glass:{pf:'rgba(10,10,12,.62)',pb:'rgba(255,255,255,.3)',hi:'transparent',lo:'transparent',ink:'#ffffff',sub:'#cfcfcf',acc:'#ffffff',accInk:'#111',hp:'#e2574c',track:'rgba(0,0,0,.55)',slot:'rgba(10,10,12,.62)',dg:'#ffd27a',io:'#000',icon:'#ffe0b0'},
+  iron:{pf:'#4a4c50',pb:'#1c1d20',hi:'#7a7c80',lo:'#2e3034',ink:'#f2ece0',sub:'#c0b8a8',acc:'#e8873a',accInk:'#1c1d20',hp:'#d8483a',track:'#26282c',slot:'#2e3034',dg:'#e8873a',io:'#101114',icon:'#f0d4a8'},
+  wood:{pf:'#7a5230',pb:'#2a1a0c',hi:'#a87a4a',lo:'#4e3018',ink:'#fbe9c8',sub:'#e0c49a',acc:'#ffcf4a',accInk:'#2a1a0c',hp:'#e8434a',track:'#3a2414',slot:'#4e3018',dg:'#8fd16b',io:'#2a1a0c',icon:'#ffd9a0'},
+  rune:{pf:'#4e4c48',pb:'#1e1d1b',hi:'#7a7872',lo:'#33322e',ink:'#e4dccc',sub:'#b4ac9c',acc:'#ff9a40',accInk:'#1e1d1b',hp:'#ff7a3a',track:'#26251f',slot:'#2c2b27',dg:'#ff9a40',io:'#141311',icon:'#ffc070'},
+  dark:{pf:'#221a14',pb:'#e8d8b0',hi:'#6a5638',lo:'#120c08',ink:'#f4e8d0',sub:'#bca888',acc:'#e8d8b0',accInk:'#221a14',hp:'#d84a3a',track:'#120c08',slot:'#140e0a',dg:'#e8a040',io:'#000',icon:'#f0d0a0'},
+  leather:{pf:'#7a4824',pb:'#2e180a',hi:'#a06a3c',lo:'#4e2a12',ink:'#fbe6c4',sub:'#e8c48a',acc:'#e8c48a',accInk:'#2e180a',hp:'#ff7a5a',track:'#3e2210',slot:'#5a3418',dg:'#a8d86a',io:'#2e180a',icon:'#ffe0b0'},
+  ember:{pf:'#1c1612',pb:'#4a3420',hi:'#3a2a1c',lo:'#0e0a08',ink:'#ffe8c0',sub:'#d0a870',acc:'#ffa040',accInk:'#1c1612',hp:'#ff7a4a',track:'#0e0a08',slot:'#2a2016',dg:'#ffa040',io:'#0a0806',icon:'#ffc070'},
+  print:{pf:'#e8dcc0',pb:'#e8dcc0',hi:'#fff',lo:'#000',ink:'#120c08',sub:'#5a4a38',acc:'#a8241a',accInk:'#f4ead2',hp:'#a8241a',track:'#000',slot:'#e8dcc0',dg:'#a8241a',io:'#000',icon:'#120c08'},
+  map:{pf:'#e8d4a4',pb:'#6a4a24',hi:'#f6e8c4',lo:'#b89a64',ink:'#3a2814',sub:'#7a5a32',acc:'#a8301e',accInk:'#f6e8c4',hp:'#a8301e',track:'#ccb07a',slot:'#dcc490',dg:'#3e6e2e',io:'#3a2814',icon:'#5a3418'},
+  banner:{pf:'#8a2a1e',pb:'#3a0e08',hi:'#b84a34',lo:'#5a1a10',ink:'#fff0d8',sub:'#f0c8a8',acc:'#f2c850',accInk:'#3a0e08',hp:'#fff0d8',track:'#4a120a',slot:'#5a1a10',dg:'#f2c850',io:'#2a0a06',icon:'#ffe0b0'},
+  bare:{pf:'transparent',pb:'#10161a',hi:'transparent',lo:'transparent',ink:'#ffffff',sub:'#e4ece4',acc:'#ffe066',accInk:'#10161a',hp:'#ff5a5a',track:'#10161a',slot:'rgba(16,22,26,.55)',dg:'#8fe07a',io:'#10161a',icon:'#ffe0a0'},
+  hd:{pf:'transparent',pb:'#e6c882',hi:'transparent',lo:'transparent',ink:'#f4ecd8',sub:'#c8b890',acc:'#e6c882',accInk:'#10121e',hp:'#e86a5a',track:'rgba(255,255,255,.18)',slot:'rgba(10,12,24,.85)',dg:'#e6c882',io:'#0a0c18',icon:'#f4dca0'},
+  orb:{pf:'#3a3028',pb:'#120e0a',hi:'#6a5a44',lo:'#221c16',ink:'#f4e4c4',sub:'#c8b090',acc:'#e8a040',accInk:'#120e0a',hp:'#c82a2a',track:'#120e0a',slot:'#221c16',dg:'#e8a040',io:'#0a0806',icon:'#f0c878'},
+  cook:{pf:'#d8b07a',pb:'#5a3818',hi:'#f0d0a0',lo:'#a8804a',ink:'#3a2410',sub:'#6a4a28',acc:'#c0441e',accInk:'#fff0d8',hp:'#c0441e',track:'#b08a54',slot:'#c49a60',dg:'#4e8a34',io:'#3a2410',icon:'#5a2e10'},
+  ash:{pf:'rgba(28,26,24,.88)',pb:'#5a5650',hi:'#3a3834',lo:'#141210',ink:'#d8d4cc',sub:'#8a867e',acc:'#ff8a30',accInk:'#141210',hp:'#ff8a30',track:'#141210',slot:'#24221f',dg:'#ff8a30',io:'#0a0908',icon:'#bdb8ae'},
+  sign:{pf:'#8a5c30',pb:'#2a180a',hi:'#b4844e',lo:'#5a3a1a',ink:'#fff2d8',sub:'#ffe0b0',acc:'#2a180a',accInk:'#ffe0b0',hp:'#ff6a4a',track:'#3a2410',slot:'#5a3a1a',dg:'#9ad26a',io:'#2a180a',icon:'#ffe0a8'},
+};
+const STY = [null,
+ ['양피지·잉크','parch'],['단색 아이콘 원형','mono'],['고딕 미니멀','gothic'],['디제틱','dieg'],['반투명 단축 칸','glass'],
+ ['철 프레임','iron'],['나무 창','wood'],['룬 석판','rune'],['어두운 이중 테 창','dark'],['가죽 배낭','leather'],
+ ['모닥불 빛','ember'],['판화 2톤','print'],['탐험 지도','map'],['매달린 천 깃발','banner'],['글자만 외곽선','bare'],
+ ['어두운 띠와 금선','hd'],['양쪽 구슬','orb'],['요리 도구','cook'],['잿빛 단색과 불씨','ash'],['매달린 나무 팻말','sign']];
+const th = T[STY[st][1]];
+for (const [k,v] of Object.entries(th)) root.setProperty('--'+k, v);
+
+/* ---------- 조각 ---------- */
+const I = (n,s=1,o={}) => icon(n, s, o.col || th.icon, o);
+const heartsH = (s=1) => `<div class="hearts">${Array.from({length:10},(_,k)=>k<7?icon('heart',s,th.hp,{hi:'rgba(255,255,255,.6)'}):icon('heart',s,th.track,{hi:th.track})).join('')}</div>`;
+const FOODS = [{i:'roast',n:'사슴 구이',p:62},{i:'berry',n:'열매 요리',p:30},{i:'plate',n:'빈 접시',p:0,e:1},{i:'lock',n:'',p:0,l:1}];
+const slot = (f,k,o={}) => `<div class="slot ${f.e||f.l?'dim':''} ${o.sel&&k===0?'sel':''}">${o.num?`<span class="n">${k+1}</span>`:''}${I(f.i,2)}${f.p?`<span class="g"><i style="width:${f.p}%"></i></span>`:''}</div>`;
+const bellyCells = (o={}) => FOODS.map((f,k)=>`<div class="cell">${slot(f,k,o)}${o.noName?'':`<b>${f.n||'잠김'}</b>`}</div>`).join('');
+const railRows = (o={}) => `<div class="rail">
+  <div class="row">${I('clue',1)}단서 1/4</div><div class="row">${I('mate',1)}동료 2</div><div class="row">${I('fire',1)}캠프 120m</div></div>`;
+const clockTxt = `${I('sun',1,{col:'#ffcf4a'})}<span>3일째 · 해 질 녘</span>`;
+const promptTxt = `<span class="k">E</span>${bgName==='day'?'문을 두드린다':'사슴 구이를 먹는다'}`;
+const alertTxt = `${I('star',1,{col:th.acc})}새 단서를 찾았다`;
+
+// 원형 링(픽셀): SVG 원을 crispEdges 로
+const ring = (r, p, col, track, w=2, inner='') => {
+  const d = r*2+w*2, c = 2*Math.PI*r;
+  return `<span style="position:relative;display:inline-grid;place-items:center;width:${d}px;height:${d}px">
+  <svg class="px" width="${d}" height="${d}" style="position:absolute;inset:0"><circle cx="${d/2}" cy="${d/2}" r="${r}" fill="none" stroke="${track}" stroke-width="${w}"/>
+  <circle cx="${d/2}" cy="${d/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${d/2} ${d/2})"/></svg>${inner}</span>`;
+};
+
+const H = [];
+const put = (html, css, cls='') => H.push(`<div class="${cls}" style="${css}">${html}</div>`);
+
+/* ---------- 스타일별 배치 ---------- */
+switch (st) {
+case 1: // 양피지·잉크: 왼쪽 위 수첩 쪽지, 아래 가운데 접시 쪽지
+  put(`<div class="row">${clockTxt}</div>`, 'left:8px;top:8px', 'pn');
+  put(`<div class="row" style="justify-content:space-between;margin-bottom:2px"><span>체력</span><span>7/10</span></div>${heartsH()}`, 'left:8px;top:30px', 'pn');
+  put(`<div class="belly">${bellyCells()}</div>`, 'left:262px;bottom:8px;padding:5px 8px', 'pn');
+  put(railRows(), 'right:8px;top:8px', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:240px;top:8px', 'pn');
+  break;
+case 2: // 단색 원형: 좌하단 한 줄
+  put([{i:'heart',p:70,t:'7/10'},...FOODS.slice(0,3).map(f=>({i:f.i,p:f.p,t:f.p?f.p+'%':'-'}))].map(x=>
+    `<div style="display:flex;flex-direction:column;align-items:center;gap:1px">${ring(11,x.p,'#fff','rgba(255,255,255,.25)',2,icon(x.i,1,x.i==='heart'?'#ff8a7a':'#fff',{ol:true}))}<span>${x.t}</span></div>`).join(''),
+    'left:10px;bottom:10px;display:flex;gap:8px', 'pn');
+  put(`<span>3일째 · 해 질 녘</span>`, 'right:10px;top:10px', 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:50%;bottom:70px;transform:translateX(-50%)', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  break;
+case 3: // 고딕 미니멀
+  put(`<div class="bar" style="width:200px"><i style="width:70%"></i></div><div style="margin-top:3px">체력 7/10</div>`, 'left:10px;top:10px', 'pn');
+  put(`<span>3일째 · 해 질 녘</span>`, 'right:10px;top:10px', 'pn');
+  put(`<div class="belly">${FOODS.map((f,k)=>`<div class="cell">${slot(f,k)}<b>${f.p?f.p+'%':''}</b></div>`).join('')}</div>`, 'left:10px;bottom:10px', 'pn');
+  put(railRows(), 'right:10px;bottom:10px', 'pn');
+  put(`<div class="big">새 단서를 찾았다</div><small>바위 언덕 · 갈라진 발자국</small>`, 'left:120px;top:110px', 'pn alert');
+  put(`<span style="color:#c9a24a">E</span>&nbsp;&nbsp;${bgName==='day'?'문을 두드린다':'사슴 구이를 먹는다'}`, `left:${SCN.tx-46}px;top:${SCN.ty+34}px`, 'pn');
+  break;
+case 4: // 디제틱: 발밑 링 + 불가 접시 + 월드 표지
+  H.push(`<svg class="px" width="40" height="14" style="position:absolute;left:${SCN.cx-20}px;top:${SCN.cy+4}px"><ellipse cx="20" cy="7" rx="18" ry="5" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="2"/><ellipse cx="20" cy="7" rx="18" ry="5" fill="none" stroke="#ff7a4a" stroke-width="2" stroke-dasharray="70 200"/></svg>`);
+  put(`<span>7/10</span>`, `left:${SCN.cx-9}px;top:${SCN.cy+18}px`, 'pn');
+  FOODS.slice(0,3).forEach((f,k)=>{ const a=[-1,-.35,.6][k], R=34; const x=SCN.fx+Math.cos(Math.PI+a)*R*1.4, y=SCN.fy+Math.sin(Math.PI+a)*R*.6-10;
+    put(`${ring(8,f.p,'#ffb45a','rgba(0,0,0,.5)',2,icon(f.i,1,'#ffd9a0'))}<div style="text-align:center">${f.p?f.p+'%':'빈'}</div>`, `left:${Math.round(x-10)}px;top:${Math.round(y-10)}px;display:flex;flex-direction:column;align-items:center`, 'pn'); });
+  put(promptTxt, `left:${SCN.tx+16}px;top:${SCN.ty-6}px`, 'pn');
+  put(`<div class="row" style="color:#e8d0ff">${icon('star',1,'#c8a0ff')}단서 · 바위 언덕</div>`, 'left:470px;top:70px;border-left:1px solid #b48cff;padding-left:3px', 'pn');
+  put(`<span style="opacity:.85">3일째 · 해 질 녘</span>`, 'left:50%;top:6px;transform:translateX(-50%)', 'pn');
+  break;
+case 5: // 반투명 단축 칸
+  put(FOODS.concat([{i:'fire'},{i:'clue'},{i:'mate'},{i:''}]).map((f,k)=>`<div class="slot ${k===0?'sel':''} ${f.e||f.l?'dim':''}"><span class="n">${k+1}</span>${f.i?I(f.i,2):''}${f.p?`<span class="g"><i style="width:${f.p}%"></i></span>`:''}</div>`).join(''),
+    'left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:3px');
+  put(`<div class="row" style="justify-content:space-between"><span>체력</span><span>7/10</span></div><div class="bar" style="width:120px;margin-top:2px"><i style="width:70%"></i></div>`, 'left:8px;bottom:8px', 'pn');
+  put(`<span>3일째 · 해 질 녘 · 02:40</span>`, 'left:50%;top:6px;transform:translateX(-50%)', 'pn');
+  put(railRows(), 'right:8px;top:8px', 'pn');
+  put(`<div class="row">${alertTxt}</div><small>바위 언덕</small>`, 'right:8px;top:62px;box-shadow:inset 2px 0 0 #ffd27a', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  break;
+case 6: case 7: case 9: case 10: case 19: // 모서리 배치(재질만 다름)
+  put(`<div class="row">${clockTxt}</div>`, 'left:8px;top:8px', 'pn');
+  put(`<div class="row" style="justify-content:space-between;margin-bottom:2px"><span>체력</span><span>7/10</span></div>${st===19?`<div class="bar" style="width:110px"><i style="width:70%"></i></div>`:heartsH()}`, 'left:8px;top:30px', 'pn');
+  put(`<div class="belly">${bellyCells()}</div>`, 'left:50%;bottom:8px;transform:translateX(-50%);padding:5px 8px', 'pn');
+  put(railRows(), 'right:8px;top:8px', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:50%;top:8px;transform:translateX(-50%)', 'pn');
+  break;
+case 8: // 룬 석판: 위 가운데 큰 판, 아래 가운데 접시 판
+  put(`<div class="row"><span class="glow">${icon('rune',1,'#ffb050',{ol:false})}</span>3일째 · 해 질 녘<span class="glow">${icon('rune',1,'#ffb050',{ol:false})}</span></div>`, 'left:50%;top:6px;transform:translateX(-50%);padding:4px 12px', 'pn');
+  put(`<div class="row" style="justify-content:space-between;margin-bottom:3px"><span>체력</span><span class="glow">7/10</span></div><div class="bar" style="width:110px"><i style="width:70%"></i></div>`, 'left:8px;top:8px;padding:5px 10px', 'pn');
+  put(`<div class="belly">${FOODS.map((f,k)=>`<div class="cell">${ring(10,f.p,'#ff9a40','#1e1d1b',2,I(f.i,1))}<b>${f.n||'잠김'}</b></div>`).join('')}</div>`, 'left:50%;bottom:6px;transform:translateX(-50%);padding:6px 12px', 'pn');
+  put(railRows(), 'right:8px;top:8px;padding:5px 10px', 'pn');
+  put(`<span class="glow">E</span>&nbsp;${bgName==='day'?'문을 두드린다':'사슴 구이를 먹는다'}`, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  put(`<div class="big glow">새 단서</div>`, 'left:50%;top:40px;transform:translateX(-50%);background:none!important;box-shadow:none!important;text-shadow:1px 1px #000', '');
+  break;
+case 11: // 모닥불 빛: 아래쪽에 모아서 불빛 받는 판
+  put(`<div class="row" style="justify-content:space-between;margin-bottom:2px"><span>체력</span><span>7/10</span></div>${heartsH()}`, 'left:8px;bottom:8px', 'pn');
+  put(`<div class="belly">${bellyCells()}</div>`, 'left:50%;bottom:8px;transform:translateX(-50%);padding:5px 8px', 'pn');
+  put(railRows(), 'right:8px;bottom:8px', 'pn');
+  put(`<div class="row">${clockTxt}</div>`, 'left:8px;top:8px', 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:50%;top:8px;transform:translateX(-50%)', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  for (let k=0;k<14;k++) H.push(`<i class="ember" style="left:${250+((k*53)%150)}px;top:${300-((k*37)%40)}px;opacity:${.5+(k%3)*.2}"></i>`);
+  break;
+case 12: // 판화 2톤: 하단 띠 + 초상
+  H.push(`<div style="left:0;right:0;bottom:0;height:46px;background:#120c08;box-shadow:0 -2px 0 #000,0 -3px 0 #e8dcc0,0 -5px 0 #000"></div>`);
+  put(`<svg class="px" width="36" height="40" viewBox="0 0 9 10"><rect width="9" height="10" fill="#2a1f18"/>${'<rect x="3" y="2" width="3" height="3" fill="#e8dcc0"/><rect x="1" y="6" width="7" height="4" fill="#e8dcc0"/>'}</svg>`, 'left:8px;bottom:6px;padding:0', 'pn');
+  put(`<div class="row" style="justify-content:space-between;color:#e8dcc0"><span>체력</span><span style="color:#ff5040">7/10</span></div><div class="bar" style="width:120px;margin-top:3px;background:#000;box-shadow:0 0 0 1px #e8dcc0"><i style="width:70%;background:repeating-linear-gradient(90deg,#a8241a 0 10px,#6a120c 10px 12px)"></i></div>`, 'left:56px;bottom:14px;background:none!important;box-shadow:none!important', 'pn');
+  put(`<div class="belly">${FOODS.map((f,k)=>`<div class="cell">${slot(f,k)}</div>`).join('')}</div>`, 'left:240px;bottom:10px;background:none!important;box-shadow:none!important;padding:0', 'pn');
+  put(railRows(), 'right:8px;bottom:6px;background:none!important;box-shadow:none!important;color:#e8dcc0', 'pn');
+  put(`<span>3일째 · 해 질 녘</span>`, 'left:50%;top:8px;transform:translateX(-50%)', 'pn');
+  put(`<div class="big" style="color:#c8241a;text-shadow:2px 2px 0 #000">새 단서를 찾았다</div>`, 'left:50%;top:100px;transform:translateX(-50%) rotate(-3deg)', '');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  break;
+case 13: // 탐험 지도: 단서가 지도 핀
+  put(`<div class="row">${clockTxt}</div><div class="row" style="justify-content:space-between;margin-top:3px"><span>체력</span><span>7/10</span></div>${heartsH()}`, 'left:8px;top:8px', 'pn');
+  put(`<div style="margin-bottom:3px">단서 지도</div><div style="display:flex;gap:6px">${[1,0,0,0].map(f=>icon('pin',2,f?'#a8301e':'#b89a64')).join('')}</div><small>1/4 · 동료 2 · 캠프 120m</small>`, 'right:8px;top:8px', 'pn');
+  put(`<div class="belly">${bellyCells()}</div>`, 'left:50%;bottom:8px;transform:translateX(-50%);padding:6px 8px', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:50%;top:8px;transform:translateX(-50%)', 'pn');
+  break;
+case 14: // 매달린 천 깃발
+  put(`<div style="text-align:center">3일째</div><div style="text-align:center">${I('sun',2,{col:'#f2c850'})}</div><div style="text-align:center">해 질 녘</div>`, 'left:12px;top:0;width:44px;padding:4px 4px', 'pn ban');
+  put(`<div style="text-align:center;margin-bottom:2px">체력</div>${heartsH()}<div style="text-align:center;margin-top:2px">7/10</div>`, 'left:64px;top:0;padding:4px 5px', 'pn ban');
+  put(`${railRows()}`, 'right:12px;top:0;padding:4px 6px', 'pn ban');
+  put(`<div class="belly">${bellyCells()}</div>`, 'left:50%;bottom:8px;transform:translateX(-50%);padding:5px 8px', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:50%;top:0;transform:translateX(-50%);padding:4px 10px', 'pn ban');
+  break;
+case 15: // 글자만 외곽선
+  put(`<div>3일째 · 해 질 녘</div>`, 'left:8px;top:6px', 'pn');
+  put(`<div class="row">${heartsH()}<span>7/10</span></div>`, 'left:8px;top:20px', 'pn');
+  put(`<div class="belly">${bellyCells()}</div>`, 'left:8px;bottom:8px', 'pn');
+  put(railRows(), 'right:8px;top:6px', 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:50%;top:6px;transform:translateX(-50%)', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  break;
+case 16: // 어두운 띠와 금선
+  put(`<div class="row" style="gap:10px"><span>체력</span><div class="bar" style="width:100px"><i style="width:70%"></i></div><span>7/10</span></div>`, 'left:0;top:10px', 'pn');
+  put(`<span>3일째 · 해 질 녘</span>`, 'right:0;top:10px', 'pn');
+  put(`<div class="belly">${bellyCells()}</div>`, 'left:50%;bottom:8px;transform:translateX(-50%);padding:5px 20px', 'pn');
+  put(railRows(), 'right:0;bottom:8px', 'pn');
+  put(`<div class="big">새 단서를 찾았다</div>`, 'left:50%;top:90px;transform:translateX(-50%);padding:5px 40px', 'pn');
+  put(promptTxt, `left:${SCN.tx-46}px;top:${SCN.ty+30}px`, 'pn');
+  break;
+case 17: { // 양쪽 구슬
+  const orb = (p,c1,c2,t,s) => `<svg class="px" width="56" height="56" viewBox="0 0 28 28"><circle cx="14" cy="14" r="13" fill="#120e0a"/><clipPath id="c${t}"><circle cx="14" cy="14" r="11"/></clipPath><rect x="0" y="${28-28*p/100}" width="28" height="28" fill="${c1}" clip-path="url(#c${t})"/><rect x="0" y="${28-28*p/100}" width="28" height="2" fill="${c2}" clip-path="url(#c${t})"/><rect x="8" y="6" width="4" height="2" fill="rgba(255,255,255,.4)"/><circle cx="14" cy="14" r="12.5" fill="none" stroke="#8a7458" stroke-width="1"/></svg>`;
+  H.push(`<div class="strip" style="left:150px;right:150px;bottom:0;height:34px;box-shadow:0 -1px 0 #8a7458,0 -2px 0 #120e0a"></div>`);
+  put(`<div style="position:relative">${orb(70,'#b8221e','#ff6a5a','h')}<div style="position:absolute;inset:0;display:grid;place-items:center;text-shadow:1px 1px #000">7/10</div></div>`, 'left:96px;bottom:2px', '');
+  put(`<div style="position:relative">${orb(62,'#c8701a','#ffc060','b')}<div style="position:absolute;inset:0;display:grid;place-items:center;text-shadow:1px 1px #000">배 2/3</div></div>`, 'right:96px;bottom:2px', '');
+  put(`<div class="belly">${FOODS.map((f,k)=>`<div class="cell">${slot(f,k)}</div>`).join('')}</div>`, 'left:50%;bottom:5px;transform:translateX(-50%)', '');
+  put(`<span>3일째 · 해 질 녘</span>`, 'right:8px;top:8px', 'pn');
+  put(railRows(), 'right:8px;top:30px', 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:50%;top:8px;transform:translateX(-50%)', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  break; }
+case 18: { // 요리 도구: 배 칸 = 냄비 한 칸씩, 판 = 도마
+  put(`<div class="row">${clockTxt}</div>`, 'left:8px;top:8px', 'pn');
+  put(`<div class="row" style="justify-content:space-between;margin-bottom:2px"><span>체력</span><span>7/10</span></div>${heartsH()}`, 'left:8px;top:30px', 'pn');
+  const pot = FOODS.map((f,k)=>`<div class="cell"><div style="position:relative">${icon('pot',4,f.l?'#3a2a1c':'#2a1a0c',{hi:'#6a5030'})}<div style="position:absolute;left:4px;right:4px;top:4px;height:${f.p?Math.round(14*f.p/100):0}px;background:${k===0?'#c86a2a':'#8a3a5a'}"></div><div style="position:absolute;left:0;right:0;top:4px;display:grid;place-items:center">${f.l?icon('lock',1,'#8a7458'):I(f.i,1)}</div></div><b>${f.n||'잠김'}</b><b>${f.p?f.p+'%':''}</b></div>`).join('');
+  put(`<div style="margin-bottom:2px">배 칸</div><div class="belly">${pot}</div>`, 'left:50%;bottom:8px;transform:translateX(-50%);padding:5px 10px', 'pn');
+  put(railRows(), 'right:8px;top:8px', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:50%;top:8px;transform:translateX(-50%)', 'pn');
+  break; }
+case 20: // 매달린 나무 팻말
+  put(`<div class="row">${clockTxt}</div>`, 'left:20px;top:22px', 'pn hang');
+  put(`<div class="row" style="justify-content:space-between;margin-bottom:2px"><span>체력</span><span>7/10</span></div>${heartsH()}`, 'left:150px;top:22px', 'pn hang');
+  put(railRows(), 'right:20px;top:22px', 'pn hang');
+  put(`<div class="belly">${bellyCells()}</div>`, 'left:50%;bottom:8px;transform:translateX(-50%);padding:5px 8px', 'pn');
+  put(promptTxt, `left:${SCN.tx-40}px;top:${SCN.ty+30}px`, 'pn');
+  put(`<div class="row">${alertTxt}</div>`, 'left:300px;top:22px', 'pn hang');
+  break;
+}
+document.getElementById('hud').innerHTML = H.join('');
+document.title = `${st}. ${STY[st][0]} (${bgName})`;
+</script>
+</body>
+</html>

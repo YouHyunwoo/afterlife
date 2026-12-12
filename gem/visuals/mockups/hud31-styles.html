@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>P31 HUD 스타일 10종 시안</title>
+<!--
+  같은 정보(날·시간, 체력, 배 칸 3 + 잠금 1, 단서·동료·캠프 레일, 상호작용, 알림)를
+  10가지 장르 스타일로 그린 비교 시안. ?st=1..10 으로 고른다.
+  그림·아이콘은 모두 이 파일의 SVG와 CSS로 새로 그렸다.
+-->
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#111}
+body{position:relative;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#f3e9d8}
+.bg{position:absolute;inset:0;background:url(bg-p31-final.png) center/cover}
+.hud>*{position:absolute}
+svg.i{width:1em;height:1em;display:inline-block;vertical-align:-.15em;fill:currentColor}
+.hidden{display:none!important}
+/* 공통 요소는 모두 숨겨 두고, 스타일마다 필요한 것만 켠다 */
+.hud .tag-st{position:absolute;left:24px;bottom:18px;font:700 14px "Noto Sans KR";color:#fff;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:4px;letter-spacing:.02em;z-index:50}
+
+/* ---------- 공통 마크업 기본값 ---------- */
+.clock,.hp,.belly,.rail,.prompt,.alert,.orb,.orb2,.hotbar,.feet,.fireplates,.portrait{display:none}
+.plate .pct{font-variant-numeric:tabular-nums}
+.hp .hearts{display:none}
+
+/* =====================================================
+   1. 고딕 미니멀 — 얇은 막대, 세리프, 금빛 선. 패널이 거의 없다.
+   ===================================================== */
+[data-st="1"] .clock{display:block;right:56px;top:44px;text-align:right;font:600 22px "Noto Serif KR";letter-spacing:.08em;color:#e8dcc0;text-shadow:0 2px 6px #000}
+[data-st="1"] .clock small{display:block;font:400 15px "Noto Serif KR";color:#b9ab8c;letter-spacing:.2em;margin-top:4px}
+[data-st="1"] .hp{display:block;left:56px;top:48px;width:520px}
+[data-st="1"] .hp .lab{display:none}
+[data-st="1"] .hp .bar{height:10px;background:rgba(0,0,0,.55);border:1px solid #8a7a52;box-shadow:0 0 0 1px #000}
+[data-st="1"] .hp .bar i{display:block;height:100%;width:70%;background:linear-gradient(#b3272a,#6e1214)}
+[data-st="1"] .hp .num{display:block;font:600 15px "Noto Serif KR";color:#d8c9a3;margin-top:6px;letter-spacing:.1em;text-shadow:0 1px 3px #000}
+[data-st="1"] .belly{display:flex;gap:14px;left:56px;bottom:56px}
+[data-st="1"] .plate{width:74px;height:74px;border:1px solid #8a7a52;background:rgba(10,8,6,.72);display:grid;place-items:center;position:relative;box-shadow:inset 0 0 0 3px rgba(0,0,0,.6)}
+[data-st="1"] .plate .ic{font-size:36px;color:#e6d6ad}
+[data-st="1"] .plate .nm{display:none}
+[data-st="1"] .plate .pct{position:absolute;bottom:-24px;left:0;right:0;text-align:center;font:600 15px "Noto Serif KR";color:#d8c9a3;text-shadow:0 1px 3px #000}
+[data-st="1"] .plate .gauge{position:absolute;left:0;bottom:0;height:3px;width:var(--p);background:#c9a24a}
+[data-st="1"] .plate.empty .ic{color:#6b6048}
+[data-st="1"] .plate.lock{opacity:.5}
+[data-st="1"] .prompt{display:block;left:50%;top:640px;transform:translateX(-50%);font:600 20px "Noto Serif KR";letter-spacing:.12em;color:#efe3c6;text-shadow:0 2px 8px #000;padding:10px 60px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.7),transparent);border-top:1px solid rgba(201,162,74,.6);border-bottom:1px solid rgba(201,162,74,.6)}
+[data-st="1"] .prompt b{color:#c9a24a;margin-right:14px}
+[data-st="1"] .alert{display:block;left:50%;top:300px;transform:translateX(-50%);font:700 44px "Noto Serif KR";letter-spacing:.3em;color:#d9c48e;text-shadow:0 0 20px rgba(0,0,0,.9),0 0 2px #000;width:1100px;text-align:center;padding:14px 0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.65) 30%,rgba(0,0,0,.65) 70%,transparent)}
+[data-st="1"] .alert small{display:block;font:400 16px "Noto Serif KR";letter-spacing:.2em;color:#a99872;margin-top:4px}
+[data-st="1"] .rail{display:flex;flex-direction:column;gap:10px;right:56px;bottom:56px;align-items:flex-end}
+[data-st="1"] .rail .r{font:600 16px "Noto Serif KR";color:#d8c9a3;text-shadow:0 1px 3px #000;letter-spacing:.06em}
+[data-st="1"] .rail .r .ic{color:#c9a24a;margin-right:8px}
+
+/* =====================================================
+   2. ARPG 중장 금속 — 하단 전체를 덮는 조각 금속 판, 양쪽에 액체 구슬.
+   ===================================================== */
+[data-st="2"] .portrait{display:block;left:50%;bottom:0;transform:translateX(-50%);width:1120px;height:150px;
+  background:linear-gradient(#4a4036,#2a231c 40%,#1a1510);clip-path:polygon(0 40%,8% 0,92% 0,100% 40%,100% 100%,0 100%);
+  box-shadow:inset 0 2px 0 #8d7a5e}
+[data-st="2"] .portrait::before{content:"";position:absolute;inset:6px 6px 0;clip-path:inherit;border-top:2px solid #a8916a;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 2px,transparent 2px 7px),radial-gradient(ellipse at 50% 0,rgba(255,200,120,.12),transparent 60%)}
+[data-st="2"] .orb,[data-st="2"] .orb2{display:block;bottom:12px;width:176px;height:176px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#1b0d0b 60%,#000 61%);box-shadow:0 0 0 8px #3a3027,0 0 0 11px #9a8360,0 0 0 15px #1a140f,0 8px 20px #000;overflow:hidden}
+[data-st="2"] .orb{left:calc(50% - 650px)}
+[data-st="2"] .orb2{left:calc(50% + 474px)}
+[data-st="2"] .orb i,[data-st="2"] .orb2 i{position:absolute;left:0;right:0;bottom:0;height:var(--p)}
+[data-st="2"] .orb i{background:radial-gradient(circle at 40% 20%,#ff6a5a,#a3141a 45%,#4a0508)}
+[data-st="2"] .orb2 i{background:radial-gradient(circle at 40% 20%,#ffd27a,#c9711a 45%,#5a2a05)}
+[data-st="2"] .orb::after,[data-st="2"] .orb2::after{content:"";position:absolute;left:24px;top:16px;width:70px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);filter:blur(4px)}
+[data-st="2"] .orb b,[data-st="2"] .orb2 b{position:absolute;inset:0;display:grid;place-items:center;font:800 26px "Noto Serif KR";color:#fff;text-shadow:0 2px 4px #000;z-index:2}
+[data-st="2"] .orb b small,[data-st="2"] .orb2 b small{display:block;font:600 14px "Noto Sans KR";text-align:center;color:#f1dcc0}
+[data-st="2"] .belly{display:flex;gap:10px;left:50%;bottom:26px;transform:translateX(-50%)}
+[data-st="2"] .plate{width:96px;height:96px;background:linear-gradient(#15110d,#241c15);box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px #6d5b42,0 0 0 2px #1a140f;position:relative;display:grid;place-items:center}
+[data-st="2"] .plate .ic{font-size:46px;color:#f0c27a;filter:drop-shadow(0 2px 2px #000)}
+[data-st="2"] .plate .nm{position:absolute;top:-26px;left:-10px;right:-10px;text-align:center;font:700 14px "Noto Sans KR";color:#e8d5b0;text-shadow:0 1px 2px #000}
+[data-st="2"] .plate .pct{position:absolute;right:5px;bottom:3px;font:800 15px "Noto Sans KR";color:#fff;text-shadow:0 1px 2px #000}
+[data-st="2"] .plate .gauge{position:absolute;left:4px;right:4px;bottom:4px;height:4px;background:linear-gradient(90deg,#c9711a var(--p),rgba(0,0,0,.6) var(--p))}
+[data-st="2"] .plate.empty .ic{color:#5a4c3a}
+[data-st="2"] .plate.lock .ic{color:#5a4c3a}
+[data-st="2"] .hotbar{display:flex;gap:6px;left:50%;bottom:26px;transform:translateX(-50%) translateX(330px)}
+[data-st="2"] .hotbar span{width:56px;height:56px;margin-top:40px;background:#15110d;box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px #5d4d38;display:grid;place-items:center;font:700 14px "Noto Sans KR";color:#a8916a}
+[data-st="2"] .hotbar{transform:translateX(-50%) translateX(-340px)}
+[data-st="2"] .clock{display:block;right:30px;top:24px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#1a140f 62%,#3a3027 63% 70%,#9a8360 71% 73%,#1a140f 74%);box-shadow:0 6px 16px #000;text-align:center;font:800 22px "Noto Serif KR";padding-top:62px;box-sizing:border-box;color:#f0dcb4}
+[data-st="2"] .clock small{display:block;font:600 14px "Noto Sans KR";color:#b8a27c;margin-top:4px}
+[data-st="2"] .rail{display:flex;flex-direction:column;gap:6px;right:44px;top:226px}
+[data-st="2"] .rail .r{background:linear-gradient(90deg,rgba(0,0,0,0),rgba(20,15,10,.85));padding:6px 14px 6px 40px;text-align:right;font:700 16px "Noto Sans KR";color:#e8d5b0;border-right:3px solid #9a8360}
+[data-st="2"] .rail .r .ic{color:#f0c27a;margin-right:6px}
+[data-st="2"] .prompt{display:block;left:50%;top:600px;transform:translateX(-50%);font:700 18px "Noto Sans KR";color:#f3e9d8;background:rgba(10,8,6,.85);border:1px solid #9a8360;padding:8px 18px}
+[data-st="2"] .prompt b{display:inline-block;background:#9a8360;color:#1a140f;padding:0 8px;margin-right:10px}
+[data-st="2"] .alert{display:block;left:50%;top:70px;transform:translateX(-50%);font:800 30px "Noto Serif KR";color:#ffcc66;text-shadow:0 0 12px #000,0 2px 2px #000;text-align:center}
+[data-st="2"] .alert small{display:block;font:600 16px "Noto Sans KR";color:#e8d5b0}
+
+/* =====================================================
+   3. 양피지·잉크 손그림 — 떨리는 잉크 선, 종이 조각, 갈색 잉크 글씨.
+   ===================================================== */
+[data-st="3"] .clock,[data-st="3"] .hp,[data-st="3"] .belly,[data-st="3"] .rail,[data-st="3"] .prompt,[data-st="3"] .alert{color:#3b2a1a}
+[data-st="3"] .paper{background:#e9d9b4;background-image:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.35),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(120,80,30,.25),transparent 55%);filter:url(#rough);box-shadow:0 6px 14px rgba(0,0,0,.6)}
+[data-st="3"] .clock{display:block;left:40px;top:34px;padding:14px 26px;font:700 22px "Noto Serif KR";transform:rotate(-1.5deg)}
+[data-st="3"] .clock small{display:block;font:500 15px "Noto Serif KR";color:#6b4e2e}
+[data-st="3"] .hp{display:block;left:40px;top:128px;padding:12px 22px;transform:rotate(1deg);width:300px}
+[data-st="3"] .hp .lab{display:block;font:700 15px "Noto Serif KR";margin-bottom:6px}
+[data-st="3"] .hp .hearts{display:flex;gap:4px;font-size:26px;color:#8b2a1c}
+[data-st="3"] .hp .hearts .o{color:transparent;-webkit-text-stroke:0}
+[data-st="3"] .hp .bar,[data-st="3"] .hp .num{display:none}
+[data-st="3"] .belly{display:flex;gap:18px;left:50%;bottom:34px;transform:translateX(-50%);padding:16px 26px}
+[data-st="3"] .plate{width:104px;text-align:center;position:relative}
+[data-st="3"] .plate .ic{font-size:50px;color:#4a3420;display:block;margin:0 auto}
+[data-st="3"] .plate .nm{display:block;font:700 15px "Noto Serif KR";margin-top:2px}
+[data-st="3"] .plate .pct{display:block;font:600 15px "Noto Serif KR";color:#8b2a1c}
+[data-st="3"] .plate .gauge{display:block;height:6px;margin:4px 8px 0;border:1.5px solid #3b2a1a;border-radius:3px;background:linear-gradient(90deg,#8b5a2a var(--p),transparent var(--p))}
+[data-st="3"] .plate.empty .ic,[data-st="3"] .plate.lock .ic{color:#a58a60}
+[data-st="3"] .plate.lock{width:60px;align-self:center}
+[data-st="3"] .rail{display:flex;flex-direction:column;gap:6px;right:40px;top:40px;padding:14px 22px;transform:rotate(1.2deg)}
+[data-st="3"] .rail .r{font:600 16px "Noto Serif KR";border-bottom:1px dashed rgba(59,42,26,.45);padding-bottom:4px}
+[data-st="3"] .rail .r .ic{color:#8b2a1c;margin-right:6px}
+[data-st="3"] .prompt{display:block;left:50%;top:610px;transform:translateX(-50%) rotate(-1deg);padding:8px 18px;font:700 18px "Noto Serif KR"}
+[data-st="3"] .prompt b{border:1.5px solid #3b2a1a;border-radius:50%;padding:0 7px;margin-right:8px}
+[data-st="3"] .alert{display:block;left:50%;top:60px;transform:translateX(-50%) rotate(.6deg);padding:12px 40px;font:800 26px "Noto Serif KR";text-align:center}
+[data-st="3"] .alert small{display:block;font:500 15px "Noto Serif KR";color:#6b4e2e}
+
+/* =====================================================
+   4. 디제틱(세계 안 정보) — 화면 판 없이, 발밑 링·불가 접시·월드 표지.
+   ===================================================== */
+[data-st="4"] .feet{display:block;left:960px;top:545px;width:150px;height:56px;transform:translate(-50%,-50%);border-radius:50%;
+  background:conic-gradient(from 200deg,rgba(255,120,60,.95) 0 70%,rgba(255,255,255,.12) 70% 100%);
+  -webkit-mask:radial-gradient(ellipse 50% 50%,transparent 74%,#000 76% 99%,transparent 100%);mask:radial-gradient(ellipse 50% 50%,transparent 74%,#000 76% 99%,transparent 100%);filter:drop-shadow(0 0 6px rgba(255,120,60,.8))}
+[data-st="4"] .fireplates{display:block;left:960px;top:418px;width:0;height:0}
+[data-st="4"] .fireplates .fp{position:absolute;width:62px;height:62px;margin:-31px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle,#3b2b20 55%,#1d1510 56% 70%,transparent 71%);box-shadow:0 0 18px rgba(255,140,60,.45)}
+[data-st="4"] .fireplates .fp .ic{font-size:30px;color:#ffcf8a}
+[data-st="4"] .fireplates .fp::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(#ffb15a var(--p),rgba(0,0,0,.35) 0);-webkit-mask:radial-gradient(circle,transparent 64%,#000 66%);mask:radial-gradient(circle,transparent 64%,#000 66%)}
+[data-st="4"] .fireplates .fp:nth-child(1){left:-130px;top:10px}
+[data-st="4"] .fireplates .fp:nth-child(2){left:-100px;top:-70px}
+[data-st="4"] .fireplates .fp:nth-child(3){left:115px;top:-50px;opacity:.65}
+[data-st="4"] .fireplates .fp:nth-child(3)::after{background:none;border:2px dashed rgba(255,207,138,.6)}
+[data-st="4"] .fireplates .fp b{position:absolute;top:40px;white-space:nowrap;font:700 14px "Noto Sans KR";color:#ffe2b8;text-shadow:0 1px 3px #000}
+[data-st="4"] .prompt{display:block;left:1010px;top:470px;font:700 16px "Noto Sans KR";color:#fff;text-shadow:0 1px 3px #000}
+[data-st="4"] .prompt b{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;border:2px solid #fff;margin-right:6px}
+[data-st="4"] .clock{display:block;left:50%;top:26px;transform:translateX(-50%);font:600 16px "Noto Sans KR";color:rgba(255,236,210,.85);text-shadow:0 1px 4px #000;letter-spacing:.1em}
+[data-st="4"] .clock small{margin-left:10px;color:rgba(255,236,210,.6)}
+[data-st="4"] .alert{display:block;left:1220px;top:250px;font:700 16px "Noto Sans KR";color:#e8d0ff;text-shadow:0 1px 4px #000;padding-left:16px;border-left:2px solid #b48cff}
+[data-st="4"] .alert small{display:block;font:500 14px "Noto Sans KR";color:#cbb6e8}
+[data-st="4"] .hp{display:block;left:960px;top:592px;transform:translateX(-50%);font:700 15px "Noto Sans KR";color:#ffcfae;text-shadow:0 1px 3px #000}
+[data-st="4"] .hp .lab,[data-st="4"] .hp .bar,[data-st="4"] .hp .hearts{display:none}
+[data-st="4"] .rail{display:flex;gap:18px;right:40px;bottom:30px;opacity:.75}
+[data-st="4"] .rail .r{font:600 14px "Noto Sans KR";color:#f3e9d8;text-shadow:0 1px 3px #000}
+
+/* =====================================================
+   5. 생존 미니멀 아이콘 — 흰 단색 아이콘 + 원형 채움, 색 거의 없음.
+   ===================================================== */
+[data-st="5"] .belly{display:flex;gap:22px;left:60px;bottom:60px;align-items:flex-end}
+[data-st="5"] .plate,[data-st="5"] .hpdot{width:64px;height:64px;border-radius:50%;position:relative;display:grid;place-items:center;
+  background:conic-gradient(rgba(255,255,255,.92) var(--p),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent 26px,#000 27px);mask:radial-gradient(circle,transparent 26px,#000 27px)}
+[data-st="5"] .pl{position:relative;width:64px;text-align:center}
+[data-st="5"] .pl .ic{position:absolute;left:0;right:0;top:16px;font-size:30px;color:#fff;filter:drop-shadow(0 1px 2px #000)}
+[data-st="5"] .pl .nm{display:block;margin-top:8px;font:600 13px "Noto Sans KR";color:rgba(255,255,255,.8);text-shadow:0 1px 2px #000;white-space:nowrap;margin-left:-20px;margin-right:-20px}
+[data-st="5"] .pl .pct{display:block;font:700 15px "Noto Sans KR";color:#fff;text-shadow:0 1px 2px #000}
+[data-st="5"] .pl.warn .ic{color:#ff8a7a}
+[data-st="5"] .pl.empty .plate{background:rgba(255,255,255,.18)}
+[data-st="5"] .pl.empty .ic{opacity:.5}
+[data-st="5"] .clock{display:block;right:60px;top:50px;font:300 30px "Noto Sans KR";color:#fff;text-shadow:0 1px 4px #000;letter-spacing:.06em;text-align:right}
+[data-st="5"] .clock small{display:block;font:500 14px "Noto Sans KR";color:rgba(255,255,255,.7);letter-spacing:.2em}
+[data-st="5"] .alert{display:block;left:50%;bottom:180px;transform:translateX(-50%);font:500 22px "Noto Sans KR";color:#fff;text-shadow:0 1px 6px #000;letter-spacing:.12em;text-align:center}
+[data-st="5"] .alert small{display:block;font:400 15px "Noto Sans KR";opacity:.75}
+[data-st="5"] .prompt{display:block;left:50%;top:600px;transform:translateX(-50%);font:500 18px "Noto Sans KR";color:#fff;text-shadow:0 1px 4px #000}
+[data-st="5"] .prompt b{display:inline-block;border:1.5px solid #fff;padding:0 8px;margin-right:8px;border-radius:3px}
+
+/* =====================================================
+   6. 생존 크래프팅 단축 칸 — 하단 반투명 칸 줄, 좌하 막대, 음식 칸에 타이머.
+   ===================================================== */
+[data-st="6"] .hotbar{display:flex;gap:6px;left:50%;bottom:28px;transform:translateX(-50%)}
+[data-st="6"] .hotbar span{width:72px;height:72px;background:rgba(15,15,15,.55);border:1px solid rgba(255,255,255,.22);border-radius:4px;position:relative;display:grid;place-items:center;color:#e8e2d6;font-size:36px}
+[data-st="6"] .hotbar span::before{content:attr(data-k);position:absolute;left:5px;top:2px;font:700 13px "Noto Sans KR";color:rgba(255,255,255,.75)}
+[data-st="6"] .hotbar span.sel{border-color:#ffd27a;box-shadow:0 0 0 1px #ffd27a,0 0 12px rgba(255,210,122,.35)}
+[data-st="6"] .hp{display:block;left:40px;bottom:40px;width:380px}
+[data-st="6"] .hp .lab{display:flex;justify-content:space-between;font:700 15px "Noto Sans KR";color:#fff;text-shadow:0 1px 2px #000;margin-bottom:4px}
+[data-st="6"] .hp .bar{height:16px;background:rgba(0,0,0,.6);border-radius:3px;overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+[data-st="6"] .hp .bar i{display:block;height:100%;width:70%;background:linear-gradient(#e2574c,#a8261e)}
+[data-st="6"] .hp .num{display:none}
+[data-st="6"] .belly{display:flex;gap:8px;left:40px;bottom:126px}
+[data-st="6"] .plate{width:66px;height:66px;background:rgba(15,15,15,.6);border:1px solid rgba(255,255,255,.22);border-radius:6px;position:relative;display:grid;place-items:center}
+[data-st="6"] .plate .ic{font-size:34px;color:#ffd9a0}
+[data-st="6"] .plate .nm{display:none}
+[data-st="6"] .plate .pct{position:absolute;left:0;right:0;bottom:-22px;text-align:center;font:700 14px "Noto Sans KR";color:#fff;text-shadow:0 1px 2px #000}
+[data-st="6"] .plate .gauge{position:absolute;left:0;right:0;bottom:0;height:var(--p);background:rgba(255,200,110,.22);border-radius:0 0 6px 6px}
+[data-st="6"] .plate.empty .ic,[data-st="6"] .plate.lock .ic{color:rgba(255,255,255,.35)}
+[data-st="6"] .clock{display:block;left:50%;top:24px;transform:translateX(-50%);width:420px;height:34px;background:rgba(15,15,15,.55);border:1px solid rgba(255,255,255,.2);border-radius:17px;text-align:center;font:700 16px/34px "Noto Sans KR";color:#fff}
+[data-st="6"] .clock small{margin-left:10px;color:rgba(255,255,255,.7);font-weight:500}
+[data-st="6"] .rail{display:flex;flex-direction:column;gap:6px;right:30px;top:30px}
+[data-st="6"] .rail .r{background:rgba(15,15,15,.55);border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:6px 12px;font:600 15px "Noto Sans KR";color:#fff}
+[data-st="6"] .rail .r .ic{color:#ffd27a;margin-right:6px}
+[data-st="6"] .prompt{display:block;left:50%;top:600px;transform:translateX(-50%);font:600 17px "Noto Sans KR";color:#fff;background:rgba(15,15,15,.6);padding:6px 14px;border-radius:4px}
+[data-st="6"] .prompt b{display:inline-block;background:#fff;color:#111;border-radius:3px;padding:0 7px;margin-right:8px}
+[data-st="6"] .alert{display:block;right:30px;top:200px;width:300px;background:rgba(15,15,15,.6);border-left:3px solid #ffd27a;padding:10px 14px;font:700 16px "Noto Sans KR";color:#fff}
+[data-st="6"] .alert small{display:block;font:500 14px "Noto Sans KR";color:rgba(255,255,255,.75)}
+
+/* =====================================================
+   7. 픽셀 레트로 — 계단 테두리, 제한된 색, 픽셀 글꼴. 저해상도 3D와 맞춘다.
+   ===================================================== */
+[data-st="7"] .hud{font-family:"Galmuri9","Noto Sans KR";-webkit-font-smoothing:none}
+[data-st="7"] .px{background:#20152a;box-shadow:0 -4px 0 #20152a,0 4px 0 #20152a,-4px 0 0 #20152a,4px 0 0 #20152a,inset 0 0 0 4px #6b4a7a,inset 0 0 0 8px #20152a,8px 8px 0 rgba(0,0,0,.5)}
+[data-st="7"] .clock{display:block;left:36px;top:36px;padding:16px 22px;font-size:24px;color:#ffd36b}
+[data-st="7"] .clock small{font-size:16px;color:#c7b3d6;margin-left:10px}
+[data-st="7"] .hp{display:block;left:36px;top:116px;padding:14px 20px}
+[data-st="7"] .hp .lab,[data-st="7"] .hp .bar,[data-st="7"] .hp .num{display:none}
+[data-st="7"] .hp .hearts{display:flex;gap:6px;font-size:28px;color:#e8434a;image-rendering:pixelated}
+[data-st="7"] .hp .hearts .o{color:#4a2a3a}
+[data-st="7"] .belly{display:flex;gap:14px;left:50%;bottom:36px;transform:translateX(-50%);padding:16px 20px}
+[data-st="7"] .plate{width:84px;height:96px;text-align:center;position:relative}
+[data-st="7"] .plate .ic{font-size:44px;color:#ffb36b;display:block;margin:4px auto 0}
+[data-st="7"] .plate .nm{display:block;font-size:15px;color:#f4e8ff;margin-top:2px}
+[data-st="7"] .plate .gauge{display:block;height:8px;margin:6px 6px 0;background:linear-gradient(90deg,#7ad16b var(--p),#4a2a3a var(--p));box-shadow:0 0 0 2px #0e0912}
+[data-st="7"] .plate .pct{display:none}
+[data-st="7"] .plate.empty .ic,[data-st="7"] .plate.lock .ic{color:#6b4a7a}
+[data-st="7"] .plate.lock{width:56px}
+[data-st="7"] .rail{display:flex;flex-direction:column;gap:8px;right:36px;top:36px;padding:14px 20px}
+[data-st="7"] .rail .r{font-size:17px;color:#f4e8ff}
+[data-st="7"] .rail .r .ic{color:#ffd36b;margin-right:8px}
+[data-st="7"] .prompt{display:block;left:50%;top:600px;transform:translateX(-50%);padding:10px 16px;font-size:18px;color:#f4e8ff}
+[data-st="7"] .prompt b{background:#ffd36b;color:#20152a;padding:0 6px;margin-right:8px}
+[data-st="7"] .alert{display:block;left:50%;top:150px;transform:translateX(-50%);padding:14px 26px;font-size:24px;color:#c99bff;text-align:center}
+[data-st="7"] .alert small{display:block;font-size:16px;color:#f4e8ff;margin-top:4px}
+
+/* =====================================================
+   8. 고딕 판화 — 굵은 검은 잉크 테, 뼈빛·핏빛 2톤, 하단 띠에 초상 액자.
+   ===================================================== */
+[data-st="8"] .hud{font-family:"Noto Serif KR"}
+[data-st="8"] .portrait{display:block;left:0;right:0;bottom:0;height:168px;background:#0d0b09;border-top:6px solid #000;
+  background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),linear-gradient(#1c1612,#0d0b09)}
+[data-st="8"] .portrait::before{content:"";position:absolute;left:0;right:0;top:-12px;height:6px;background:#b8a88a;box-shadow:0 3px 0 #000}
+[data-st="8"] .portrait .face{position:absolute;left:40px;top:-48px;width:170px;height:190px;background:#2a1f18;border:6px solid #000;outline:3px solid #b8a88a;outline-offset:-12px;display:grid;place-items:center;color:#b8a88a;font-size:120px}
+[data-st="8"] .hp{display:block;left:236px;bottom:104px;width:420px}
+[data-st="8"] .hp .lab{display:flex;justify-content:space-between;font:900 18px "Noto Serif KR";color:#d9cdb0;letter-spacing:.08em;margin-bottom:6px}
+[data-st="8"] .hp .bar{height:22px;background:#000;border:3px solid #000;outline:2px solid #6b5c44}
+[data-st="8"] .hp .bar i{display:block;height:100%;width:70%;background:repeating-linear-gradient(90deg,#8e1a14 0 38px,#5e0f0b 38px 42px)}
+[data-st="8"] .hp .num{display:none}
+[data-st="8"] .belly{display:flex;gap:14px;left:720px;bottom:26px}
+[data-st="8"] .plate{width:118px;height:118px;background:#1c1612;border:5px solid #000;outline:2px solid #6b5c44;position:relative;display:grid;place-items:center}
+[data-st="8"] .plate .ic{font-size:56px;color:#d9cdb0}
+[data-st="8"] .plate .nm{position:absolute;left:0;right:0;top:-30px;text-align:center;font:900 15px "Noto Serif KR";color:#d9cdb0;text-shadow:0 2px 0 #000}
+[data-st="8"] .plate .pct{position:absolute;right:6px;bottom:4px;font:900 16px "Noto Serif KR";color:#c23a2a}
+[data-st="8"] .plate .gauge{position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(0deg,#c23a2a var(--p),#000 var(--p))}
+[data-st="8"] .plate.empty .ic,[data-st="8"] .plate.lock .ic{color:#4a3f32}
+[data-st="8"] .rail{display:flex;flex-direction:column;gap:8px;right:50px;bottom:28px}
+[data-st="8"] .rail .r{font:900 17px "Noto Serif KR";color:#d9cdb0;text-shadow:0 2px 0 #000}
+[data-st="8"] .rail .r .ic{color:#c23a2a;margin-right:8px}
+[data-st="8"] .clock{display:block;left:50%;top:30px;transform:translateX(-50%);font:900 24px "Noto Serif KR";color:#d9cdb0;letter-spacing:.14em;text-shadow:0 3px 0 #000;background:#0d0b09;border:4px solid #000;outline:2px solid #6b5c44;padding:8px 30px}
+[data-st="8"] .clock small{font-size:16px;color:#9a8b70;margin-left:12px}
+[data-st="8"] .alert{display:block;left:50%;top:300px;transform:translateX(-50%) rotate(-2deg);font:900 46px "Noto Serif KR";color:#c23a2a;text-shadow:0 4px 0 #000,0 0 30px #000;letter-spacing:.1em;text-align:center;white-space:nowrap}
+[data-st="8"] .alert small{display:block;font:700 18px "Noto Serif KR";color:#d9cdb0;letter-spacing:.2em}
+[data-st="8"] .prompt{display:block;left:50%;top:620px;transform:translateX(-50%);font:900 18px "Noto Serif KR";color:#d9cdb0;background:#0d0b09;border:4px solid #000;outline:2px solid #6b5c44;padding:6px 18px}
+[data-st="8"] .prompt b{color:#c23a2a;margin-right:10px}
+
+/* =====================================================
+   9. 아늑한 요리 — 둥근 나무 판, 크림색, 부드러운 그림자, 동글한 글꼴.
+   ===================================================== */
+[data-st="9"] .hud{font-family:"Paperlogy","Noto Sans KR"}
+[data-st="9"] .wood{background:linear-gradient(#a8723f,#7d5028);border-radius:22px;box-shadow:inset 0 3px 0 rgba(255,220,170,.45),inset 0 -4px 0 rgba(0,0,0,.25),0 6px 0 #4e3018,0 10px 18px rgba(0,0,0,.5)}
+[data-st="9"] .cream{background:#fff4dc;border-radius:16px;color:#5a3a1e;box-shadow:inset 0 -3px 0 #e8cfa0}
+[data-st="9"] .clock{display:flex;align-items:center;gap:12px;left:36px;top:30px;padding:10px 20px 12px;font:700 24px "Paperlogy";color:#fff4dc}
+[data-st="9"] .clock .sun{width:42px;height:42px;border-radius:50%;background:#ffcf5a;box-shadow:0 0 0 4px #fff4dc;display:grid;place-items:center;color:#c06a1a;font-size:24px}
+[data-st="9"] .clock small{font-size:16px;color:#ffe3b5}
+[data-st="9"] .hp{display:block;left:36px;top:110px;padding:10px 16px 12px}
+[data-st="9"] .hp .lab,[data-st="9"] .hp .bar,[data-st="9"] .hp .num{display:none}
+[data-st="9"] .hp .hearts{display:flex;gap:4px;font-size:30px;color:#ff6b6b;filter:drop-shadow(0 2px 0 #8a3a1a)}
+[data-st="9"] .hp .hearts .o{color:#e8cfa0}
+[data-st="9"] .belly{display:flex;gap:16px;left:50%;bottom:28px;transform:translateX(-50%);padding:16px 20px 18px}
+[data-st="9"] .plate{width:118px;height:132px;text-align:center;position:relative;padding-top:8px;box-sizing:border-box}
+[data-st="9"] .plate .ic{font-size:50px;color:#c06a1a;display:block;margin:0 auto}
+[data-st="9"] .plate .nm{display:block;font:700 16px "Paperlogy";margin-top:2px}
+[data-st="9"] .plate .gauge{display:block;height:10px;margin:6px 14px 0;border-radius:6px;background:linear-gradient(90deg,#7cc46a var(--p),#e8cfa0 var(--p))}
+[data-st="9"] .plate .pct{display:none}
+[data-st="9"] .plate.empty .ic{color:#d8b88a}
+[data-st="9"] .plate.lock{width:70px;background:#e8cfa0}
+[data-st="9"] .plate.lock .ic{color:#b08a5a;margin-top:30px}
+[data-st="9"] .rail{display:flex;flex-direction:column;gap:10px;right:36px;top:30px}
+[data-st="9"] .rail .r{padding:8px 16px;font:700 17px "Paperlogy"}
+[data-st="9"] .rail .r .ic{color:#c06a1a;margin-right:6px}
+[data-st="9"] .prompt{display:block;left:50%;top:600px;transform:translateX(-50%);padding:8px 18px 10px;font:700 18px "Paperlogy"}
+[data-st="9"] .prompt b{display:inline-block;background:#c06a1a;color:#fff4dc;border-radius:8px;padding:0 9px;margin-right:8px}
+[data-st="9"] .alert{display:block;left:50%;top:40px;transform:translateX(-50%);padding:12px 30px 14px;font:800 22px "Paperlogy";color:#fff4dc;text-align:center}
+[data-st="9"] .alert small{display:block;font:500 15px "Paperlogy";color:#ffe3b5}
+
+/* =====================================================
+   10. 룬 각인 석판 — 깎은 돌판에 새긴 글자, 틈에서 새는 불빛.
+   ===================================================== */
+[data-st="10"] .hud{font-family:"Noto Serif KR"}
+[data-st="10"] .stone{background:linear-gradient(160deg,#5a5650,#3a3732 55%,#2a2824);
+  background-image:radial-gradient(circle at 20% 30%,rgba(255,255,255,.06) 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,rgba(0,0,0,.25) 0 3px,transparent 4px),linear-gradient(160deg,#5a5650,#3a3732 55%,#2a2824);
+  background-size:23px 19px,31px 27px,auto;clip-path:polygon(3% 0,97% 4%,100% 50%,98% 100%,2% 96%,0 45%);box-shadow:inset 0 2px 0 rgba(255,255,255,.15)}
+[data-st="10"] .carve{color:#d6ccb6;text-shadow:0 -1px 0 #000,0 1px 0 rgba(255,255,255,.22)}
+[data-st="10"] .glow{color:#ffb35a;text-shadow:0 0 6px rgba(255,150,60,.9),0 0 14px rgba(255,120,40,.6)}
+[data-st="10"] .clock{display:block;left:50%;top:26px;transform:translateX(-50%);padding:12px 46px;font:900 24px "Noto Serif KR";letter-spacing:.12em}
+[data-st="10"] .clock small{font-size:16px;margin-left:12px}
+[data-st="10"] .hp{display:block;left:40px;top:40px;padding:14px 28px;width:340px}
+[data-st="10"] .hp .lab{display:block;font:900 16px "Noto Serif KR";margin-bottom:8px}
+[data-st="10"] .hp .bar{height:14px;background:#1a1816;box-shadow:inset 0 2px 3px #000;clip-path:polygon(0 0,100% 0,98% 100%,2% 100%)}
+[data-st="10"] .hp .bar i{display:block;height:100%;width:70%;background:linear-gradient(#ff7a4a,#b8301a);box-shadow:0 0 10px #ff6a3a}
+[data-st="10"] .hp .num{display:none}
+[data-st="10"] .hp .lab{display:flex;justify-content:space-between}
+[data-st="10"] .belly{display:flex;gap:16px;left:50%;bottom:30px;transform:translateX(-50%);padding:18px 40px}
+[data-st="10"] .plate{width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,#2a2824 58%,#1a1816 60%);box-shadow:inset 0 3px 6px #000,0 1px 0 rgba(255,255,255,.15);position:relative;display:grid;place-items:center}
+[data-st="10"] .plate::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#ffb35a var(--p),rgba(0,0,0,0) 0);-webkit-mask:radial-gradient(circle,transparent 64%,#000 66%);mask:radial-gradient(circle,transparent 64%,#000 66%);filter:drop-shadow(0 0 5px #ff8a3a)}
+[data-st="10"] .plate .ic{font-size:44px;color:#ffcf8a;filter:drop-shadow(0 0 6px rgba(255,140,60,.7))}
+[data-st="10"] .plate .nm{position:absolute;bottom:-26px;left:-14px;right:-14px;text-align:center;font:900 14px "Noto Serif KR";color:#e9dcc4;text-shadow:0 1px 2px #000}
+[data-st="10"] .plate .pct{position:absolute;top:-24px;left:0;right:0;text-align:center;font:900 15px "Noto Serif KR";color:#ffb35a;text-shadow:0 0 6px #000}
+[data-st="10"] .plate.empty .ic,[data-st="10"] .plate.lock .ic{color:#5a5650;filter:none}
+[data-st="10"] .belly{padding-bottom:36px;padding-top:34px}
+[data-st="10"] .rail{display:flex;flex-direction:column;gap:8px;right:40px;top:40px;padding:16px 30px}
+[data-st="10"] .rail .r{font:900 16px "Noto Serif KR"}
+[data-st="10"] .prompt{display:block;left:50%;top:600px;transform:translateX(-50%);padding:10px 30px;font:900 18px "Noto Serif KR"}
+[data-st="10"] .alert{display:block;left:50%;top:110px;transform:translateX(-50%);font:900 30px "Noto Serif KR";letter-spacing:.2em;text-align:center}
+[data-st="10"] .alert small{display:block;font:700 16px "Noto Serif KR";letter-spacing:.1em;color:#e9dcc4;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+  </defs>
+  <!-- 직접 그린 단순 아이콘 -->
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3.5 12.6A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 8.5 6.6Z"/></symbol>
+  <symbol id="heartO" viewBox="0 0 24 24"><path d="M12 21 3.5 12.6A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 8.5 6.6Z" opacity=".35"/></symbol>
+  <symbol id="roast" viewBox="0 0 24 24"><path d="M3 21 9 15" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="11" cy="13" r="3.2"/><circle cx="14.5" cy="9.5" r="3.2"/><circle cx="18" cy="6" r="3"/></symbol>
+  <symbol id="berry" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><circle cx="16" cy="14" r="4"/><circle cx="12" cy="18.5" r="4"/><path d="M12 10c0-4 2-6 5-7-1 3-2 5-5 7Z"/></symbol>
+  <symbol id="plate" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="10" ry="5" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="12" cy="13.4" rx="5.5" ry="2.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="clue" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m14.5 14.5 6 6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="mate" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 4-8 8-8s8 3 8 8Z"/></symbol>
+  <symbol id="fire" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></g></symbol>
+  <symbol id="hero" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M3 23c0-6 4-9 9-9s9 3 9 9Z"/><path d="M7 6c2-4 8-4 10 0" fill="none" stroke="#000" stroke-width="1.4" opacity=".5"/></symbol>
+</svg>
+
+<div class="bg"></div>
+<div class="hud" id="hud">
+  <div class="portrait"><div class="face"><svg class="i"><use href="#hero"/></svg></div></div>
+
+  <div class="clock" data-k="clock">3일째 · 해 질 녘<small>남은 낮 02:40</small></div>
+
+  <div class="hp" data-k="hp">
+    <div class="lab"><span>체력</span><span>7 / 10</span></div>
+    <div class="bar"><i></i></div>
+    <div class="num">체력 7 / 10</div>
+    <div class="hearts"></div>
+  </div>
+
+  <div class="orb" style="--p:70%"><i></i><b><span>7/10<small>체력</small></span></b></div>
+  <div class="orb2" style="--p:62%"><i></i><b><span>2/3<small>배 칸</small></span></b></div>
+
+  <div class="belly"></div>
+
+  <div class="hotbar"></div>
+
+  <div class="feet"></div>
+  <div class="fireplates"></div>
+
+  <div class="rail" data-k="rail">
+    <div class="r"><svg class="i ic"><use href="#clue"/></svg>단서 1 / 4</div>
+    <div class="r"><svg class="i ic"><use href="#mate"/></svg>동료 2</div>
+    <div class="r"><svg class="i ic"><use href="#fire"/></svg>캠프 120m</div>
+  </div>
+
+  <div class="prompt" data-k="prompt"><b>E</b>사슴 구이를 먹는다</div>
+
+  <div class="alert" data-k="alert">단서를 찾았다<small>바위 언덕 · 갈라진 발자국</small></div>
+
+  <div class="tag-st" id="tag"></div>
+</div>
+
+<script>
+const st = new URLSearchParams(location.search).get('st') || '1';
+document.documentElement.dataset.st = st;
+const NAMES = {1:'고딕 미니멀',2:'ARPG 중장 금속',3:'양피지·잉크 손그림',4:'디제틱(세계 안 정보)',5:'생존 미니멀 아이콘',6:'생존 크래프팅 단축 칸',7:'픽셀 레트로',8:'고딕 판화',9:'아늑한 요리',10:'룬 각인 석판'};
+const tagEl = document.getElementById('tag'); tagEl.textContent = st + '. ' + NAMES[st];
+if (new URLSearchParams(location.search).get('tag') !== '1') tagEl.classList.add('hidden');
+
+const ico = (id) => `<svg class="i ic"><use href="#${id}"/></svg>`;
+const plates = [
+  {id:'roast', nm:'사슴 구이', p:62},
+  {id:'berry', nm:'열매 요리', p:30},
+  {id:'plate', nm:'빈 접시', p:0, cls:'empty'},
+  {id:'lock',  nm:'', p:0, cls:'lock'},
+];
+
+// 하트(3, 7, 9 스타일)
+document.querySelector('.hp .hearts').innerHTML =
+  Array.from({length:10},(_,k)=>`<svg class="i ${k<7?'':'o'}"><use href="#${k<7?'heart':'heartO'}"/></svg>`).join('');
+
+// 배 칸
+const belly = document.querySelector('.belly');
+if (st === '5') {
+  // 아이콘 원형 채움: 체력도 같은 문법으로 맨 앞에 둔다
+  const items = [{id:'heart',nm:'체력',p:70,cls:'warn',pct:'7/10'}, ...plates.slice(0,3)];
+  belly.innerHTML = items.map(x => `<div class="pl ${x.cls||''}"><div class="plate" style="--p:${x.p}%"></div>${ico(x.id)}<span class="pct">${x.pct || (x.p? x.p+'%':'-')}</span><span class="nm">${x.nm}</span></div>`).join('');
+} else {
+  belly.innerHTML = plates.map(x => `<div class="plate ${x.cls||''}" style="--p:${x.p}%">${ico(x.id)}${x.nm?`<span class="nm">${x.nm}</span>`:''}${x.cls?'':`<span class="pct">${x.p}%</span>`}${x.cls?'':'<span class="gauge"></span>'}</div>`).join('');
+}
+
+// 단축 칸(2, 6)
+const hb = document.querySelector('.hotbar');
+if (st === '6') {
+  const k = [['roast','1',1],['berry','2'],['fire','3'],['clue','4'],['mate','5'],['','6'],['','7'],['','8']];
+  hb.innerHTML = k.map(([id,n,s]) => `<span data-k="${n}" class="${s?'sel':''}">${id?ico(id):''}</span>`).join('');
+} else if (st === '2') {
+  hb.innerHTML = ['Q','W','E','R'].map(n => `<span>${n}</span>`).join('');
+}
+
+// 디제틱(4): 불가 접시
+document.querySelector('.fireplates').innerHTML = plates.slice(0,3).map(x =>
+  `<div class="fp" style="--p:${x.p}%">${ico(x.id)}<b>${x.nm}${x.p?' '+x.p+'%':''}</b></div>`).join('');
+if (st === '4') document.querySelector('.hp').innerHTML = '체력 7 / 10';
+
+// 스타일별 재질 클래스
+const add = (sel, c) => document.querySelectorAll(sel).forEach(e => e.classList.add(c));
+if (st === '3') add('.clock,.hp,.belly,.rail,.prompt,.alert', 'paper');
+if (st === '7') add('.clock,.hp,.belly,.rail,.prompt,.alert', 'px');
+if (st === '9') { add('.clock,.hp,.belly,.alert', 'wood'); add('.plate,.rail .r,.prompt', 'cream');
+  document.querySelector('.clock').insertAdjacentHTML('afterbegin', `<span class="sun">${ico('sun')}</span>`); }
+if (st === '10') { add('.clock,.hp,.belly,.rail,.prompt', 'stone'); add('.clock,.hp .lab,.hp .num,.rail .r,.prompt', 'carve'); add('.alert,.prompt b,.rail .ic', 'glow'); }
+if (st !== '2' && st !== '8') document.querySelector('.portrait').classList.add('hidden');
+if (st === '2') document.querySelector('.portrait .face').classList.add('hidden');
+</script>
+</body>
+</html>
