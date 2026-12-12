@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오브 속 세계 무드보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE 차분한 밤의 작업 노트: 배우려고 펼쳐 보는 레퍼런스 책
+   IDEA 문턱의 어둠에서 오브를 들여다보는 시점. 페이지 자체가 문턱이다
+   PICTURE 칠흑 물 위의 유리 오브, 그 안의 따뜻한 픽셀 마을과 아래로 새는 던전의 청록빛
+   COLOUR 먹빛 바탕, 오브 연보라, 마을 등불 금색, 던전 청록. 밤 장면이라 두 테마 모두 같은 팔레트
+   TYPE Gowun Batang(제목, 옛이야기 느낌) + IBM Plex Sans KR(본문)
+   LAYOUT 제목 위, 그림 전체 폭 / 세 공간 3열 / 레퍼런스 카드 그리드와 분류 칩 / 음악 표 / 공부법 */
+:root{color-scheme:dark;--bg:#08070d;--bg2:#100e18;--card:#14121e;--line:#2a2638;--ink:#efeaff;--sub:#a9a1c4;--orb:#c9b2ff;--gold:#f2b765;--teal:#6fd6c8;--rose:#ff9aa8}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--orb);text-underline-offset:3px}
+a:hover{color:#fff}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Gowun Batang",serif;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px);text-wrap:balance}
+h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:10px;text-wrap:balance}
+h3{font-size:20px}
+p{margin:0 0 12px}
+.lead{font-size:17px;color:var(--sub);max-width:62ch}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;padding-bottom:18px}
+.nav{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}
+.nav a{color:var(--sub);text-decoration:none}
+.nav a:hover{color:var(--ink)}
+.hero{position:relative;height:clamp(300px,46vw,520px);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 50% 62%,#1b1530 0%,var(--bg) 62%)}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.ripple{animation:rip 9s linear infinite;transform-origin:center;transform-box:fill-box}
+.ripple.b{animation-delay:-3s}.ripple.c{animation-delay:-6s}
+@keyframes rip{from{transform:scale(.55);opacity:.7}to{transform:scale(1.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ripple{animation:none;opacity:.35}}
+.spaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.sp{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px}
+.sp h3{margin-bottom:6px}
+.sp .role{color:var(--sub);font-size:14px;margin-bottom:12px}
+.sw{display:flex;gap:6px;margin:10px 0 14px}
+.sw i{flex:1;height:34px;border-radius:3px;border:1px solid #ffffff14}
+.sp dl{margin:0;display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:6px 10px;font-size:15px}
+.sp dt{color:var(--sub)}
+.sp dd{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+.chip{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg2);color:var(--sub);cursor:pointer}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--orb);border-color:var(--orb);color:#160f2b;font-weight:600}
+.chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.ref{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px}
+.ref .tag{font-size:13px;color:var(--bg);align-self:flex-start;padding:2px 10px;border-radius:10px}
+.ref h3{font-size:21px}
+.ref .what{font-size:15px}
+.ref .use{font-size:15px;color:var(--sub);border-left:2px solid var(--gold);padding-left:10px}
+.ref .use b{color:var(--gold);font-weight:600}
+.ref .links{margin-top:auto;padding-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub)}
+.stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:4px;overflow:hidden;margin:-6px -6px 2px;cursor:zoom-in}
+.stage img,.stage video{width:100%;height:100%;object-fit:contain;display:block}
+.stage .badge{position:absolute;left:8px;bottom:8px;font-size:13px;background:rgba(8,7,13,.72);color:#fff;padding:2px 8px;border-radius:9px;pointer-events:none}
+.snd{position:absolute;right:8px;bottom:8px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.35);background:rgba(8,7,13,.78);color:#fff;font:inherit;font-size:13px;cursor:pointer}
+.snd[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a1206}
+.snd:focus-visible,.play:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.play{min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.play[aria-pressed=true]{background:var(--orb);border-color:var(--orb);color:#160f2b}
+.ref audio{width:100%;height:36px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:14px}
+.lib .grp{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+.lib h4{margin:0 0 4px;font-size:17px}.lib .grp>p{margin:0 0 10px;font-size:14px;color:var(--sub)}
+.trk{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.trk div{min-width:0}.trk b{display:block;font-size:15px;font-weight:600}.trk small{display:block;font-size:13px;color:var(--sub)}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin:0 -6px}
+.thumbs button{width:76px;height:44px;padding:0;border:1px solid var(--line);border-radius:3px;background:#000 center/cover no-repeat;cursor:pointer;color:#fff;font:inherit;font-size:13px}
+.thumbs button[aria-pressed=true]{outline:2px solid var(--orb);outline-offset:1px}
+.thumbs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.credit{font-size:13px;color:var(--sub);margin:0}
+#lb{position:fixed;inset:0;z-index:50;background:rgba(4,3,8,.92);display:none;align-items:center;justify-content:center;padding:4vmin;cursor:zoom-out}
+#lb.on{display:flex}#lb img,#lb video{max-width:100%;max-height:100%;object-fit:contain}
+#lb p{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#ddd;font-size:14px;margin:0}
+.count{color:var(--sub);font-size:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--sub);font-weight:500;font-size:14px}
+td:first-child{font-weight:600;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+ol.steps{margin:0;padding-left:1.3em}
+ol.steps li{margin-bottom:12px}
+ol.steps b{color:var(--orb)}
+.note{font-size:14px;color:var(--sub);margin-top:14px}
+.alt{background:var(--bg2)}
+@media(max-width:900px){.spaces{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--sub);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:0">
+  <div class="wrap top">
+    <div>
+      <h1>오브 속 세계</h1>
+      <p class="lead" style="margin-top:12px">어둠의 문턱에서 오브를 들여다보면, 그 안에서 작은 마을이 살아 움직인다. 낮은 살아 있고, 밤은 무섭다. Afterlife 폴리싱을 위한 컨셉과 영상미·음악 레퍼런스 노트.</p>
+    </div>
+    <nav class="nav" aria-label="섹션">
+      <a href="#direction">방향</a><a href="#spaces">세 공간</a><a href="#visual">게임 레퍼런스</a><a href="#beyond">게임 밖 레퍼런스</a><a href="#music">음악</a><a href="#study">공부하는 법</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero" role="img" aria-label="칠흑 같은 물 위에 떠 있는 유리 오브. 안에는 불 켜진 작은 마을이 있고 아래로 청록빛 던전 입구가 비친다">
+<svg viewBox="0 0 1000 520" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#c9b2ff" stop-opacity=".28"/><stop offset="1" stop-color="#c9b2ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glass" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#2a2145"/><stop offset=".7" stop-color="#120f22"/><stop offset="1" stop-color="#0b0916"/></radialGradient>
+    <linearGradient id="isle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d7a45"/><stop offset="1" stop-color="#2f3f26"/></linearGradient>
+    <linearGradient id="cliff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a2c"/><stop offset="1" stop-color="#1b1512"/></linearGradient>
+    <radialGradient id="lamp"><stop offset="0" stop-color="#f2b765" stop-opacity=".9"/><stop offset="1" stop-color="#f2b765" stop-opacity="0"/></radialGradient>
+    <radialGradient id="cave"><stop offset="0" stop-color="#6fd6c8" stop-opacity=".8"/><stop offset="1" stop-color="#6fd6c8" stop-opacity="0"/></radialGradient>
+    <clipPath id="inside"><circle cx="500" cy="250" r="150"/></clipPath>
+    <g id="house"><rect x="-9" y="-10" width="18" height="12" fill="#c9a77a"/><rect x="-9" y="-10" width="7" height="12" fill="#9c7d58"/><path d="M-12 -10 L0 -21 L12 -10Z" fill="#8a3b2e"/><path d="M-12 -10 L0 -21 L0 -10Z" fill="#a84a38"/><rect x="2" y="-6" width="4" height="4" fill="#ffd58a"/></g>
+  </defs>
+  <circle cx="500" cy="250" r="300" fill="url(#glow)"/>
+  <g fill="none" stroke="#c9b2ff" stroke-opacity=".5">
+    <ellipse class="ripple" cx="500" cy="430" rx="260" ry="34"/>
+    <ellipse class="ripple b" cx="500" cy="430" rx="260" ry="34"/>
+    <ellipse class="ripple c" cx="500" cy="430" rx="260" ry="34"/>
+  </g>
+  <ellipse cx="500" cy="428" rx="130" ry="14" fill="#c9b2ff" opacity=".12"/>
+  <circle cx="500" cy="250" r="150" fill="url(#glass)"/>
+  <g clip-path="url(#inside)">
+    <rect x="340" y="90" width="320" height="320" fill="#151129"/>
+    <g fill="#e8e1ff" opacity=".7"><circle cx="430" cy="150" r="1.4"/><circle cx="560" cy="135" r="1.2"/><circle cx="600" cy="185" r="1"/><circle cx="395" cy="200" r="1"/><circle cx="520" cy="118" r="1"/></g>
+    <path d="M380 300 Q500 250 620 300 L605 340 Q500 380 395 340Z" fill="url(#cliff)"/>
+    <ellipse cx="500" cy="298" rx="122" ry="36" fill="url(#isle)"/>
+    <ellipse cx="500" cy="292" rx="110" ry="28" fill="#6f8f50" opacity=".55"/>
+    <circle cx="500" cy="292" r="80" fill="url(#lamp)" opacity=".55"/>
+    <use href="#house" x="458" y="296"/><use href="#house" x="486" y="286"/><use href="#house" x="530" y="300"/><use href="#house" x="552" y="288"/><use href="#house" x="512" y="312"/><use href="#house" x="440" y="312"/>
+    <g><rect x="505" y="244" width="12" height="40" fill="#8d8a99"/><rect x="505" y="244" width="5" height="40" fill="#6b6878"/><path d="M501 246 L511 230 L521 246Z" fill="#5a2f50"/><rect x="509" y="252" width="4" height="5" fill="#ffd58a"/></g>
+    <g fill="#2e4a2a"><circle cx="416" cy="294" r="9"/><circle cx="404" cy="300" r="7"/><circle cx="590" cy="304" r="9"/><circle cx="604" cy="296" r="7"/></g>
+    <g fill="#f4e3c4"><circle cx="472" cy="306" r="1.8"/><circle cx="498" cy="301" r="1.8"/><circle cx="540" cy="312" r="1.8"/><circle cx="526" cy="292" r="1.8"/></g>
+    <path d="M470 346 Q500 332 530 346 L522 362 L478 362Z" fill="#05040a"/>
+    <ellipse cx="500" cy="356" rx="40" ry="18" fill="url(#cave)" opacity=".7"/>
+    <g fill="#6fd6c8" opacity=".55"><rect x="492" y="350" width="16" height="2"/><rect x="494" y="355" width="12" height="2"/><rect x="496" y="360" width="8" height="2"/></g>
+  </g>
+  <circle cx="500" cy="250" r="150" fill="none" stroke="#c9b2ff" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M410 160 A120 120 0 0 1 470 118" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="430" cy="178" r="3" fill="#fff" opacity=".7"/>
+</svg>
+</div>
+
+<section class="band alt" id="direction">
+  <div class="wrap">
+    <h2>방향: 낮은 살아 있고, 밤은 무섭다</h2>
+    <p class="lead">2026년 12월 4일에 분위기와 테마를 정했어요. 아래 레퍼런스와 음악 설계는 모두 이 두 가지를 기준으로 골랐어요.</p>
+    <div class="two" style="margin-top:22px">
+      <div class="sp">
+        <h3>분위기</h3>
+        <div class="role">낮은 생동감, 밤은 음산하고 무섭게</div>
+        <div class="sw"><i style="background:#9fd37a"></i><i style="background:#f2b765"></i><i style="background:#c9a77a"></i><i style="background:#26304a"></i><i style="background:#0b0d14"></i></div>
+        <dl><dt>낮</dt><dd>밝고 따뜻한 해, 바삐 오가는 사람들, 생활 소리와 민속 악기. 마을이 사랑스러워야 밤이 무서워요</dd><dt>밤</dt><dd>등불이 닿는 곳만 보이고 그 밖은 읽히지 않는 어둠. 어디서 적이 나올지 몰라요</dd><dt>소리</dt><dd>밤에는 음악을 줄이고, 적은 보이기 전에 소리로 먼저 다가와요</dd></dl>
+      </div>
+      <div class="sp">
+        <h3>테마: 지켜볼 수밖에 없는 자</h3>
+        <div class="role">손댈 수 없는 밤에, 내가 쌓은 것을 믿고 버틴다</div>
+        <dl><dt>왜</dt><dd>공포는 손쓸 수 없을 때 가장 커요. 지켜보기만 하는 구조와 무서운 밤이 서로를 키워요</dd><dt>밤</dt><dd>할 수 있는 일을 줄여 무력감을 키워요. 아침이 오면 버텨 낸 마을을 보며 안도해요</dd><dt>낮</dt><dd>신호와 건설로 준비해요. 밤의 결과는 낮에 한 일의 답이에요</dd><dt>판단 기준</dt><dd>"이 장면은 지켜보는 자의 불안이나 믿음을 키우는가?"</dd></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="spaces">
+  <div class="wrap">
+    <h2>세 공간은 색과 소리로 확실히 갈린다</h2>
+    <p class="lead">플레이 시간 대부분은 마을이고, 마을은 낮과 밤이 완전히 다른 얼굴이에요. 문턱과 던전은 그 마을을 돋보이게 하는 대비예요. 세 공간에서 같은 주제 선율이 변주돼요.</p>
+    <div class="spaces">
+      <div class="sp">
+        <h3>문턱</h3>
+        <div class="role">무너진 뒤 돌아와 강화하는 곳. 대리인과 오브만 있음</div>
+        <div class="sw"><i style="background:#08070d"></i><i style="background:#1b1530"></i><i style="background:#6b5aa8"></i><i style="background:#c9b2ff"></i><i style="background:#efeaff"></i></div>
+        <dl><dt>빛</dt><dd>광원은 오브 하나. 바닥은 얕은 물의 반사와 파문</dd><dt>시점</dt><dd>정면 고정. 마을의 내려다보는 시점과 구별</dd><dt>소리</dt><dd>유리 하모니카·싱잉볼·합성 패드, 물소리</dd></dl>
+      </div>
+      <div class="sp">
+        <h3>마을</h3>
+        <div class="role">시민이 짓고 모험가가 지키는 곳. 플레이의 중심</div>
+        <div class="sw"><i style="background:#6f8f50"></i><i style="background:#c9a77a"></i><i style="background:#f2b765"></i><i style="background:#26304a"></i><i style="background:#0b0d14"></i></div>
+        <dl><dt>낮</dt><dd>채도 높은 따뜻한 해, 바삐 오가는 사람들. 3D 픽셀아트·평행 투영</dd><dt>밤</dt><dd>등불 둘레만 보이고 그 밖은 어둠. 적의 기척은 소리와 흔들림으로 먼저 온다</dd><dt>시점</dt><dd>내려다보는 디오라마. 멀리 빼면 지도, 끝까지 빼면 오브</dd><dt>소리</dt><dd>낮은 류트·피들·리코더·하프, 밤은 음악을 줄이고 환경음·거친 현·금속성 소리</dd></dl>
+      </div>
+      <div class="sp">
+        <h3>던전</h3>
+        <div class="role">다른 차원의 미로. 공략대를 지켜봄</div>
+        <div class="sw"><i style="background:#05040a"></i><i style="background:#0f2a2e"></i><i style="background:#2f6f6c"></i><i style="background:#6fd6c8"></i><i style="background:#f2b765"></i></div>
+        <dl><dt>빛</dt><dd>바깥에 없는 차가운 청록. 공략대의 횃불만 금색, 안개 3단계</dd><dt>시점</dt><dd>칸이 읽히는 위에서 본 지도, 따라가기 카메라</dd><dt>소리</dt><dd>저음 드론·첼로, 멀리서 들리는 주제의 조각</dd></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="visual">
+  <div class="wrap">
+    <h2>영상미 레퍼런스: 무엇을 보고 무엇을 가져올까</h2>
+    <p class="lead">게임마다 <b>볼 것</b>과 <b>Afterlife에 가져올 것</b>을 나눴어요. 이미지는 Steam 공식 스크린샷이고, 영상은 공식 트레일러의 앞부분 일부를 소리 없이 넣었어요. 화면에 보이면 저절로 재생되고, 누르면 크게 볼 수 있어요. 겉모습을 베끼지 말고 원리만 배우세요.</p>
+    <div class="chips" role="group" aria-label="게임 레퍼런스 분류" id="chips-g"></div>
+    <p class="count" id="count"></p>
+    <div class="grid" id="refs"></div>
+  </div>
+</section>
+
+<section class="band" id="beyond">
+  <div class="wrap">
+    <h2>게임 밖 레퍼런스: 그림, 영화, 사진, 음악</h2>
+    <p class="lead">게임 아트만 보면 비슷한 게임이 돼요. 빛과 구도는 옛 그림에서, 미니어처 감각은 사진과 영상에서, 낯선 공간은 영화에서, 소리는 게임 밖 음악에서 배워요.</p>
+    <div class="chips" role="group" aria-label="게임 밖 레퍼런스 분류" id="chips-x"></div>
+    <p class="count" id="count-x"></p>
+    <div class="grid" id="refs-x"></div>
+    <p class="note">그림은 공개 저작물(위키미디어 공용·미술관), 나머지는 각 카드 출처 기사의 대표 이미지예요. 영화·사진 영상은 이 페이지에서 YouTube·Vimeo를 띄울 수 없어 장면 이미지로 대신했어요.</p>
+  </div>
+</section>
+
+<section class="band alt" id="music">
+  <div class="wrap">
+    <h2>음악: 주제 선율 하나를 세 공간에서 변주</h2>
+    <p class="lead">어디서 들어도 같은 게임이라고 알 수 있게, 짧은 주제 하나를 악기와 템포만 바꿔 써요. 아래 레퍼런스는 그 방법을 이미 잘 해낸 사례예요. <b>듣기</b>는 공식 Steam 트레일러의 소리 일부라 효과음이나 내레이션이 섞여 있어요. 게임 카드의 영상에서도 <b>소리 켜기</b>로 같은 소리를 들을 수 있어요.</p>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>게임 · 작곡</th><th>들어 볼 것</th><th>Afterlife에 가져올 것</th><th>듣기</th></tr></thead>
+      <tbody id="mus"></tbody>
+    </table>
+    </div>
+    <h3 style="margin:34px 0 12px">공간별 변주 설계안</h3>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>장면</th><th>악기</th><th>정서와 템포</th><th>참고</th></tr></thead>
+      <tbody id="plan"></tbody>
+    </table>
+    </div>
+    <h3 style="margin:34px 0 4px">공간별로 들어 보기</h3>
+    <p class="note" style="margin-top:0">자유 라이선스 음원(위키미디어 공용)이라 보드에서 통째로 들을 수 있어요. 긴 곡은 앞부분만 넣었어요. 실제 게임에 쓸 때는 라이선스 표기(CC BY는 출처 표시, CC BY-SA는 같은 조건 공유)를 지켜야 해요.</p>
+    <div class="lib" id="lib"></div>
+    <p class="note">지금 임시로 쓰는 음원은 Scott Buckley의 CC BY 4.0 앰비언트 곡이에요(60번 문서). 폴리싱에서는 이 설계안에 맞춰 새로 만들거나 고를 수 있어요.</p>
+  </div>
+</section>
+
+<section class="band" id="study">
+  <div class="wrap two">
+    <div>
+      <h2>레퍼런스를 볼 때마다 이 다섯 가지를 적는다</h2>
+      <ol class="steps">
+        <li><b>흑백으로 본다.</b> 스크린숏의 채도를 빼면 명도 구조가 남아요. 시선이 어디로 가는지, 작은 인물이 배경에서 떨어져 보이는지 확인해요.</li>
+        <li><b>다섯 색을 뽑는다.</b> 바탕·주색·보조색·강조색·글자색. 한 장면에 강조색은 하나뿐인지 봐요.</li>
+        <li><b>광원을 센다.</b> 빛이 어디서 몇 개 오는지, 그림자 색은 무엇인지. 문턱은 오브 하나, 마을 밤은 등불 여러 개처럼 공간마다 다르게 정해요.</li>
+        <li><b>멀리서 읽히는지 본다.</b> 화면을 작게 줄였을 때 시민·모험가·마물이 실루엣만으로 구별되는지. 지켜보는 게임이라 이게 가장 중요해요.</li>
+        <li><b>전환에서 무엇이 바뀌는지 본다.</b> 공간이 바뀔 때 색·시점·소리 가운데 무엇을 바꿨는지. Death's Door가 허브에서 시점까지 바꾼 것처럼요.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>먼저 볼 순서</h2>
+      <ol class="steps">
+        <li><b>Cocoon, Death's Door</b>: 오브 속 세계와 무채색 허브. 컨셉의 뼈대예요.</li>
+        <li><b>Tunic, 3D 픽셀아트 렌더링 글</b>: 평행 투영과 픽셀 외곽선. 지금 웹 프로토타입(91번)과 같은 방식이에요.</li>
+        <li><b>Tiny Glade, Thronefall</b>: 작은 마을을 따뜻하고 귀엽게 보이게 하는 빛과 형태.</li>
+        <li><b>Dredge, Darkwood, 그림쇼</b>: 밤을 무섭게 만드는 법. 시야를 좁히고, 음악을 빼고, 등불 몇 점만 남겨요.</li>
+        <li><b>Darkest Dungeon, Inscryption</b>: 어둠으로 긴장을 만드는 법. 던전 안개와 횃불에 써요.</li>
+        <li><b>Outer Wilds, Spiritfarer 음악</b>: 주제 선율 하나의 변주를 귀로 익혀요.</li>
+      </ol>
+      <p class="note">주의: The Dream Globe가 이미 "유리 구슬 속 작은 세계"를 쓰고 있어요. 그래서 오브는 장식이 아니라 문턱이라는 이야기와 줌아웃 연출에 묶어야 차별이 돼요.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-top:20px;color:var(--sub);font-size:14px">
+  <div class="wrap">2026-12-04 조사. 설명은 링크한 기사·인터뷰를 요약한 것이며, 일부 기술 설명(Eastward 조명 등)은 공식 확인이 없어 카드에 그렇게 적었어요.</div>
+</footer>
+
+<script>
+{
+const T={space:['공간 대비·오브','#c9b2ff'],pixel:['3D 픽셀아트','#f2b765'],town:['낮의 마을','#9fd37a'],night:['밤의 공포','#ff9aa8'],dun:['던전·다른 차원','#6fd6c8']};
+const R=[
+{c:'space',n:"Death's Door",w:'까마귀 저승사자들의 허브(문의 전당)는 무채색 사무실이고, 문을 열면 색이 풍부한 세계로 나가요. 개발사는 허브를 일부러 정면 시점으로 바꿔 본 세계와 구별했어요.',u:'문턱은 무채색에 오브의 보라만, 마을은 생활색으로. 문턱만 정면 시점으로 바꾸는 것도 시험해 볼 만해요.',l:[['GameSpot: 우울한 분위기','https://Gamespot.com/articles/the-melancholic-atmosphere-of-deaths-door-is-my-favorite-part-of-the-game-so-far/1100-6493684/'],['Press Start: Acid Nerve 인터뷰','https://press-start.com.au/features/2021/03/27/we-spoke-to-the-team-at-acid-nerve-about-the-stylish-looking-deaths-door/'],['Unity: 환경 제작','https://blog.unity.com/games/crafting-intricate-environments-deaths-door']]},
+{c:'space',n:'Cocoon',w:'세계가 구슬 안에 들어 있고, 구슬을 들고 다니다 그 안으로 들어가요. 구슬마다 색과 지형을 뚜렷이 달리해 읽기 쉽게 했어요. 소리는 녹음 없이 모두 합성음으로만 만든다는 규칙을 처음부터 정했어요.',u:'"오브 속 마을"을 가장 직접 보여 주는 사례예요. 문턱의 소리를 합성음만으로 한다는 식의 규칙 하나를 정하면 공간 구별이 쉬워져요.',l:[['Game Developer: 세계 위에 세계','https://gamedeveloper.com/design/the-challenges-of-laying-worlds-upon-worlds-in-puzzle-game-cocoon'],['A Sound Effect: 오디오','https://www.asoundeffect.com/cocoon-game-audio/'],['GamesRadar: 합성음','https://www.gamesradar.com/how-cocoons-silent-alien-world-found-its-voice-with-synthetic-sound']]},
+{c:'space',n:'The Dream Globe',w:'골동품 유리 구슬 속 작은 꿈 세계를 돌보는 방치형 게임이에요(2025). Steam 평가가 매우 긍정적이에요.',u:'같은 이미지가 이미 있다는 경고예요. Afterlife의 오브는 문턱의 이야기, 줌아웃하면 마을이 오브 안으로 들어가는 연출, 어두운 대비로 달라야 해요.',l:[['Steam 페이지','https://store.steampowered.com/app/3820130']]},
+{c:'pixel',n:'3D 픽셀아트 렌더링 (t3ssel8r 방식)',w:'3D 장면을 낮은 해상도로 그리고, 깊이·법선으로 1픽셀 외곽선과 볼록한 모서리에만 밝은 선을 넣는 방식이에요. 인디 개발자 t3ssel8r의 영상으로 널리 알려졌어요.',u:'웹 프로토타입의 pixel.js(91번)가 같은 원리예요. 이 글들과 나란히 놓고 외곽선 굵기·모서리 빛 세기를 비교해 보세요.',l:[['David Holland: 3D 픽셀아트 렌더링','https://davidholland.netlify.app/articles/3d-pixel-art-rendering'],['Unity URP 픽셀 스타일','https://kyriota.github.io/2022/08/02/UnityPixelatedArtStyleInURP/'],['Blender Studio: 3D 픽셀아트','https://studio.blender.org/blog/3d-pixel-art-in-blender']]},
+{c:'pixel',n:'Tunic',w:'조명 실험에서 출발한 게임이에요. 직교(평행 투영) 카메라에서는 지연 렌더링을 못 써서 미리 구운 전역 조명으로 빛을 만들었어요. 단순하고 일관된 스타일을 목표로 했어요.',u:'Afterlife도 평행 투영이에요. 마을의 빛을 실시간 광원 여러 개 대신 구운 조명과 등불 몇 개로 만드는 길을 배울 수 있어요.',l:[['Unity: Tunic 뒷이야기','https://blog.unity.com/games/smoke-mirrors-and-scrolling-textures-behind-the-scenes-of-tunic'],['Game Developer: Tunic 인터뷰','https://gamedeveloper.com/design/tunic-interview']]},
+{c:'pixel',n:'Songs of Conquest',w:'땅과 절벽은 3D 메시, 나무·건물·캐릭터는 2D 빌보드예요. 별도 카메라로 그린 빛 스프라이트로 라이트맵을 만들어 구름 그림자까지 넣었어요.',u:'시민·모험가를 2D 스프라이트로 두고 땅만 3D로 두는 대안이에요. 작은 인물의 표정과 동작을 살리기 쉬워요.',l:[['80.lv: 2D 빌보드와 3D 환경','https://80.lv/articles/mixing-2d-billboards-and-3d-environments-in-a-game/'],['GameRant 인터뷰','https://gamerant.com/songs-of-conquest-interview-coffee-stain-publishing-pixel-art-adventure-strategy/']]},
+{c:'pixel',n:'Octopath Traveler (HD-2D)',w:'2D 픽셀 캐릭터를 3D 배경 위에 올린 스타일이에요. 픽셀이 낡아 보이지 않고 새롭게 보이게 하려는 목표였어요. 후속작은 낮과 밤의 동적 조명을 더했어요.',u:'"옛날 픽셀"이 아니라 "새로운 픽셀"로 보이게 하는 빛과 깊이감의 기준점이에요.',l:[['Unreal: HD-2D 스포트라이트(한국어)','https://www.unrealengine.com/ko/spotlights/octopath-traveler-s-hd-2d-art-style-and-story-make-for-a-jrpg-dream-come-true'],['Unreal: Octopath II 인터뷰','https://www.unrealengine.com/developer-interviews/octopath-traveler-ii-builds-a-bigger-bolder-world-in-its-stunning-hd-2d-style']]},
+{c:'pixel',n:'Eastward',w:'개발사 말로는 3D로 만들고 2D 시점으로 보여 주는 게임이에요. 스프라이트 조명을 어떻게 했는지는 공식 설명을 찾지 못했어요.',u:'픽셀아트 마을의 따뜻한 생활감, 작은 소품 밀도를 보는 용도로 좋아요.',l:[['Game Developer: 제작자 인터뷰','https://www.gamedeveloper.com/art/eastward-s-creators-share-insights-on-making-pixel-art-adventures']]},
+{c:'town',n:'Tiny Glade',w:'부드럽고 둥근 형태, 따뜻한 동적 조명, 파스텔 색의 디오라마 건설 게임이에요. 음악은 하프와 목관악기로 밝지만 편안해요.',u:'마을 낮의 "갖고 싶은 미니어처" 느낌. 빛이 돌담과 지붕을 감싸는 방식을 보세요.',l:[['Steam 페이지','https://store.steampowered.com/app/2198150/Tiny_Glade'],['Shacknews 리뷰','https://shacknews.com/article/141431/tiny-glade-review-score']]},
+{c:'town',n:'Thronefall',w:'낮에 짓고 밤에 막는 작은 전략 디펜스예요. 미니멀한 로우폴리에 채도 높은 색, 중세 민속풍 음악이에요. 85번 문서에서 비슷한 게임으로 꼽았어요.',u:'같은 장르 이웃이라 무엇이 겹치는지 알아야 해요. 형태를 줄여도 읽히는 건물 실루엣을 배우고, 색과 분위기는 달리 가요.',l:[['PC Gamer','https://pcgamer.com/this-smart-yet-simple-kingdom-survival-game-might-be-my-next-strategy-fix'],['Steam 페이지','https://store.steampowered.com/app/2239150']]},
+{c:'night',n:'Kingdom Two Crowns',w:'제작자는 픽셀아트를 고른 이유로 경제성과 함께 "인상주의적인 느낌"을 들었어요. 음악은 Amos Roddy예요.',u:'디테일을 다 그리지 않고 인상만 남기는 픽셀아트. 1인 개발 분량을 정할 때 기준이 돼요.',l:[['Game Developer: 픽셀아트와 로그라이크','https://gamedeveloper.com/design/-i-kingdom-two-crowns-i-and-the-practical-intersection-of-pixel-art-and-roguelike-design']]},
+{c:'night',n:'Dredge',w:'낮에는 탁 트인 바다 풍경이지만, 밤이 되면 배를 중심으로 안개가 몰려와 세상이 갑자기 좁아져요. 밤에는 음악을 틀지 않고 환경음만 남겨요. 개발자는 무엇이 있는지 모르는데 다가오는 소리가 들릴 때 두려움이 생긴다고 했어요.',u:'같은 장소의 낮과 밤을 다른 얼굴로 만드는 법. 밤에는 시야(안개)와 음악을 빼서 긴장을 만들어요. 마을 밤에 음악을 끄고 소리만 남기는 실험을 해 볼 만해요.',l:[['Unity: 아늑한 공포 만들기','https://unity.com/resources/crafting-dredge-cozy-atmospheric-horror'],['Game Developer: 보이지 않는 것','https://www.gamedeveloper.com/production/leveraging-the-unseen-to-turn-players-worst-fears-against-them-in-dredge'],['Game Developer: 제작기','https://www.gamedeveloper.com/design/trawling-in-the-deep-how-black-salt-games-made-spooky-fishing-rpg-i-dredge-i-']]},
+{c:'night',n:'Darkwood',w:'위에서 내려다보는 공포 게임인데, 캐릭터가 바라보는 원뿔 안에서만 적과 아이템이 보여요. 밤에는 은신처에 숨어 아침까지 버텨야 하고, 문이 열리거나 가구가 움직여도 무엇이 움직이는지는 보이지 않아요. 처음에는 단순한 타워 디펜스로 시작한 프로젝트였어요.',u:'내려다보는 시점도 무서울 수 있다는 증거예요. 밤에 보이는 범위를 등불·횃불 둘레로 제한하고, 그 밖의 움직임은 소리와 흔적으로만 알려 주면 "어디서 나올지 모르는" 공포가 돼요.',l:[['Game Developer: 시야 메커닉','https://gamedeveloper.com/design/how-i-darkwood-i-s-visibility-mechanics-create-a-new-kind-of-horror'],['Epic Games Store 소개','https://store.epicgames.com/news/darkwood-is-a-horror-masterpiece-viewed-from-an-atypical-perspective']]},
+{c:'night',n:"Don't Starve",w:'완전한 어둠 속에 있으면 보이지 않는 존재에게 공격받아요. 그래서 빛이 곧 안전이고, 밤마다 불을 피워 그 빛의 원 안에서 버텨요. 손그림 같은 기묘한 그림체예요.',u:'"빛의 원 = 안전"이라는 규칙이 화면만 봐도 읽혀요. 마을 밤에 등불이 닿는 곳과 닿지 않는 곳을 확실히 나누는 기준으로 써요.',l:[['위키: 광원','https://dontstarve.wiki.gg/wiki/Light_sources'],['위키: 어둠 속 존재','https://dontstarve.wiki.gg/wiki/Charlie']]},
+{c:'night',n:'The Last Spell',w:'낮에는 건물을 짓고 고치며 밤을 준비하고, 밤에는 사방에서 몰려오는 언데드를 막는 전술 게임이에요. 적이 어느 방향에서 얼마나 세게 오는지 미리 보여 주고, 밤의 피해는 다음 날까지 남아요.',u:'"낮의 준비가 밤에 시험받는다"는 테마와 같은 구조예요. 같은 장르 이웃이라 겹치지 않게 보되, 지켜보는 플레이어에게 위협(어느 방향, 얼마나)을 어떻게 예고할지 배워요.',l:[['PC Gamer','https://www.pcgamer.com/turn-based-strategy-meets-tower-defence-as-you-fight-to-destroy-magic-forever-in-this-brutal-roguelike'],['RPGFan 리뷰','https://www.rpgfan.com/review/the-last-spell/']]},
+{c:'dun',n:'Darkest Dungeon',w:'굵은 선과 고이는 검정으로 어둠 속에 길을 잃은 느낌을 만들었어요. 공략대는 줄어드는 횃불 빛 속에서 나아가요. 음악은 Stuart Chatwood의 고딕 현악이에요.',u:'P23 던전의 안개 3단계와 횃불 시야(93번)에 바로 써요. 어둠을 "없음"이 아니라 무게로 쓰는 법이에요.',l:[['80.lv: Red Hook 인터뷰','https://80.lv/articles/red-hook-studios-talks-about-the-creation-of-darkest-dungeon/?amp=1'],['Kotaku: 아트','https://kotaku.com/the-art-of-darkest-dungeon-1798520287']]},
+{c:'dun',n:'Inscryption',w:'포스터라이즈와 밝기 임계로 픽셀을 정해 둔 팔레트에 맞췄어요. 그 어두움 덕에 적을 그림자 속에 숨길 수 있었어요.',u:'던전을 적은 색 수로 묶으면 "다른 차원"이 바로 느껴져요. 픽셀 셰이더의 팔레트 단계(99번 실험)와 이어져요.',l:[['Thumbsticks: GDC 2022 정리','https://www.thumbsticks.com/magic-myst-pokemon-inspire-inscryption/']]},
+{c:'dun',n:'Hyper Light Drifter',w:'지역마다 뚜렷한 팔레트를 정해 랜드마크를 돋보이게 했어요. 16비트 팔레트에서 영감받은 밝고 어두운 색을 섞었어요.',u:'던전마다(첫 던전, 다섯 번째 던전) 팔레트를 하나씩 정하면 "다르게 느껴지는 시험"(89번)을 색으로도 줄 수 있어요.',l:[['Game Developer: Road to IGF','https://gamedeveloper.com/design/road-to-the-igf-heart-machine-s-i-hyper-light-drifter-i-'],['Game Developer: 초현대적 스타일','https://gamedeveloper.com/business/the-ultra-modern-stylings-of-hyper-light-drifter']]},
+{c:'dun',n:'Rain World',w:'정교한 픽셀아트에 물과 환경 조명이 특히 좋다는 평을 받아요. 낯선 생태계가 사는 기묘한 공간이에요.',u:'던전 안의 마물이 "그 차원에 사는 것"처럼 보이게 하는 분위기. 빛과 물의 쓰임을 보세요.',l:[['위키백과','https://en.wikipedia.org/wiki/Rain_World'],['TechRaptor 리뷰','https://techraptor.net/content/rain-world-review-raining-death']]},
+{c:'dun',n:'Loop Hero',w:'리치가 지운 세계, 공허 위에 길을 다시 놓는 게임이에요. 도스 시절 같은 픽셀아트, 작곡가 blinch의 멜랑콜리한 칩튠이에요.',u:'"무너진 세계를 다시 세운다"는 정서가 Afterlife와 닮았어요. 공허를 배경으로 쓰는 법, 무너짐의 쓸쓸함을 음악으로 담는 법.',l:[['NME 소개','https://www.nme.com/features/loop-hero-will-ruin-your-life-but-you-really-need-to-play-it-2899026'],['사운드트랙 해설','https://www.greatestgamemusic.com/soundtracks/loop-hero-soundtrack/']]}
+];
+const M=[
+['Outer Wilds · Andrew Prahlow','밴조 주제 하나가 곡 전체를 이끌고, 여러 곡이 그 주제의 변주예요. 게임은 "집 같은 곳" Timber Hearth에서 시작해요.','주제 변주의 교본. 마을 낮 곡을 "집"으로 만들고 나머지를 그 변주로.','https://www.gamedeveloper.com/audio/everything-but-lost-exploring-the-mesmerising-musical-legacy-of-outer-wilds'],
+['Spiritfarer · Max LL','스텔라의 주제가 지역마다 엮여 익숙한 소리를 줘요. 기타·피아노 위에 시타르·만돌린·덜시머·샤쿠하치·싱잉볼을 섞었어요.','사후 세계를 다룬 따뜻한 음악. 문턱의 싱잉볼, 마을의 만돌린·덜시머.','https://thunderlotusgames.com/spiritfarer-soundtrack-devblog/'],
+['Cocoon · Jakob Schmid','모든 소리를 합성음으로만 만들고, 소프트웨어 신스로 생성 음악을 짰어요.','문턱만의 소리 규칙(합성음·유리 소리)으로 마을과 구별.','https://www.asoundeffect.com/cocoon-game-audio/'],
+['Loop Hero · blinch','칩튠, 멜랑콜리. 무너지는 세계를 반영했다고 해요. 한 곡은 공허 속에서 선율이 일그러지고 삼켜져요.','무너진 뒤 문턱으로 돌아오는 순간의 쓸쓸함.','https://www.greatestgamemusic.com/soundtracks/loop-hero-soundtrack/'],
+['Darkest Dungeon · Stuart Chatwood','절제된 고딕 현악이 화면을 덮지 않고 리듬을 받쳐요.','던전의 저음 현과 긴장.','https://80.lv/articles/red-hook-studios-talks-about-the-creation-of-darkest-dungeon/?amp=1'],
+['Tiny Glade','하프와 목관악기로 밝지만 방해하지 않는 음악이에요.','마을 낮의 밝고 편안한 악기 편성.','https://shacknews.com/article/141431/tiny-glade-review-score'],
+['Thronefall','중세 민속풍 음악이 배경과 잘 맞는다는 평이에요.','같은 장르 이웃이 어떤 소리를 쓰는지 알고, 겹치지 않게.','https://pcgamer.com/this-smart-yet-simple-kingdom-survival-game-might-be-my-next-strategy-fix'],
+['Kingdom Two Crowns · Amos Roddy','낮과 밤이 있는 작은 왕국의 음악이에요.','밤 직전의 긴장으로 넘어가는 흐름.','https://www.gog.com/en/game/kingdom_two_crowns_original_soundtrack'],
+['Dredge','밤에는 음악을 아예 틀지 않고 환경음만 남겨요. 무엇이 다가오는지는 소리로만 알려요.','마을 밤에서 음악을 빼고 소리로 긴장을 만드는 실험.','https://unity.com/resources/crafting-dredge-cozy-atmospheric-horror'],
+];
+const P=[
+['#c9b2ff','문턱','유리 하모니카·싱잉볼·합성 패드, 물소리','느리고 고요함. 주제를 한 음씩 띄엄띄엄','Cocoon, Spiritfarer'],
+['#f2b765','마을 낮','류트 또는 기타·피들·리코더·하프','중간 템포, 따뜻함. 주제를 온전히, 가장 또렷하게','Tiny Glade, Outer Wilds'],
+['#ff9aa8','마을 밤','음악을 줄이고 환경음 위주. 위협이 오면 거칠게 긋는 현·드론·워터폰 같은 금속 소리','음산하고 느림. 주제 선율은 숨기고, 적이 가까워질수록 소리 층을 쌓음','Dredge, 「더 위치」(코르벤), Darkest Dungeon'],
+['#6fd6c8','던전','저음 드론·첼로, 멀리서 주제의 조각','낯설고 차가움. 주제를 단조나 느린 음으로','Darkest Dungeon, Loop Hero'],
+['#a9a1c4','무너짐','주제를 물속처럼 먹먹하게(로우패스)','멈춤과 상실. 오브 밖으로 빠져나가는 소리','Loop Hero, 53번 물속 전환']
+];
+const TX={paint:['회화·빛과 구도','#f2b765'],pixel:['픽셀 작가','#c9b2ff'],mini:['미니어처 사진·영상','#9fd37a'],film:['영화·애니메이션','#6fd6c8'],sound:['게임 밖 음악','#a9a1c4'],night:['밤의 공포','#ff9aa8']};
+const X=[
+{c:'paint',n:'라이트 오브 더비, 「태양계 모형 강의」 (1766년경)',w:'태양 자리에 등불을 놓은 태양계 모형을 사람들이 둘러싸고, 그 빛이 얼굴들을 비춰요. 둘레를 감싼 어둠은 사색하는 자리가 돼요.',u:'문턱 장면 그 자체예요. 가운데 오브 하나가 광원이고 대리인과 강화 노드가 그 빛을 받아요. 강화 화면의 구도와 명암 기준으로 삼아요.',l:[['위키백과','https://en.wikipedia.org/wiki/A_Philosopher_Lecturing_on_the_Orrery'],['Aeon 에세이','https://aeon.co/essays/joseph-wright-of-derby-put-science-at-the-centre-of-his-art'],['Princeton: 촛불 구도','https://swh.princeton.edu/~graphicarts/2010/01/candlelight_compositions.html']]},
+{c:'paint',n:'조르주 드 라 투르, 「연기 나는 촛불 앞의 막달라 마리아」',w:'유리 그릇 속 촛불 하나가 어두운 갈색 바탕에 따뜻하고 비스듬한 빛을 던져요. 가늘게 오르는 연기는 삶의 덧없음으로 읽혀요.',u:'광원 하나로 만드는 고요한 명암. 영주관이 무너진 뒤 문턱으로 돌아오는 순간의 정서와 빛의 양을 정할 때 봐요.',l:[['LACMA 소장 기록','https://collections.lacma.org/object/30854'],['DailyArt 해설','https://www.dailyartmagazine.com/mary-magdalene-in-candlelight-by-georges-de-la-tour/']]},
+{c:'paint',n:'피터르 브뤼헐, 「눈 속의 사냥꾼」 (1565)',w:'높은 시점에서 넓은 땅을 내려다보고, 얼음 위에서 스케이트·썰매를 타는 작은 사람들이 가득해요. 차가운 흰색·회녹색 속에서 작은 불이 더 따뜻해 보여요. 앞의 사냥꾼이 시선을 마을로 끌어들여요.',u:'지켜보는 마을 화면의 교과서예요. 높은 시점, 저마다 다른 일을 하는 작은 사람들, 차가운 바탕 속 따뜻한 불빛의 비율을 배워요.',l:[['Britannica','https://www.britannica.com/topic/Hunters-in-the-Snow'],['빈 미술사 박물관 브뤼헐전','https://www.bruegel2018.at/en/the-hunters-in-the-snow'],['Irish Times','https://www.irishtimes.com/culture/art-and-design/bruegel-one-of-the-most-evocative-representations-of-winter-1.3332548']]},
+{c:'paint',n:'「베리 공의 매우 호화로운 기도서」 달력 그림 (15세기)',w:'달마다 그 달의 농사일을 하는 사람들을 앞에 크게, 공작의 성을 뒤에 그렸어요. 위쪽 아치에는 별자리 달력이 있어요.',u:'시민의 일(나무꾼·석공·목수)과 영주관이 한 화면에 놓이는 배치. 중세 마을의 색과 계절별 일의 모습을 고를 때 참고해요.',l:[['Public Domain Review','https://publicdomainreview.org/collection/labors-of-the-months-from-the-tres-riches-heures/'],['Medievalists: 달의 노동','https://www.medievalists.net/2022/07/medieval-calendars-labours-months/']]},
+{c:'paint',n:'즈지스와프 벡신스키',w:'해골과 일그러진 형상, 황량한 풍경을 그린 디스토피아 초현실 화가예요. 뒤 시기에는 색을 절제했어요. 작품에 제목도 설명도 붙이지 않았어요.',u:'던전 깊은 층·보스 공간의 "낯섦"이 어디까지 갈 수 있는지 보는 상한선이에요. 여기까지 가면 공포물이 되니, 우리는 형태만 살짝 빌려요.',l:[['위키백과','https://en.wikipedia.org/wiki/Zdzis%C5%82aw_Beksi%C5%84ski'],['Open Culture','https://openculture.com/2022/06/discover-the-dystopian-surrealist-art-of-polish-painter-photographer-zdzislaw-beksinski.html']]},
+{c:'pixel',n:'마크 페라리, 컬러 사이클링 「Living Worlds」',w:'팔레트의 특정 색만 돌려 물결·불·하늘이 움직이는 것처럼 보이게 해요. 장면이 하루 시간에 따라 바뀌어요. Lucasfilm Games 출신 작가예요.',u:'픽셀 셰이더의 팔레트 단계에서 물결·등불 깜빡임·낮밤 변화를 아주 싸게 만들 수 있어요. 문턱의 물과 마을의 밤에 바로 써요.',l:[['80.lv: 컬러 사이클링','https://80.lv/articles/color-cycling-from-the-90s-returns-with-html5'],['GDC Vault: 8 Bit & 8 Bitish Graphics','https://gdcvault.com/play/1023586/8-Bit-8-Bitish-Graphics'],['Living Worlds 다음 이야기','https://iangilman.substack.com/p/next-living-worlds']]},
+{c:'pixel',n:'와닐라 (Waneella)',w:'계속 반복되는 애니메이션 픽셀 도시를 그려요. 등불 켜진 밤거리, 빽빽한 디테일이 특징이에요. 작품집 『Decade』가 있어요.',u:'굴뚝 연기, 오가는 사람, 흔들리는 간판 같은 작은 생활 루프가 장면을 살려요. 마을 밤의 밀도를 정할 때 봐요.',l:[['Retronator: 와닐라의 세계','https://medium.com/retronator-magazine/the-mysterious-world-of-waneella-281d5b52a68'],['VICE 소개','https://www.vice.com/en/article/futuristic-landscape-gifs-waneella/?nb=1']]},
+{c:'mini',n:'다나카 타쓰야, 「미니어처 캘린더」',w:'2011년부터 날마다 미니어처 피규어와 브로콜리·클립 같은 일상 물건으로 디오라마를 찍어요. 피규어를 크기와 직업별로 나눠 둬요.',u:'작은 사람의 직업이 소품 하나로 바로 읽히게 하는 법(도끼, 망치, 활). 마을에 유머 한 방울을 넣는 법.',l:[['Colossal','https://www.thisiscolossal.com/2015/09/miniature-calendar/'],['nippon.com 인터뷰','https://www.nippon.com/en/people/e00139/']]},
+{c:'mini',n:'키스 라우팃, 틸트시프트 타임랩스',w:'아주 얕은 피사계 심도를 흉내 내 실제 도시를 모형처럼 보이게 하고, 타임랩스로 사람들이 바삐 오가게 해요.',u:'오브 속 마을의 미니어처 감각. 화면 위아래를 살짝 흐리게 하고, 배속을 올리면 시민이 바글바글 움직이는 모습이 그대로 이 효과예요.',l:[['PremiumBeat 해설','https://www.premiumbeat.com/blog/the-mind-bending-timelapse-videos-of-keith-loutit/'],['Make 소개','https://makezine.com/article/craft/photography-video/keith-loutit-timelapse-ti']]},
+{c:'mini',n:'라이카, 「쿠보와 전설의 악기」 미니어처 세트',w:'세트를 인형집처럼 만들되 애니메이터 손이 닿게 지었어요. 이어 붙이면 80피트인 마을 세트에는 집마다 진짜 작은 등불을 달았어요.',u:'미니어처 마을 등불이 주는 손에 잡힐 듯한 따뜻함. 재질감과 조명을 3D 픽셀 마을에서 어떻게 흉내 낼지 생각해요.',l:[['Screen Rant 세트 방문기','https://screenrant.com/kubo-two-strings-set-visit-report/'],['Collider 비하인드 사진','https://collider.com/kubo-and-the-two-strings-behind-the-scenes-laika/']]},
+{c:'film',n:'고레에다 히로카즈, 「원더풀 라이프」 (1998)',w:'갓 죽은 사람들이 일주일 머무는 중간 역 같은 곳에서, 영원히 가져갈 기억 하나를 골라 직원들이 영화로 찍어 줘요. 다큐처럼 담담하게 찍었어요.',u:'문턱을 무섭지 않은, 담담한 사무소처럼 그리는 법. 신의 대리인이 말하는 톤의 기준이에요.',l:[['Criterion 에세이','https://criterion.com/current/posts/7492-after-life-in-memoriam'],['위키백과','https://en.wikipedia.org/wiki/After_Life_(film)']]},
+{c:'film',n:'카툰 살롱, 「울프워커스」 (2020)',w:'마을은 17세기 목판화처럼 굵은 검은 선과 면으로, 색을 빼고 검정·빨강만 살렸어요. 숲은 연필 선이 보이는 느슨한 그림이에요. 주인공이 숲에 가까워질수록 선이 숲의 선으로 바뀌어요.',u:'두 공간을 색뿐 아니라 선과 질감으로 가르는 법. 마을과 던전, 또는 문턱의 화면 질감을 다르게 줄 때 봐요.',l:[['CGW: Between Two Worlds','https://www.cgw.com/Publications/CGW/2021/Jan-Feb-March-2021/Between-Two-Worlds.aspx'],['FilmInk','https://www.filmink.com.au/take-a-walk-on-the-wild-side-with-wolfwalkers']]},
+{c:'film',n:'알렉스 가랜드, 「서던 리치: 소멸의 땅」 (2018)',w:'바깥은 채도가 낮고 초점이 부드러운데, 쉬머 안은 밝고 또렷해요. 시각효과 팀은 만델벌브 프랙털을 외계 존재의 모티프로 썼어요.',u:'던전 "다른 차원"의 힌트. 들어가면 오히려 선명해지는 역전, 그리고 패턴 하나를 공간 전체의 모티프로 반복하기.',l:[['American Cinematographer','https://theasc.com/article/annihilation-expedition-unknown/'],['vfxblog: 시각효과','https://vfxblog.com/2018/03/12/mandelbulbs-mutations-and-motion-capture-the-visual-effects-of-annihilation']]},
+{c:'film',n:'지브리, 「센과 치히로의 행방불명」',w:'영들의 세계 목욕탕과 붉은 등불의 밤. 미술감독 다케시게 요지는 미야자키의 이미지보드를 배경으로 옮겨요.',u:'따뜻하지만 낯선 저승. 등불의 색이 위로와 긴장을 함께 주는 방식을 문턱과 던전 입구에 써요.',l:[["It's Nice That: 다케시게 요지","https://www.itsnicethat.com/articles/yoji-takeshige-painting-the-worlds-of-studio-ghibli-publication-animation-050226"],['Metalocus: 무대 분석','https://www.metalocus.es/en/news/reproduction-architecture-japanese-cinema-analysis-spirited-aways-scenography']]},
+{c:'film',n:'「천국보다 아름다운」 (1998)',w:'사후 세계가 계속 움직이는 인상주의 그림으로 나와요. 모든 픽셀을 추적하는 옵티컬 플로로 실사를 움직이는 그림으로 바꿨고, 아카데미 시각효과상을 받았어요.',u:'시험 진입·무너짐 전환에서 화면을 물감처럼 녹이는 효과. 53번의 물속 전환과 이어서 생각해요.',l:[['American Cinematographer (1998)','https://theasc.com/magazine/nov98/dreamsFX/pg1.htm'],['위키백과','https://en.wikipedia.org/wiki/What_Dreams_May_Come_(film)']]},
+{c:'sound',n:'아르보 패르트, 「거울 속의 거울」 (1978)',w:'종이 울리듯 단순한 음이 되풀이되는 "틴티나불리" 양식이에요. 제목은 마주 보는 거울의 끝없는 상을 뜻하고, 내려가는 선율이 올라가는 선율을 비춰요.',u:'문턱의 음악. 마을 주제를 거울처럼 뒤집어 아주 느리게, 피아노 종소리 위에 얹어요.',l:[['위키백과','https://en.wikipedia.org/wiki/Spiegel_im_Spiegel'],['Interlude 해설','https://interlude.hk/infinite-reflections-arvo-parts-spiegel-im-spiegel/']]},
+{c:'sound',a:['a-armonica-k617.mp3','들어 보기: 모차르트 K.617 아다지오, 위키미디어 공용의 자유 라이선스 연주(CC BY-SA 3.0)'],n:'글라스 하모니카 · 모차르트 「아다지오와 론도」 K.617',w:'프랭클린이 만든 악기로, 돌아가는 유리 원판을 물 묻은 손가락으로 문질러 기묘한 소리를 내요. 모차르트의 마지막 실내악이 이 악기를 위한 곡이에요.',u:'오브의 소리 그 자체. 오브에 닿을 때, 강화할 때의 효과음 재료로도 써요.',l:[['Franklin Institute','https://fi.edu/en/science-and-education/collection/benjamin-franklins-glass-armonica'],['Interlude: K.617','https://interlude.hk/playing-on-glass-mozart-k-617-adagio-rondo-for-glass-harmonica/']]},
+{c:'sound',n:'브라이언 이노, 「Music for Airports」 (1979)',w:'길이가 다른 테이프 루프 여러 개를 함께 돌려, 겹치는 자리가 매번 달라지며 새로운 선율처럼 들려요.',u:'문턱 앰비언트를 생성형으로. 플레이어가 오래 머물러도 반복이 들리지 않아요. Cocoon의 생성 음악과 같은 생각이에요.',l:[['Reverb Machine 분석','https://reverbmachine.com/blog/deconstructing-brian-eno-music-for-airports/'],['위키백과','https://en.wikipedia.org/wiki/Ambient_1:_Music_for_Airports']]},
+{c:'sound',n:'윌리엄 바신스키, 「The Disintegration Loops」',w:'오래된 테이프 루프를 디지털로 옮기다 테이프가 돌수록 부서지는 것을 발견하고, 그대로 끝까지 녹음했어요.',u:'영주관이 무너질 때 주제 선율이 닳아 사라지는 연출. "무너지고 강해지기"의 소리예요.',l:[['Sound On Sound','https://www.soundonsound.com/techniques/classic-tracks-william-basinski-disintegration-loops?amp'],['NPR','https://www.npr.org/sections/therecord/2012/11/12/164978574/divinity-from-dust-the-healing-power-of-the-disintegration-loops']]},
+{c:'sound',n:'브뤼노 쿨레 · Kíla, 「울프워커스」 음악',w:'프랑스 작곡가와 아일랜드 민속 밴드가 함께 만들었어요. 오케스트라 위에 타악·피들·덜시머 같은 민속 악기가 얹혀요.',u:'마을 낮과 밤의 편성 모델. 민속 악기의 선율을 오케스트라가 받쳐 밤으로 갈수록 커지게.',l:[['American Songwriter 인터뷰','https://americansongwriter.com/composer-bruno-coulais-transforms-classical-and-irish-folk-music-into-the-wolfwalkers-score/'],['Hot Press: Kíla','https://hotpress.com/film-tv/irish-band-kila-describe-their-time-working-with-cartoon-saloon-on-new-animation-wolfwalkers-22837060']]},
+{c:'sound',a:['a-o-frondens.mp3','들어 보기: 힐데가르트의 다른 곡 「O frondens virga」, Gothic Voices가 아닌 자유 라이선스 연주(CC BY-SA 3.0)'],n:'힐데가르트 폰 빙엔 · Gothic Voices, 「A Feather on the Breath of God」',w:'12세기 수녀의 성가를 독창과 제창이 드론 위에서 번갈아 불러요. 중세 음악 음반 붐을 연 녹음으로 평가받아요.',u:'교회·성소, 던전 안 성소의 소리. 대리인의 목소리 질감을 정할 때도 들어 봐요.',l:[['위키백과','https://en.wikipedia.org/wiki/A_Feather_on_the_Breath_of_God'],['Gramophone 리뷰','https://gramophone.co.uk/review/a-feather-on-the-breath-of-god']]},
+{c:'night',n:'존 앳킨슨 그림쇼, 달밤과 가스등 거리 (1870~80년대)',w:'영국 빅토리아 시대 화가로, 은빛 달빛 속 교외 길과 가스등 켜진 젖은 거리를 그렸어요. 화면 대부분이 어둠이고, 창문과 가로등 몇 개만 따뜻하게 빛나요.',u:'마을 밤의 색 공식: 차갑고 탁한 달빛 바탕 + 따뜻한 등불 몇 점. 젖은 바닥에 비친 등불이 어둠을 더 깊어 보이게 해요.',l:[['Tate','https://tate.org.uk/art/artists/atkinson-grimshaw-227'],['Country Life','https://www.countrylife.co.uk/culture/art-exhibitions/total-eclipse-of-the-art-the-beautiful-undertones-of-moonlit-paintings'],['Eclectic Light: 가스등','https://eclecticlight.co/2022/10/15/let-there-be-light-1-painting-by-gaslight']]},
+{c:'night',n:'로버트 에거스, 「더 위치」 (2015) 촬영',w:'17세기 뉴잉글랜드 숲가의 외딴 농가 이야기예요. 바깥은 흐린 자연광, 안은 창빛과 촛불로 찍었어요. 감독은 촛불 장면이 라 투르를, 창빛 장면이 페르메이르를 떠올리게 하려 했다고 해요.',u:'숲 가장자리의 작은 정착지가 얼마나 무서울 수 있는지. 마을 경계 너머 숲(어둠)을 늘 화면 가장자리에 두고, 밤의 집 안 빛은 촛불 하나 수준으로 낮춰요.',l:[['American Cinematographer','https://theasc.com/articles/conjuring-a-coven-for-the-witch'],['No Film School','https://nofilmschool.com/robert-eggers-the-witch-cinematography']]},
+{c:'night',n:'M. 나이트 샤말란, 「빌리지」 (2004)',w:'숲속 존재와의 약속으로 경계를 지키는 마을이에요. 마을 둘레를 기름 등불과 망루가 두르고, 밤 장면의 빛은 등불과 촛불뿐이에요(촬영 로저 디킨스). 빨간색은 그 존재를 부르는 색이라 금지돼요.',u:'"경계"를 빛으로 그리는 법. 마을 둘레의 등불 띠가 안과 밖을 가르고, 위협을 뜻하는 색 하나를 아껴 써요. 밤의 마을 경계와 적의 색을 정할 때 참고해요.',l:[['American Cinematographer 2004','https://theasc.com/magazine/aug04/village/page1.html'],['위키백과','https://en.wikipedia.org/wiki/The_Village_(2004_film)']]},
+{c:'night',n:'마크 코르벤, 「더 위치」 음악',w:'전자음 없이 니켈하르파(스웨덴의 건반 바이올린), 허디거디, 요우히코, 워터폰, 즉흥 합창으로 만들었어요. 워터폰은 금속판 둘레에 막대를 두른 악기로, 활로 그어 소름 끼치는 소리를 내요.',u:'마을 밤의 소리를 민속 악기로 무섭게 만드는 법. 낮에 쓰는 피들과 현을 밤에는 거칠게 긁고, 금속성 소리로 적의 기척을 먼저 들려줘요.',l:[['Filmmaker','https://filmmakermagazine.com/?p=97816'],['FACT','https://factmag.com/2016/02/16/stream-the-witch-score-mark-koven-interview'],['No Film School','https://nofilmschool.com/2016/09/mark-korven-composer-the-witch']]},
+];
+const MG=[{v:'deaths-door.mp4',i:['deaths-door-1.jpg','deaths-door-2.jpg','deaths-door-3.jpg']},{v:'cocoon.mp4',i:['cocoon-1.jpg','cocoon-2.jpg','cocoon-3.jpg']},{v:'dream-globe.mp4',i:['dream-globe-1.jpg','dream-globe-2.jpg','dream-globe-3.jpg']},{i:['t3ssel8r-1.jpg','t3ssel8r-2.jpg']}]
+  .concat(['tunic','songs-of-conquest','octopath','eastward','tiny-glade','thronefall','kingdom','dredge','darkwood','dont-starve','last-spell','darkest-dungeon','inscryption','hyper-light','rain-world','loop-hero'].map(k=>({v:k+'.mp4',i:[1,2,3].map(n=>`${k}-${n}.jpg`)})));
+const MX=[['orrery-1.jpg'],['latour-1.jpg'],['bruegel-1.jpg'],['trh-1.jpg','trh-2.jpg'],['beksinski-1.jpg'],['ferrari-1.jpg'],['waneella-1.gif'],['tanaka-1.jpg','tanaka-2.jpg'],['loutit-1.jpg'],['kubo-1.jpg'],['afterlife-1.jpg'],['wolfwalkers-1.jpg'],['annihilation-1.jpg','annihilation-2.jpg'],['spirited-1.jpg'],['dreams-1.jpg'],['part-1.jpg'],['armonica-1.jpg'],['eno-1.jpg'],['basinski-1.jpg'],['wolfwalkers-2.jpg'],['feather-1.jpg','hildegard-1.jpg'],['grimshaw-1.jpg','grimshaw-2.jpg'],['witch-1.jpg','witch-2.jpg'],['village-1.jpg'],['korven-1.jpg']].map(i=>({i}));
+R.forEach((r,i)=>r.m=MG[i]);X.forEach((r,i)=>r.m=MX[i]);
+const MD='orb-media/',RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function items(m){return (m.v?[{t:'v',f:m.v}]:[]).concat(m.i.map(f=>({t:'i',f})))}
+function stageHTML(it,m,n){return it.t==='v'?`<video src="${MD+it.f}" poster="${MD+m.i[0]}" muted loop playsinline preload="none"${RM?' controls':''} aria-label="${esc(n)} 트레일러"></video><span class="badge">트레일러</span><button type="button" class="snd" aria-pressed="false" data-a="${MD+it.f.replace('.mp4','-snd.mp4')}">소리 켜기</button>`:`<img src="${MD+it.f}" alt="${esc(n)}" loading="lazy">`}
+function mediaHTML(r,idx){if(!r.m)return'';const its=items(r.m);return `<div class="stage" data-k="${idx}">${stageHTML(its[0],r.m,r.n)}</div>`+(its.length>1?`<div class="thumbs">${its.map((it,j)=>`<button type="button" data-k="${idx}" data-j="${j}" aria-pressed="${j===0}" aria-label="${it.t==='v'?'트레일러':'이미지 '+j}" style="background-image:url('${MD+(it.t==='v'?r.m.i[0]:it.f)}')">${it.t==='v'?'▶':''}</button>`).join('')}</div>`:'')}
+const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(RM)return;if(e.isIntersecting){v.play().catch(()=>{})}else v.pause()}),{threshold:.5});
+function watch(box){box.querySelectorAll('video').forEach(v=>io.observe(v))}
+const lb=document.createElement('div');lb.id='lb';lb.setAttribute('role','dialog');lb.setAttribute('aria-label','크게 보기');document.body.appendChild(lb);
+lb.addEventListener('click',()=>{lb.classList.remove('on');lb.innerHTML=''});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lb.classList.contains('on')){lb.classList.remove('on');lb.innerHTML=''}});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function make(key,tags,data,chipsId,gridId,countId){
+  const chips=document.getElementById(chipsId),box=document.getElementById(gridId),cnt=document.getElementById(countId);
+  chips.innerHTML=[['all','전체']].concat(Object.keys(tags).map(k=>[k,tags[k][0]])).map(([k,n])=>`<button class="chip" id="${key}-${k}" data-f="${k}" aria-pressed="false">${n}</button>`).join('');
+  function show(f){
+    const list=data.filter(r=>f==='all'||r.c===f);
+    box.innerHTML=list.map((r,idx)=>`<article class="ref">${mediaHTML(r,idx)}<span class="tag" style="background:${tags[r.c][1]}">${tags[r.c][0]}</span><h3>${esc(r.n)}</h3><p class="what">${esc(r.w)}</p><p class="use"><b>가져올 것</b> ${esc(r.u)}</p>${r.a?`<p class="credit">${esc(r.a[1])}</p><audio controls preload="none" src="${MD+r.a[0]}"></audio>`:''}<div class="links">출처 ${r.l.map(x=>`<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')}</div></article>`).join('');
+    cnt.textContent=`레퍼런스 ${list.length}개`;
+    watch(box);
+    box.onclick=e=>{
+      const sb=e.target.closest('.snd');if(sb){e.stopPropagation();toggleSnd(sb);return}
+      const b=e.target.closest('.thumbs button');
+      if(b){const r=list[b.dataset.k],it=items(r.m)[b.dataset.j],st=box.querySelector(`.stage[data-k="${b.dataset.k}"]`);
+        st.innerHTML=stageHTML(it,r.m,r.n);b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));watch(st);return}
+      const st=e.target.closest('.stage');
+      if(st){const r=list[st.dataset.k],el=st.querySelector('img,video');
+        lb.innerHTML=(el.tagName==='VIDEO'?`<video src="${el.getAttribute('src')}" muted loop playsinline autoplay controls></video>`:`<img src="${el.getAttribute('src')}" alt="${esc(r.n)}">`)+`<p>${esc(r.n)} · 누르거나 Esc로 닫기</p>`;lb.classList.add('on')}
+    };
+    chips.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===f)));
+    try{localStorage.setItem(key,f)}catch(e){}
+  }
+  chips.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>show(b.dataset.f)));
+  let s='all';try{s=localStorage.getItem(key)||'all'}catch(e){}
+  show(tags[s]?s:'all');
+}
+make('orb-g',T,R,'chips-g','refs','count');
+make('orb-x',TX,X,'chips-x','refs-x','count-x');
+const MS=['outer-wilds','spiritfarer','cocoon','loop-hero','darkest-dungeon','tiny-glade','thronefall','kingdom','dredge'];
+document.getElementById('mus').innerHTML=M.map((m,i)=>`<tr><td><a href="${esc(m[3])}" target="_blank" rel="noopener">${esc(m[0])}</a></td><td>${esc(m[1])}</td><td>${esc(m[2])}</td><td>${MS[i]?`<button type="button" class="play" aria-pressed="false" data-a="${MD+MS[i]}-snd.mp4">▶ 듣기</button>`:''}</td></tr>`).join('');
+const FA=[
+ ['#c9b2ff','문턱','유리와 종소리. 느리고 고요하게',[['a-armonica-k617.mp3','모차르트, 글라스 하모니카를 위한 아다지오 K.617','연주자 표기 없음 · CC BY-SA 3.0','File:W._A._Mozart_-_Adagio_for_glass_harmonica_K_617.ogg'],['a-armonica-stars.mp3','Stars (글라스 하모니카)','William Zeitler · CC BY-SA 2.5','File:Stars-GlassArmonica.ogg'],['a-singing-bowl.mp3','싱잉볼 한 번 울림','Valera N. Trubin · CC BY 4.0','File:The_sound_of_a_singing_bowl.wav']]],
+ ['#f2b765','마을 낮','민속 악기. 밝고 바쁘게',[['a-estampie.mp3','에스탕피 (14세기 로버츠브리지 필사본)','Metzner · CC BY-SA 3.0','File:Estampie_Retrove_Robertsbridge.ogg'],['a-lute-prelude.mp3','류트 전주곡 (작자 미상)','Magdalena Tomsinska · CC BY 3.0','File:Anonymous_--_Prelude_(Magdalena_Tomsinska).ogg'],['a-hurdy-gurdy.mp3','Hurdy Gurdy','C. Scott · CC BY 3.0','File:C_Scott_-_05_-_Hurdy_Gurdy.ogg']]],
+ ['#ff9aa8','마을 밤','거친 현, 북, 공포 앰비언트',[['a-nyckelharpa.mp3','니켈하르파 소리 예시','스웨덴 국립 음악·연극·무용 컬렉션 · CC BY-SA 4.0','File:Sound_example_Nyckelharpa_-_SMV_-_X5361.wav'],['a-bodhran.mp3','보드란 즉흥 연주','Hinnerk Rümenapf · CC BY-SA 3.0','File:Bodhran-improvisation_hinnerk-ruemenapf.ogg'],['a-ghost-story.mp3','Ghost Story','Kevin MacLeod · CC BY 3.0','File:Ghost_Story_(ISRC_USUAN1300034).mp3'],['a-this-house.mp3','This House','Kevin MacLeod · CC BY 3.0','File:This_House_(ISRC_USUAN1500055).mp3']]],
+ ['#6fd6c8','던전','드론과 오래된 성가',[['a-corruption.mp3','Corruption','Kevin MacLeod · CC BY 3.0','File:Corruption_(ISRC_USUAN1600004).mp3'],['a-o-frondens.mp3','힐데가르트 폰 빙엔, O frondens virga','user:Makemi · CC BY-SA 3.0','File:O_frondens.ogg']]]
+];
+document.getElementById('lib').innerHTML=FA.map(g=>`<div class="grp"><h4><span class="dot" style="background:${g[0]}"></span>${esc(g[1])}</h4><p>${esc(g[2])}</p>${g[3].map(t=>`<div class="trk"><button type="button" class="play" aria-pressed="false" data-a="${MD+t[0]}" aria-label="${esc(t[1])} 재생">▶</button><div><b>${esc(t[1])}</b><small>${esc(t[2])} · <a href="https://commons.wikimedia.org/wiki/${esc(t[3])}" target="_blank" rel="noopener">출처</a></small></div></div>`).join('')}</div>`).join('');
+let cur=null;
+function stopCur(){if(!cur)return;cur.a.pause();if(cur.v)cur.v.removeEventListener('timeupdate',cur.sync);cur.b.setAttribute('aria-pressed','false');cur.b.textContent=cur.b.classList.contains('snd')?'소리 켜기':(cur.b.closest('.trk')?'▶':'▶ 듣기');cur=null}
+function toggleSnd(b){
+  if(cur&&cur.b===b){stopCur();return}
+  stopCur();document.querySelectorAll('audio,video').forEach(x=>{if(x.tagName==='AUDIO')x.pause()});
+  const a=new Audio(b.dataset.a);a.loop=true;const v=b.classList.contains('snd')?b.closest('.stage').querySelector('video'):null;
+  const sync=()=>{if(v&&Math.abs(a.currentTime-v.currentTime)>.35)a.currentTime=v.currentTime};
+  if(v){v.play().catch(()=>{});a.addEventListener('loadedmetadata',()=>{a.currentTime=v.currentTime},{once:true});v.addEventListener('timeupdate',sync)}
+  a.play().catch(()=>{b.textContent='재생 안 됨'});
+  cur={a,b,v,sync};b.setAttribute('aria-pressed','true');b.textContent=b.classList.contains('snd')?'소리 끄기':(b.closest('.trk')?'■':'■ 멈춤');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.play');if(b)toggleSnd(b)});
+document.addEventListener('play',e=>{if(e.target.tagName==='AUDIO'&&e.target.controls)stopCur()},true);
+document.getElementById('plan').innerHTML=P.map(p=>`<tr><td><span class="dot" style="background:${p[0]}"></span>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td><td>${esc(p[4])}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

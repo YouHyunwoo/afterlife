@@ -30,6 +30,10 @@ import { Life29 } from './v29/life29.js';
 import './v29/style29.css';
 import { Life30 } from './v30/life30.js';
 import './v30/style30.css';
+import { Town26 } from './v26x/town26.js';
+import './v26x/style26.css';
+import { Town27 } from './v27x/town27.js';
+import './v27x/style27.css';
 import * as bot from './game/bot.js';
 import * as sfx from './game/sfx.js';
 
@@ -53,7 +57,7 @@ function startProto(protoId) {
   const launch = (patch = {}, variant = '') => {
     app.innerHTML = '';
     const seed = base.randomSeed ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {};
-    const Engine = proto.engine === 'v30' ? Life30 : proto.engine === 'v29' ? Life29 : proto.engine === 'v28' ? Meet28 : proto.engine === 'v27' ? Fate27 : proto.engine === 'v26' ? Fate26 : proto.engine === 'v25' ? Town25 : proto.engine === 'v24' ? Town24 : proto.engine === 'v23' ? Delve23 : proto.engine === 'v21' ? Town21 : proto.engine === 'v20' ? Town : proto.engine === 'v18' ? Village : Game;
+    const Engine = proto.engine === 'v30' ? Life30 : proto.engine === 'v29' ? Life29 : proto.engine === 'v28' ? Meet28 : proto.engine === 'v27x' ? Town27 : proto.engine === 'v26x' ? Town26 : proto.engine === 'v27' ? Fate27 : proto.engine === 'v26' ? Fate26 : proto.engine === 'v25' ? Town25 : proto.engine === 'v24' ? Town24 : proto.engine === 'v23' ? Delve23 : proto.engine === 'v21' ? Town21 : proto.engine === 'v20' ? Town : proto.engine === 'v18' ? Village : Game;
     window.game = new Engine(app, protoId, proto, { ...base, ...patch, ...seed }, variant);
   };
   if (!proto.startChoice) {

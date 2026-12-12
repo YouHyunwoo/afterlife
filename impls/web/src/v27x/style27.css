@@ -1,0 +1,5 @@
+/* P27 하루 체크포인트 */
+.res27 { background: rgba(255, 210, 110, 0.08); border: 1px solid rgba(255, 210, 110, 0.35); border-radius: 10px; padding: 10px 12px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 4px; }
+.res27 .r27main { font-size: 15px; }
+.res27 .r27new { color: #ffe08a; }
+.chip.save27 { background: rgba(255, 210, 110, 0.14); }
