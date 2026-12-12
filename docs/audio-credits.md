@@ -55,6 +55,8 @@
 - 게임 리소스: `impls/unity/Afterlife/Assets/Modules/WorldAudio/Resources/WorldAudio/gongu_13220749_tree_fall.mp3`
 - 편집: 없음. ZIP의 MP3 바이트를 그대로 복사했다. 게임 재생 피치 1, 볼륨 배율 0.65.
 
+- 웹 쇼케이스 복사본: `impls/web/src/showcase/day01/data/audio/gongu_13220749_tree_fall.mp3`(2026-12-12, 편집 없음). 쇼케이스 패널(`impls/web/showcase-day01.html`)에 저작물명·저작자·출처 링크·CC BY를 표시했다. 같은 폴더에 Day01 After의 다른 효과음·환경음(프리소리 물결 5개, 풀 스침 02~04, 새, 돌 타격·부서짐, 나무 타격 01B)도 복사했다.
+
 ## 적용 규칙
 
 1. 이 음원 또는 편집본을 게임에 사용하면 출시/공개 빌드 전에 게임의 크레딧 또는 외부 저작물 안내 화면에 아래 항목을 넣는다.

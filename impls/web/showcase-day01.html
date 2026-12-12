@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Afterlife · Day01 6단계 원본 재구현 쇼케이스</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #e6e9ef; }
+      #c { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+      #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 14px; color: #9fb0c8; }
+      #panel { position: fixed; left: 12px; top: 12px; width: 272px; max-height: calc(100% - 24px); overflow: auto; background: rgba(12, 16, 26, 0.84); border: 1px solid #2a3346; border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+      #panel.hide { display: none; }
+      #panel h1 { font-size: 15px; margin: 0 0 4px; }
+      #panel h2 { font-size: 12px; color: #9fb0c8; margin: 12px 0 4px; font-weight: 600; letter-spacing: .02em; }
+      #panel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 0; }
+      #panel select { background: #1a2233; color: #e6e9ef; border: 1px solid #2a3346; border-radius: 4px; padding: 2px 4px; }
+      #panel button { background: #22304a; color: #e6e9ef; border: 1px solid #34466a; border-radius: 4px; padding: 3px 8px; margin: 4px 4px 0 0; cursor: pointer; }
+      #panel a { color: #8fc3ff; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      td { padding: 1px 0; } td:last-child { text-align: right; font-variant-numeric: tabular-nums; color: #ffb27a; }
+      .hint { color: #8d9bb3; font-size: 12px; }
+      kbd { background: #1f2738; border: 1px solid #34466a; border-radius: 3px; padding: 0 4px; font-size: 11px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="status"></div>
+    <div id="panel">
+      <h1>Day01 6단계 원본 재구현</h1>
+      <div class="hint">Unity 원본 장면·메시·텍스처·셰이더 수치를 그대로 옮겼다. <a href="./showcase-day01-world.html">월드 지형 쇼케이스 →</a></div>
+      <div class="hint" style="margin-top:6px">클릭: 나무·바위 타격(4번째에 파괴), 지면 = 탭 칩 · 커서: 풀 흔들림, 모래·눈 자국, 물결, 흙먼지<br>
+        <kbd>P</kbd> 픽셀 <kbd>N</kbd> 밤 <kbd>V</kbd> 시야 <kbd>B</kbd> 시야 블러 <kbd>G</kbd> 잎 회전 <kbd>R</kbd> 리셋 <kbd>H</kbd> 패널<br>
+        확대: 휠 · <kbd>+</kbd><kbd>-</kbd> · <kbd>0</kbd> 원래대로 · 이동: 오른쪽 드래그 · 화살표</div>
+
+      <h2>화면</h2>
+      <label>픽셀 360p (P) <input type="checkbox" data-k="pixel" /></label>
+      <label>Bloom (수정·창문) <input type="checkbox" data-k="bloom" /></label>
+      <label>그림자 <input type="checkbox" data-k="shadows" /></label>
+      <label>소리 (M) <input type="checkbox" data-k="sound" /></label>
+      <label>밤 (N) <input type="checkbox" data-k="night" /></label>
+      <label>시야 테스트·집 시야 (V) <input type="checkbox" data-k="vision" /></label>
+      <label>시야 밖 블러 (B, 시야 테스트 중) <input type="checkbox" data-k="visionBlur" /></label>
+
+      <h2>환경</h2>
+      <label>바람 <input type="checkbox" data-k="wind" /></label>
+      <label>풀 (빌보드) <input type="checkbox" data-k="grass" /></label>
+      <label>잎 카드 <input type="checkbox" data-k="leaves" /></label>
+      <label>잎 랜덤 회전 (G) <input type="checkbox" data-k="leafRotation" /></label>
+      <label>눈 덮개 <input type="checkbox" data-k="snow" /></label>
+      <label>지형 호버 반응 <input type="checkbox" data-k="hover" /></label>
+      <label>굴뚝 연기 <input type="checkbox" data-k="smoke" /></label>
+      <label>해안 모양
+        <select id="shore"><option value="2" selected>Rounded</option><option value="1">Bevel</option><option value="0">Square</option></select>
+      </label>
+
+      <h2>타격</h2>
+      <label>피해 마크 <input type="checkbox" data-k="marks" /></label>
+      <label>제거 방식
+        <select id="removal"><option value="dissolve" selected>Dissolve</option><option value="sink">Sink</option></select>
+      </label>
+      <button id="reset">대상 리셋 (R)</button><button id="zoom-reset">시점 원래대로 (0)</button>
+
+      <h2>성능</h2>
+      <table>
+        <tr><td>FPS</td><td id="st-fps">-</td></tr>
+        <tr><td>CPU 프레임 시간 (ms)</td><td id="st-ms">-</td></tr>
+        <tr><td>드로콜</td><td id="st-draw">-</td></tr>
+        <tr><td>삼각형</td><td id="st-tri">-</td></tr>
+        <tr><td>렌더 해상도</td><td id="st-res">-</td></tr>
+        <tr><td>풀 / 잎 카드</td><td><span id="st-grass">-</span> / <span id="st-leaf">-</span></td></tr>
+        <tr><td>나무 / 바위</td><td id="st-targets">-</td></tr>
+      </table>
+      <div class="hint" style="margin-top:8px">소리: 원본 Day01 효과음·환경음(첫 클릭 뒤 재생, M으로 켜고 끔).<br>효과음 「나무 쓰러지는 소리」 — 한국저작권위원회, 공유마당 <a href="https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13220749&amp;menuNo=200020">출처</a>, CC BY (저작권정보 표시)</div>
+    </div>
+    <script type="module" src="/src/showcase/day01/after/main.js"></script>
+  </body>
+</html>
