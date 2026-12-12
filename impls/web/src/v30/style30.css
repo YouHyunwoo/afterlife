@@ -1,0 +1,10 @@
+/* P30: 지역 이름 띠 · 날씨 */
+.u30 .region30 { position: absolute; left: 50%; top: 18%; transform: translate(-50%, -8px); display: flex; align-items: center; gap: 12px;
+  padding: 10px 22px 11px 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(12, 14, 24, 0.78), rgba(12, 14, 24, 0.55));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.08); opacity: 0; pointer-events: none; transition: opacity 0.5s, transform 0.5s; z-index: 5; }
+.u30 .region30.on { opacity: 1; transform: translate(-50%, 0); }
+.u30 .region30 .ri { font-size: 30px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)); }
+.u30 .region30 .rn { font-size: 19px; font-weight: 800; color: #f2ead8; letter-spacing: 0.04em; }
+.u30 .region30 .rs { font-size: 12px; color: #b8c2d8; margin-top: 2px; }
+.u30 .wx30 { color: #e8dcc0; font-weight: 700; }
+.u30 .fire30 { color: #ffa060; animation: ask29 0.8s ease-in-out infinite; }

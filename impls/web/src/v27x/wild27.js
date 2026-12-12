@@ -1,6 +1,6 @@
-import { Wild26 } from '../v26/wild26.js';
+import { Wild26 } from '../v26x/wild26.js';
 import { LIGHT, DAY } from '../v21/content21.js';
-import { S } from '../v26/sound26.js';
+import { S } from '../v26x/sound26.js';
 import { NIGHT27, LAIR27, Z27, nightBudget } from './content27.js';
 
 const DIR = ['동', '남동', '남', '남서', '서', '북서', '북', '북동'];

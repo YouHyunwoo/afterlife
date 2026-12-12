@@ -70,7 +70,13 @@ function runRecorder() {
   };
 }
 
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
 export default defineConfig({
   plugins: [runRecorder()],
-  server: { watch: { ignored: ['**/runs/**'] } }, // 기록 파일이 생겨도 페이지를 새로고침하지 않는다
+  server: {
+    watch: { ignored: ['**/runs/**'] }, // 기록 파일이 생겨도 페이지를 새로고침하지 않는다
+    fs: { allow: [path.resolve(HERE, '../..')] }, // fate.html이 저장소의 gem/ 기록을 읽는다
+  },
+  build: { rollupOptions: { input: { main: path.join(HERE, 'index.html'), fate: path.join(HERE, 'fate.html') } } },
 });

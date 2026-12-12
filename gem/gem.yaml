@@ -1,0 +1,8 @@
+# gemify 프로젝트 정보. gem.py가 로그에서 다시 만든다. 손으로 고치지 않는다.
+schema_version: 1
+title: "Afterlife"
+slug: "afterlife"
+engine: null
+stage: "prototype"
+current_round: "D2"
+created: "2026-12-07"

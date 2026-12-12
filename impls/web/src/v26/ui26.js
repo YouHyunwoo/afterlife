@@ -1,212 +1,308 @@
-import { UI25 } from '../v25/ui25.js';
-import { UI21 } from '../v21/ui21.js';
-import { BUILD, RES } from '../v21/content21.js';
-import { level, riseSession } from '../v21/rise22.js';
-import { STAGES } from '../v25/content25.js';
-import { MENU26, GUIDE26, Z26 } from './content26.js';
-import { isMuted, toggleMute } from './sound26.js';
+import { BRANCHES, BRANCH } from './content26.js';
+import { saveRun } from '../storage.js';
+import { postRun, runId } from '../recorder.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const costChips = (c = {}) => Object.entries(c).filter(([, v]) => v).map(([k, v]) => `<span class="cc">${RES[k].icon}${v}</span>`).join('');
+const fmt = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
-// P26 화면: 처음 5분 안내(할 일 목록) · 영역 값 · 남길 병사 · 지역 사건 · 덫/훈련장 줄
-export class UI26 extends UI25 {
+// P26 화면: 상단 정보 · 동료 칸 넷 · 만남 기울기 · 이름표 · 운명 나무 · 결과 설문
+export class UI26 {
   constructor(g) {
-    super(g);
-    this.root.classList.add('v26');
-  }
-
-  // ---------- 처음 5분 ----------
-  guideState() {
-    const S = riseSession();
-    if (S) return (S.guide26 ||= { done: {}, off: false });
-    return (this.guide0 ||= { done: {}, off: false });
-  }
-
-  guideDone() { return Object.keys(this.guideState().done); }
-
-  guideCheck() {
-    const g = this.g;
-    const A = g.army;
-    return {
-      start: g.started,
-      edit: (g.stats.terr?.edits || 0) > 0,
-      barracks: !!g.get('barracks'),
-      troops: (A?.stat.totalSets || 0) > 0,
-      flag: (A?.stat.plants || 0) > 0,
-      night: g.day >= 2,
-      lair: (g.wild?.stat.lairsDown || 0) > 0,
-    };
-  }
-
-  renderGuide() {
-    const g = this.g;
-    const G = this.guideState();
-    let el = this.guideEl;
-    const show = !g.botUsed && !G.off && g.started && g.stageI === 0 && !g.ended && !this.modal && GUIDE26.some((s) => !G.done[s.id]);
-    if (!show) { if (el) el.style.display = 'none'; return; }
-    if (!el) {
-      el = this.guideEl = document.createElement('div');
-      el.className = 'guide26';
-      this.root.appendChild(el);
-    }
-    const ok = this.guideCheck();
-    for (const s of GUIDE26) {
-      if (G.done[s.id] || !ok[s.id]) continue;
-      G.done[s.id] = Math.max(1, Math.round(g.t / (g.tempo || 1)));
-      g.p26?.().guide.push({ id: s.id, t: G.done[s.id] });
-      g.logEvent('guideStep', { id: s.id, t: G.done[s.id] });
-    }
-    const cur = GUIDE26.find((s) => !G.done[s.id]);
-    // 방금 마지막 단계를 끝냈으면 띠를 닫는다
-    if (!cur) { el.style.display = 'none'; if (!G.allNews) { G.allNews = true; g.addNews('🧭 처음 할 일을 모두 마쳤다.', 'good'); } return; }
-    const key = `${GUIDE26.map((s) => (G.done[s.id] ? 1 : 0)).join('')}`;
-    // 영역 편집·건물 놓기 안내(가운데 위)가 떠 있으면 비켜 준다
-    el.style.display = g.editing || g.placing ? 'none' : '';
-    // 짓기 줄(높이가 바뀜) 바로 위에 붙인다
-    const bar = this.$('bar');
-    if (bar?.offsetHeight) {
-      const top = bar.getBoundingClientRect().top - this.root.getBoundingClientRect().top;
-      const b = `${Math.round(this.root.clientHeight - top + 8)}px`;
-      if (el.style.bottom !== b) el.style.bottom = b;
-    }
-    if (key === this.guideKey) return;
-    this.guideKey = key;
-    const n = GUIDE26.filter((s) => G.done[s.id]).length;
-    // 짓기 줄 위 가운데 한 줄 띠: 지금 할 일 하나 + 진행 칸(오른쪽 선택 창·건설 큐와 겹치지 않게)
-    el.innerHTML = `<span class="gt">🧭 처음 할 일 <small>${n + 1}/${GUIDE26.length}</small></span>
-      <span class="gp">${GUIDE26.map((s) => `<i class="${G.done[s.id] ? 'done' : s === cur ? 'cur' : ''}" title="${s.text}">${G.done[s.id] ? '✔' : s.icon}</i>`).join('')}</span>
-      <span class="gc"><b>${cur.icon} ${cur.text}</b><small>${cur.hint}</small></span>
-      <button class="x" data-a="guideoff" title="안내 끄기">✕</button>`;
-  }
-
-  frame(dt) {
-    super.frame(dt);
-    this.renderGuide();
-  }
-
-  intro() {
-    const g = this.g;
-    if (g.botUsed) { this.$('guide').innerHTML = ''; return; }
-    const first = !g.stageI && (!g.rise || g.rise.attempt === 1);
-    if (!first) return super.intro();
-    this.$('guide').innerHTML = '';
-    const st = g.stage;
-    const steps = STAGES.map((s, i) => `<span class="${i === 0 ? 'on' : ''}">${s.icon} ${s.name} · ${s.days}일</span>`).join('<i>→</i>');
-    const card = (icon, title, lines) => `<div class="ic20"><div class="ii">${icon}</div><div><b>${title}</b>${lines.map((l) => `<div class="il">${l}</div>`).join('')}</div></div>`;
-    const m = this.openModal(`
-      <h2>${st.icon} 영주가 되어 마을을 지킨다</h2>
-      <div class="stages25">${steps}</div>
-      <div class="intro20 intro26">
-        ${card('🎯', '목표', [`${st.days}일째 해 질 녘에 오는 <b>${st.boss.icon} ${st.boss.name}</b>(을) 쓰러뜨리면 다음 지역`, '영주관이 무너지면 ✨로 강화하고 같은 땅에서 다시'])}
-        ${card('🧭', '오른쪽 안내를 따라가기', ['할 일이 하나씩 나온다', '처음 몇 분은 안내만 따라가면 된다'])}
-        ${card('🖱', '조작 셋', ['<b>오른쪽 끌기</b> = 메뉴(🗺 영역 · 🚩 깃발 · 🔨 짓기)', '<b>땅 오른쪽 클릭</b> = 🚩 깃발 꽂기', 'Space 멈춤 · F 배속'])}
+    this.g = g;
+    const root = (this.root = document.createElement('div'));
+    root.className = 'u26';
+    root.innerHTML = `
+      <div class="top">
+        <div class="box day"><div class="dl" data-k="day"></div><div class="bar"><i data-k="phase"></i></div><div class="sub" data-k="trial"></div></div>
+        <div class="box me">
+          <div>❤ <span class="bar hp"><i data-k="hp"></i></span></div>
+          <div>🔥 <span class="bar hearth"><i data-k="hearth"></i></span></div>
+          <div class="row"><span data-k="eteron"></span><span data-k="wood"></span><span data-k="gems"></span></div>
+        </div>
       </div>
-      <div class="actions"><button class="btn primary" data-a="ok">시작</button></div>`);
-    m.querySelector('[data-a="ok"]').addEventListener('click', () => this.closeModal());
+      <div class="side">
+        <div class="box"><b>동료</b><div data-k="comps" class="comps"></div></div>
+        <div class="box"><b>만남이 기우는 쪽</b><div data-k="tilt"></div><div class="sub" data-k="tiltwhy"></div></div>
+        <div class="box"><b>빌드</b><div data-k="builds" class="sub"></div></div>
+      </div>
+      <div class="prompt" data-k="prompt"></div>
+      <div class="toast" data-k="toast"></div>
+      <div class="banner" data-k="banner"></div>
+      <div class="keys">WASD 이동 · 클릭 베기 · Shift 구르기 · E 말 걸기/나무/정화 · F 울타리(🪵2) · T 운명 나무(화로 곁) · N 낮 건너뛰기 · 휠 확대 · Esc 메뉴</div>
+      <div class="labels" data-k="labels"></div>
+      <div class="hurt" data-k="hurt"></div>`;
+    g.container.appendChild(root);
+    this.$ = (k) => root.querySelector(`[data-k="${k}"]`);
+    this.labelPool = [];
+    this.toastT = 0;
   }
 
-  // ---------- 영역 편집: 값 ----------
-  editGuide() {
-    super.editGuide();
-    const g = this.g;
-    if (!g.editing) return;
-    const box = this.$('guide').querySelector('.edit25');
-    if (!box) return;
-    const n = g.newCells();
-    const cost = Math.ceil(n * Z26.cellCost);
-    const over = cost > g.stock.wood;
-    const row = document.createElement('div');
-    row.className = 'pk cost26';
-    row.innerHTML = `새 칸 <b>${n}</b> · 값 <b class="${over ? 'bad' : ''}">🪵${cost}</b> / 창고 🪵${Math.floor(g.stock.wood)} <span class="muted">(새 칸 2개에 🪵1 · 지우기는 공짜 · 붓 [ ] 1~${Z26.brushMax})</span>`;
-    box.insertBefore(row, box.querySelector('.pb21'));
+  hint() {}
+
+  toast(text, sec = 2) {
+    const el = this.$('toast');
+    el.textContent = text;
+    el.classList.add('on');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => el.classList.remove('on'), sec * 1000);
   }
 
-  // ---------- HUD ----------
-  renderHud() {
-    super.renderHud();
+  banner(title, sub, color) {
+    const el = this.$('banner');
+    el.innerHTML = `<div class="t" style="color:${color}">${esc(title)}</div><div>${esc(sub)}</div>`;
+    el.classList.add('on');
+    clearTimeout(this.bannerTimer);
+    this.bannerTimer = setTimeout(() => el.classList.remove('on'), 4200);
+  }
+
+  tiltFlash(b, why) {
+    this.$('tiltwhy').innerHTML = `<span style="color:${BRANCH[b].css}">+${this.g.p.tiltStep}</span> ${esc(why)}`;
+    this.render();
+  }
+
+  hurt() {
+    const el = this.$('hurt');
+    el.classList.remove('on');
+    void el.offsetWidth;
+    el.classList.add('on');
+  }
+
+  hearthHit() {}
+
+  // 자주 바뀌지 않는 칸
+  render() {
     const g = this.g;
-    if (!g.started) return;
-    const A = g.army;
-    const W = g.wild;
-    const ev = W.event?.();
-    const H = this.$('hud');
-    const army = H.querySelector('.army24');
-    if (army && A.opened) army.insertAdjacentHTML('beforeend', `<span title="들판 깃발을 오른쪽으로 끌어 정한다">🏛 남김 ${Math.min(A.keep, A.total())}</span>`);
-    H.querySelector('.hrow')?.insertAdjacentHTML('beforeend', `<span class="chip snd26" data-a="mute" title="소리 켜기/끄기 (N)">${isMuted() ? '🔇' : '🔊'}</span>`);
-    if (ev) H.querySelector('.hrow')?.insertAdjacentHTML('beforeend', `<span class="chip bad" title="${esc(ev.text)}">${ev.icon} ${esc(ev.name)}</span>`);
-    const tw = g.buildings.filter((b) => b.type === 'tower' && b.done && !b.ruined);
-    if (tw.length) {
-      const f = tw.filter((b) => b.fenced).length;
-      H.querySelector('.hgrid')?.insertAdjacentHTML('beforeend', `<div class="ht" title="서 있는 울타리 곁(${Z26.towerNear}m) 망루는 ×${Z26.towerFenceK} 빨리 쏜다"><span>🗼</span><b>${f}<small>/${tw.length} 🚧</small></b></div>`);
+    const s = g.s;
+    const sh = g.shares();
+    this.$('tilt').innerHTML = BRANCHES.map((b) => `<div class="tilt"><span style="color:${BRANCH[b].css}">${BRANCH[b].name}</span><span class="bar"><i style="width:${Math.round(sh[b] * 200)}%;background:${BRANCH[b].css}"></i></span><span>${Math.round(sh[b] * 100)}%</span></div>`).join('');
+    const slots = [];
+    for (let i = 0; i < g.p.slots; i++) {
+      const c = s.comps[i];
+      slots.push(c
+        ? `<div class="slot" style="border-color:${BRANCH[c.branch].css}"><span class="dot" style="background:${BRANCH[c.branch].css}"></span>${esc(c.jobName)} ${esc(c.name)}${c.injured ? ' <span class="inj">부상</span>' : ''}</div>`
+        : '<div class="slot empty">빈 칸</div>');
     }
+    this.$('comps').innerHTML = slots.join('');
+    this.$('builds').innerHTML = s.builds.length
+      ? s.builds.map((b) => {
+        const t = s.trials.find((x) => x.branch === b.branch);
+        return `<div><span style="color:${BRANCH[b.branch].css}">◆ ${BRANCH[b.branch].name}</span> ${b.day}일 켜짐 · ${t.done ? '시험 끝' : `시험 ${t.night}일 밤`}</div>`;
+      }).join('')
+      : '같은 갈래 동료 둘이면 빌드가 켜진다';
   }
 
-  renderBar(force = false) {
+  frame() {
     const g = this.g;
-    const B = this.$('bar');
-    if (!g.started) { B.innerHTML = ''; return; }
-    const key = `${g.placing}|${g.queue.map((q) => q.type).join(',')}|${g.buildings.map((b) => b.type + b.ruined).join(',')}|${Math.floor(g.stock.wood / 5)}|${Math.floor(g.stock.stone / 5)}|${g.terr.count()}`;
-    if (!force && key === this.barKey) return;
-    this.barKey = key;
-    const items = MENU26.map((t, i) => {
-      const d = BUILD[t];
-      const locked = d.lock && !level(d.lock);
-      const n = g.buildings.filter((b) => b.type === t && b.done && !b.ruined).length;
-      const inQ = g.queue.filter((q) => q.type === t).length;
-      const lock = locked || (d.unique && (g.buildings.some((b) => b.type === t) || inQ));
-      const cnt = t === 'tower' ? ` <small>${g.towerCount()}/${g.towerMax()}</small>` : t === 'trap' ? ` <small>${g.trapCount()}/${g.trapMax()}</small>` : n ? ` <small>×${n}</small>` : '';
-      return `<button class="bb ${lock ? 'lock' : ''} ${g.placing === t ? 'on' : ''}" data-a="build" data-t="${t}" title="${esc(d.desc)}"><span class="hk">${i + 1}</span><span class="bi">${locked ? '🔒' : d.icon}</span><span class="bn">${d.name}${cnt}${inQ ? ` <small class="q">📋${inQ}</small>` : ''}</span><span class="bc">${locked ? '<span class="cc">강화로 열기</span>' : costChips(g.costOf(t))}</span></button>`;
-    }).join('');
-    B.innerHTML = `<div class="bt">🖱 땅 오른쪽 클릭 = 🚩 깃발 · 깃발 오른쪽 끌기 = 🏛 남길 병사 · 건물 오른쪽 클릭 = 🔧 수리 · 오른쪽 끌기 = 메뉴 · 🏠🚧는 마을이 알아서</div><div class="bbs"><button class="bb" data-a="edit" title="마을 영역 편집(E) · 새 칸 2개에 🪵1"><span class="hk">E</span><span class="bi">🗺</span><span class="bn">영역</span><span class="bc"><span class="cc">${g.terr.count()}/${g.terr.quota()}</span></span></button><span class="sep"></span>${items}</div>`;
+    const s = g.s;
+    const p = g.p;
+    const len = s.phase === 'day' ? p.dayLen : s.phase === 'dusk' ? p.duskLen : p.nightLen;
+    const nm = s.phase === 'day' ? '낮' : s.phase === 'dusk' ? '해질녘' : '밤';
+    this.$('day').textContent = `${s.day}일 / ${p.daysToWin}일 · ${nm} ${fmt(Math.max(0, len - s.t))}`;
+    const ph = this.$('phase');
+    ph.style.width = `${(s.t / len) * 100}%`;
+    ph.className = s.phase;
+    const tr = s.trials.find((t) => !t.done);
+    this.$('trial').innerHTML = tr ? `<span style="color:${BRANCH[tr.branch].css}">${BRANCH[tr.branch].name}의 시험: ${tr.night}일 밤${tr.night === s.day ? ' (오늘)' : ''}</span>` : '보석을 얻으려면 빌드를 켜라';
+    this.$('hp').style.width = `${(s.player.hp / p.playerHp) * 100}%`;
+    this.$('hearth').style.width = `${(s.hearthHp / p.hearthHp) * 100}%`;
+    this.$('eteron').textContent = `💠 ${g.eteron}`;
+    this.$('wood').textContent = `🪵 ${s.wood}`;
+    this.$('gems').innerHTML = BRANCHES.map((b) => `<span class="gem ${g.gems.includes(b) ? 'have' : ''}" style="--c:${BRANCH[b].css}" title="${BRANCH[b].gem}">◆</span>`).join('') + ` <span class="sub">${g.gems.length}/${p.gemsToWin}</span>`;
+    const n = g.nearest();
+    const pr = this.$('prompt');
+    if (n) {
+      const txt = {
+        tree: 'E 나무 베기',
+        shadow: 'E 그림자 정화(정화 쪽으로 기움)',
+        hearth: 'E 운명 나무 열기',
+        wanderer: `E 떠돌이 ${n.o?.job?.name || ''}에게 말 걸기`,
+        villager: `E ${n.o?.name}와 이야기`,
+      }[n.kind];
+      pr.textContent = txt;
+      pr.classList.add('on');
+    } else pr.classList.remove('on');
   }
 
-  flagPanel(f) {
-    let html = super.flagPanel(f);
-    const A = this.g.army;
-    const k = Math.min(A.keep, A.total());
-    const row = `<div class="keep26 mt"><span>🏛 마을에 남길 병사</span><button class="btn small" data-a="keepminus">−</button><b>${k}</b><button class="btn small" data-a="keepplus">+</button><span class="muted small">/ ${A.total()} · 깃발로 ${Math.max(0, A.total() - k)}</span></div>`;
-    html = html.replace('<div class="mem24">', `${row}<div class="mem24">`);
-    return html;
-  }
-
-  buildingPanel(b) {
-    let html = super.buildingPanel(b);
-    if (b.type === 'tower' && b.done && !b.ruined) html += `<div class="mt ${b.fenced ? 'good' : 'muted'}">${b.fenced ? `🚧 울타리 망루: 연사 ×${Z26.towerFenceK}` : `🚧 서 있는 울타리 ${Z26.towerNear}m 안이면 연사 ×${Z26.towerFenceK}`}</div>`;
-    if (b.type === 'trap') html += `<div class="mt muted">${esc(BUILD.trap.desc)}</div>`;
-    return html;
-  }
-
-  onClick(e) {
-    super.onClick(e);
-    const a = e.target.closest('[data-a]');
-    if (!a || a.closest('.modal-back')) return;
+  labels() {
     const g = this.g;
-    const act = a.dataset.a;
-    if (act === 'keepminus') { g.army.setKeep(g.army.keep - 1); this.refresh(); }
-    if (act === 'keepplus') { g.army.setKeep(g.army.keep + 1); this.refresh(); }
-    if (act === 'mute') { toggleMute(); this.refresh(); this.toast(isMuted() ? '🔇 소리 끔 (N)' : '🔊 소리 켬 (N)'); }
-    if (act === 'guideoff') { this.guideState().off = true; g.logEvent('guideOff', {}); this.renderGuide(); }
+    const list = [];
+    for (const w of g.wanderers) list.push({ x: w.x, z: w.z, h: 2.6, t: `떠돌이 ${w.job.name}`, c: '#e6e9ef' });
+    if (g.s.phase !== 'night') {
+      for (const v of g.village) {
+        const st = g.s.villagers.find((x) => x.id === v.id);
+        if (st.joined) continue;
+        const known = g.known[v.id];
+        const job = known ? `${v.job.name}${v.job.branch ? `·${BRANCH[v.job.branch].name}` : ''}` : '?';
+        list.push({ x: v.x, z: v.z, h: 2.6, t: `${v.name} (${job})${v.canJoin || !known ? ` 마음 ${st.talks}/${g.p.villageTalksToJoin}` : ''}`, c: known && v.job.branch ? BRANCH[v.job.branch].css : '#c9c2b4' });
+      }
+    }
+    for (const c of g.s.comps) list.push({ x: c.x, z: c.z, h: 2.3, t: c.down ? `${c.jobName} 쓰러짐` : c.jobName, c: BRANCH[c.branch].css, small: true });
+    const box = this.$('labels');
+    while (this.labelPool.length < list.length) {
+      const el = document.createElement('div');
+      el.className = 'lbl';
+      box.appendChild(el);
+      this.labelPool.push(el);
+    }
+    this.labelPool.forEach((el, i) => {
+      const L = list[i];
+      if (!L) { el.style.display = 'none'; return; }
+      const p = g.project(L.x, L.h, L.z);
+      if (!p.ok) { el.style.display = 'none'; return; }
+      el.style.display = 'block';
+      el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+      el.style.color = L.c;
+      el.classList.toggle('small', !!L.small);
+      if (el.textContent !== L.t) el.textContent = L.t;
+    });
   }
 
-  extraRows(s) {
-    const p = s.p26 || {};
-    const a = s.army || {};
-    const w = s.wild25 || {};
-    return [
-      ...super.extraRows(s),
-      ['영역 값: 산 칸 · 쓴 🪵 · 나무 모자람', `${p.cellsBought || 0} · ${p.cellWood || 0} · ${p.woodShort || 0}`],
-      ['남길 병사: 정한 횟수 · 가장 많이 · 지금', `${a.keepSets || 0} · ${a.keepMax || 0} · ${a.keep || 0}`],
-      ['특수 적: 옴 · 잡음 · 덫(지음 · 처치)', `${w.special || 0} · ${w.specialKilled || 0} · ${p.traps || 0} · ${w.trapKills || 0}`],
-      ['처음 할 일(초)', (p.guide || []).map((x) => `${x.id} ${x.t}`).join(' · ') || '-'],
+  modal(html, cls = '') {
+    this.closeModal();
+    const back = document.createElement('div');
+    back.className = `modal-back u26m ${cls}`;
+    back.innerHTML = `<div class="modal">${html}</div>`;
+    this.root.appendChild(back);
+    this.m = back;
+    return back;
+  }
+
+  closeModal() {
+    this.m?.remove();
+    this.m = null;
+  }
+
+  meet({ who, job, branch, text, onYes }) {
+    const g = this.g;
+    g.paused = true;
+    const sh = g.shares();
+    const counts = BRANCHES.map((b) => `${BRANCH[b].name} ${g.s.comps.filter((c) => c.branch === b).length}`).join(' · ');
+    const m = this.modal(`
+      <div class="muted">${esc(who)}</div>
+      <h2><span style="color:${BRANCH[branch].css}">◆</span> ${esc(job.name)} <span class="muted">(${BRANCH[branch].name})</span></h2>
+      <p>${esc(text)}</p>
+      <div class="muted">지금 동료: ${counts} · 같은 갈래 둘이면 빌드가 켜진다 · 동료 칸 ${g.s.comps.length}/${g.p.slots}</div>
+      <div class="muted">오늘 만남 확률(참고): ${BRANCHES.map((b) => `${BRANCH[b].name} ${Math.round(sh[b] * 100)}%`).join(' · ')}</div>
+      <div class="actions"><button class="btn" data-a="no">보낸다</button><button class="btn primary" data-a="yes">동료로 들인다</button></div>`);
+    m.querySelector('[data-a="no"]').onclick = () => { this.closeModal(); g.paused = false; };
+    m.querySelector('[data-a="yes"]').onclick = () => { this.closeModal(); g.paused = false; onYes(); };
+  }
+
+  swap(comps, onPick) {
+    const g = this.g;
+    g.paused = true;
+    const m = this.modal(`
+      <h2>동료 칸이 가득하다</h2>
+      <div class="muted">누구를 떠나보낼까? (떠난 동료는 이 운명에서 돌아오지 않는다)</div>
+      <div class="choices">${comps.map((c) => `<button class="choice" data-id="${c.id}"><div class="n" style="color:${BRANCH[c.branch].css}">${esc(c.jobName)} ${esc(c.name)}</div><div class="d">${BRANCH[c.branch].name}${c.injured ? ' · 부상' : ''}</div></button>`).join('')}</div>
+      <div class="actions"><button class="btn" data-a="no">들이지 않는다</button></div>`);
+    m.querySelectorAll('.choice').forEach((b) => { b.onclick = () => { this.closeModal(); g.paused = false; onPick(b.dataset.id); }; });
+    m.querySelector('[data-a="no"]').onclick = () => { this.closeModal(); g.paused = false; };
+  }
+
+  // 운명 나무(N10): 날마다 한 줄 · 빌드가 켜진 날 표시 · 되돌림 비용
+  tree(forced, title) {
+    const g = this.g;
+    const s = g.s;
+    const days = [];
+    for (let d = 1; d <= s.day; d++) {
+      const lines = s.history[d] || [];
+      const built = s.builds.filter((b) => b.day === d);
+      const committed = !!g.snapshots[d];
+      const cost = committed ? g.rewindCost(d) : null;
+      const can = committed && cost <= g.eteron;
+      days.push(`
+        <div class="tday ${committed ? '' : 'faint'} ${d === s.day ? 'today' : ''}">
+          <div class="dn">${d}일${built.map((b) => ` <span class="bdot" style="background:${BRANCH[b.branch].css}" title="${BRANCH[b.branch].name} 빌드"></span>`).join('')}</div>
+          <div class="dl">${lines.length ? lines.map(esc).join('<br>') : '<span class="muted">(아직 기록 없음)</span>'}</div>
+          <div class="dc">${committed ? `<button class="btn ${can ? 'primary' : ''}" data-d="${d}" ${can ? '' : 'disabled'}>${d}일 새벽으로 · 💠${cost}${cost === 0 ? '(무료)' : ''}</button>` : '<span class="muted">새겨지지 않음</span>'}</div>
+        </div>`);
+    }
+    const m = this.modal(`
+      <div class="muted">운명 나무</div>
+      <h2>${esc(title || '어느 새벽으로 돌아갈까')}</h2>
+      <div class="muted">돌아가면 그날 새벽의 나와 동료·마을과의 관계로 돌아간다. 그 뒤의 만남·마물·무리 방향은 새로 정해진다. 💠에테론·◆보석·마을 사람의 직업을 안 것은 남는다. 빌드가 켜지기 전으로 돌아가면 만남이 다른 갈래로 기운다.</div>
+      <div class="tree">${days.join('')}</div>
+      <div class="actions">
+        <span class="muted">💠 ${g.eteron} · ◆ ${g.gems.map((b) => BRANCH[b].name).join(', ') || '없음'}</span>
+        <button class="btn" data-a="end">여기서 끝내고 설문</button>
+        ${forced ? '' : '<button class="btn" data-a="close">닫기</button>'}
+      </div>`, 'treem');
+    m.querySelectorAll('[data-d]').forEach((b) => {
+      b.onclick = () => {
+        this.closeModal();
+        g.paused = false;
+        g.rewind(Number(b.dataset.d));
+        this.render();
+      };
+    });
+    m.querySelector('[data-a="end"]').onclick = () => { this.closeModal(); g.finish(forced ? 'gaveup' : 'quit'); };
+    m.querySelector('[data-a="close"]')?.addEventListener('click', () => { this.closeModal(); g.paused = false; });
+  }
+
+  menu() {
+    const g = this.g;
+    g.paused = true;
+    const m = this.modal(`
+      <h2>멈춤</h2>
+      <div class="actions"><button class="btn" data-a="end">여기서 끝내고 설문</button><button class="btn primary" data-a="go">계속</button></div>`);
+    m.querySelector('[data-a="go"]').onclick = () => { this.closeModal(); g.paused = false; };
+    m.querySelector('[data-a="end"]').onclick = () => { this.closeModal(); g.finish('quit'); };
+  }
+
+  result(result, sm) {
+    const g = this.g;
+    const title = { win: `🏁 보석 ${sm.gems.length}개 · 시험 통과`, quit: '중간에 끝냄', gaveup: '운명 나무에서 끝냄' }[result] || '끝';
+    const rows = [
+      ['결과 · 날', `${title} · ${sm.day}일`],
+      ['보석', sm.gems.map((b) => BRANCH[b].name).join(', ') || '-'],
+      ['켜 본 빌드', sm.buildsEver.map((b) => BRANCH[b].name).join(', ') || '-'],
+      ['되돌림 횟수 (쓰러져서)', `${sm.metrics['되돌림 횟수']} (${sm.forcedRewinds})`],
+      ['되돌린 거리(평균 며칠 전)', sm.metrics['되돌린 거리']],
+      ['되돌린 뒤 다른 빌드', sm.metrics['되돌린 뒤 다른 빌드']],
+      ['되돌림 기록', sm.rewindLog.join(' · ') || '-'],
+      ['합류 · 처치 · 남은 💠', `${sm.joins} · ${sm.kills} · ${sm.eteron}`],
+      ['플레이 시간', `${sm.minutes}분`],
     ];
-  }
-
-  summary() {
-    const s = super.summary();
-    const g = this.g;
-    return { ...s, p26: g.stats.p26, guideDone: this.guideState().done, fenceHp: g.p.fenceHp };
+    const qs = g.questions.map((q, i) => `<div class="q">${esc(q)}<div class="scale">${[1, 2, 3, 4, 5].map((v) => `<label><input type="radio" name="q${i}" value="${v}"><span>${v}</span></label>`).join('')}</div></div>`).join('');
+    const m = this.modal(`
+      <h2>${title}</h2>
+      <div class="muted">신의 대리인: "${result === 'win' ? '두 덕을 품었구나. 작은 불이 조금 커졌다.' : '운명은 여기서 멈춘다. 그대가 본 갈래를 말해 다오.'}"</div>
+      <div class="grid2">
+        <div><table class="stats">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>
+        <div><b>설문 (1 전혀 아니다 ~ 5 매우 그렇다)</b>${qs}<div class="q">메모<textarea data-k="memo" placeholder="${esc(g.proto.memoHint || '')}"></textarea></div></div>
+      </div>
+      <div class="actions">
+        <span class="muted filestate" data-k="filestate"></span>
+        <button class="btn" data-a="json">JSON 내려받기</button>
+        <button class="btn" data-a="restart">새 게임</button>
+        <button class="btn primary" data-a="save">저장하고 허브로</button>
+      </div>`, 'resm');
+    const answers = () => ({ ratings: g.questions.map((_, i) => Number(m.querySelector(`input[name="q${i}"]:checked`)?.value || 0)), memo: m.querySelector('[data-k="memo"]').value });
+    const endedAt = new Date().toISOString();
+    const record = () => ({
+      proto: g.protoId, hypothesis: g.proto.hypothesis, variant: g.variant, date: endedAt, startedAt: g.startedAt,
+      summary: sm, answers: answers(), params: g.p, log: { events: g.log },
+    });
+    const fileState = m.querySelector('[data-k="filestate"]');
+    const post = async (status) => {
+      const r = record();
+      const ok = await postRun(r, status);
+      fileState.textContent = ok ? `파일에 기록됨: runs/${runId(r)}.json` : '파일 기록 꺼짐(개발 서버를 다시 시작하세요)';
+    };
+    let timer = 0;
+    m.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => post('draft'), 600); });
+    post('draft');
+    const trySave = () => saveRun(record()) || confirm('브라우저에 저장하지 못했습니다. 그래도 나갈까요?');
+    m.querySelector('[data-a="json"]').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(record(), null, 2)], { type: 'application/json' }));
+      a.download = `afterlife-${g.protoId}-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+    const leave = async (go) => { if (!trySave()) return; clearTimeout(timer); await post('saved'); go(); };
+    m.querySelector('[data-a="restart"]').onclick = () => leave(() => location.reload());
+    m.querySelector('[data-a="save"]').onclick = () => leave(() => { location.href = location.pathname; });
   }
 }
-
-export { UI21 };

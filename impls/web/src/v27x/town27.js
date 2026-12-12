@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { Town26 } from '../v26/town26.js';
+import { Town26 } from '../v26x/town26.js';
 import { BUILD, RES, DAY } from '../v21/content21.js';
 import { useTree, riseSession, level } from '../v21/rise22.js';
 import { STAGES27, TREE27, tree27, Z27, MENU27, BIO27, installContent27 } from './content27.js';
 import { Wild27 } from './wild27.js';
 import { UI27 } from './ui27.js';
 import { Biome27 } from './biome27.js';
-import { S as SND } from '../v26/sound26.js';
+import { S as SND } from '../v26x/sound26.js';
 
 const TOWER_RANGE = 16; // Wild25 망루 사거리
 

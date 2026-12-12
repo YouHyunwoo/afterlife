@@ -1,0 +1,28 @@
+{
+  "id": "P04",
+  "hypothesis": "H02@2",
+  "parent": null,
+  "kind": null,
+  "title": "NPC 만남 상황(전용 문항만)",
+  "change": "",
+  "values": "P03과 같은 빌드·수치: 3일 · 낮 120초 · 밤 30초 · 하루 NPC 4명(상황 하나씩) · 위험 제한 40초 · 도적 체력 120 · 설득 🪵3 · 칸 4",
+  "nodes": {
+    "N11": "3.0.0",
+    "N03": "2.0.0",
+    "N10": "3.0.0"
+  },
+  "build": {
+    "path": "impls/web/src/v28 (?p=p28)",
+    "commit": "4e96dd60"
+  },
+  "state": "보류",
+  "runs": [
+    "P04-r1"
+  ],
+  "verdict": null,
+  "decision": {
+    "to": "보류",
+    "reason": "보류로 닫기 (추천) — 가설이 바뀌었거나 파생 판이 대신 채택됨"
+  },
+  "impact": "❌ 낡음"
+}

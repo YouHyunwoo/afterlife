@@ -1,0 +1,18 @@
+/* P26(107번): 처음 할 일 · 영역 값 · 남길 병사 */
+/* 처음 할 일: 가운데 위 한 줄 띠(짓기 줄 바로 위. 알림은 위 가운데, 소식은 왼쪽 아래, 건설 큐는 오른쪽 아래) */
+.v26 .guide26 { position: absolute; left: 50%; bottom: 116px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; max-width: min(720px, calc(100vw - 2 * 365px)); padding: 6px 10px; border-radius: 10px; background: rgba(14, 20, 34, 0.92); border: 1px solid var(--p24-accent, #f2c46b); font-size: 13px; pointer-events: auto; white-space: nowrap; }
+.v26 .guide26 .gt { color: #ffe8b0; font-weight: 700; }
+.v26 .guide26 .gt small { opacity: 0.7; font-weight: 400; }
+.v26 .guide26 .gp { display: flex; gap: 2px; }
+.v26 .guide26 .gp i { font-style: normal; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 50%; font-size: 11px; opacity: 0.4; background: rgba(255, 255, 255, 0.06); }
+.v26 .guide26 .gp i.done { opacity: 0.8; color: #9fe0a0; }
+.v26 .guide26 .gp i.cur { opacity: 1; background: rgba(242, 196, 107, 0.25); outline: 1px solid #f2c46b; }
+.v26 .guide26 .gc { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.v26 .guide26 .gc b { overflow: hidden; text-overflow: ellipsis; }
+.v26 .guide26 .gc small { color: #ffe8b0; overflow: hidden; text-overflow: ellipsis; }
+.v26 .guide26 .x { background: none; border: 0; color: inherit; opacity: 0.6; cursor: pointer; }
+.v26 .edit25 .cost26 { text-align: center; }
+.v26 .edit25 .cost26 .bad { color: #ff8a7a; }
+.v26 .keep26 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.v26 .intro26 { grid-template-columns: repeat(3, 1fr); }
+.v26 .snd26 { cursor: pointer; }
