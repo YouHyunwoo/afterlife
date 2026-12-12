@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko" data-s="hud">
+<head>
+<meta charset="utf-8">
+<title>P31 HUD 시안 B · 양피지 수첩</title>
+<style>
+/* 시안 B: 화면은 최소로 비우고, 배 칸은 왼쪽 세로 항아리 줄, 기록은 양피지 수첩(Tab)으로 옮긴다. 수치는 예시다. */
+:root { --paper:#e9d6a9; --paper2:#d8bd86; --ink:#3b2716; --ink2:#6a4a2c; --gold:#c9963a; --wax:#8a2b1f; --fire:#ff9a4a; --hp:#b8332a; }
+* { box-sizing:border-box; }
+html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:#000; font-family:"Malgun Gothic","Apple SD Gothic Neo",serif; color:var(--ink); }
+.stage { position:relative; width:1920px; height:1080px; overflow:hidden; }
+.bg { position:absolute; inset:0; width:1920px; height:1080px; }
+.paper { position:absolute; background:linear-gradient(170deg, var(--paper) 0%, var(--paper2) 100%); border-radius:4px; box-shadow:0 8px 22px rgba(0,0,0,.55), inset 0 0 40px rgba(120,80,30,.35);
+  border:1px solid #7a5a2e; }
+.paper::before { content:""; position:absolute; inset:5px; border:1px solid rgba(90,60,25,.45); border-radius:3px; pointer-events:none; }
+.kbd { display:inline-block; min-width:20px; padding:0 5px; border:1px solid #7a5a2e; border-radius:3px; background:#f6e8c4; font:700 12px/1.5 ui-monospace,Consolas,monospace; text-align:center; }
+.sm { font-size:12px; color:var(--ink2); }
+
+/* 좌상단 인장: 시각 */
+.seal { left:22px; top:22px; width:150px; height:150px; border-radius:50%; display:grid; place-items:center; text-align:center; }
+.seal::before { content:""; position:absolute; inset:7px; border:1.5px dashed rgba(90,60,25,.6); border-radius:50%; }
+.seal .d { font-size:30px; font-weight:800; line-height:1; }
+.seal .t { font-size:22px; font-weight:800; color:var(--wax); margin-top:4px; font-variant-numeric:tabular-nums; }
+.seal .w { font-size:12px; margin-top:4px; }
+
+/* 왼쪽 세로 배 항아리: 세 칸 */
+.jars { left:22px; top:196px; width:230px; padding:10px 12px; }
+.jars .h { font-size:14px; font-weight:800; display:flex; justify-content:space-between; margin-bottom:6px; }
+.jar { position:relative; display:grid; grid-template-columns:44px 1fr; gap:8px; align-items:center; padding:7px 8px; margin-bottom:6px; border:1px solid #8b6a3a; border-radius:6px; background:rgba(255,248,226,.45); }
+.jar .ic { font-size:28px; text-align:center; }
+.jar .nm { font-size:14px; font-weight:800; }
+.jar .pw { font-size:12px; color:var(--ink2); }
+.jar .gauge { height:8px; margin-top:4px; border:1px solid #6a4a2c; border-radius:4px; background:rgba(90,60,25,.12); overflow:hidden; }
+.jar .gauge i { display:block; height:100%; background:linear-gradient(90deg, #7a4a1c, var(--c)); }
+.jar.empty { border-style:dashed; color:#7a5a36; font-size:13px; text-align:center; display:block; }
+.jar.lock { opacity:.5; text-align:center; font-size:13px; display:block; }
+.jar .no { position:absolute; right:8px; top:5px; font:700 11px ui-monospace,Consolas,monospace; color:var(--ink2); }
+
+/* 왼쪽 아래: 체력 · 짐 */
+.vit { left:22px; top:600px; width:230px; padding:10px 12px; }
+.hp { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:800; }
+.hp .bar { flex:1; height:12px; border:1px solid #6a4a2c; border-radius:6px; background:rgba(90,60,25,.15); overflow:hidden; }
+.hp .bar i { display:block; height:100%; width:70%; background:linear-gradient(90deg,#7a1a14,var(--hp)); }
+.vit .m { font-size:13px; margin-top:8px; line-height:1.6; }
+.vit .m b { color:var(--wax); }
+
+/* 상단 중앙 알림 띠 */
+.note { left:50%; top:18px; transform:translateX(-50%); padding:8px 22px; font-size:15px; font-weight:700; white-space:nowrap; }
+.note .sm { font-weight:400; margin-left:8px; }
+
+/* 우상단: 수첩 단축 (Tab) */
+.tab { right:22px; top:22px; width:210px; padding:10px 12px; }
+.tab .r { display:flex; justify-content:space-between; font-size:14px; padding:3px 0; border-bottom:1px dotted rgba(90,60,25,.4); }
+.tab .r:last-child { border-bottom:none; }
+.tab .r b { font-weight:800; }
+
+/* 하단: 힘 요약 · 키 한 줄 */
+.stat { left:50%; bottom:22px; transform:translateX(-50%); padding:6px 16px; font-size:14px; white-space:nowrap; }
+.stat .k { color:var(--wax); font-weight:800; }
+.prompt { left:50%; bottom:126px; transform:translateX(-50%); padding:6px 14px; font-size:14px; white-space:nowrap; }
+
+/* 수첩 창 (먹기·요리 · 캠프 · 죽음): 펼친 두 쪽 */
+.dim { position:absolute; inset:0; background:rgba(20,12,4,.55); display:none; }
+.book { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:1080px; height:600px; display:none; }
+.book .pg { position:absolute; top:0; bottom:0; width:50%; padding:26px 30px; }
+.book .pg.l { left:0; border-right:1px solid rgba(90,60,25,.4); }
+.book .pg.r { right:0; }
+.book .eb { font-size:13px; color:var(--wax); font-weight:800; letter-spacing:.04em; }
+.book h2 { margin:6px 0 12px; font-size:24px; }
+.book .note2 { font-size:13px; color:var(--ink2); line-height:1.6; margin-bottom:10px; }
+.row { display:grid; grid-template-columns:38px 1fr auto; gap:10px; align-items:center; padding:8px 10px; margin-bottom:8px; border:1px solid #8b6a3a; border-radius:6px; background:rgba(255,248,226,.5); }
+.row .ic { font-size:26px; text-align:center; }
+.row .tx { font-size:14px; }
+.row .tx small { display:block; color:var(--ink2); font-size:12px; }
+.btn { display:inline-block; padding:6px 12px; border:1px solid #6a4a2c; border-radius:4px; background:#f3e3bb; font:inherit; font-size:13px; font-weight:700; }
+.btn.wax { background:var(--wax); color:#fbeeda; border-color:#5a1a10; }
+.btn.off { opacity:.4; }
+.pot { display:flex; gap:10px; justify-content:center; margin:8px 0 12px; }
+.pot .slot { width:110px; height:96px; border:2px dashed #7a5a2e; border-radius:50%; display:grid; place-items:center; font-size:12px; text-align:center; background:rgba(255,248,226,.4); }
+.pot .slot .ic { font-size:30px; }
+.pot .slot.on { border-style:solid; }
+.prev { padding:10px 12px; border:1px dashed #8b6a3a; border-radius:6px; font-size:14px; background:rgba(255,248,226,.35); }
+.sr { display:flex; justify-content:space-between; align-items:center; font-size:14px; padding:6px 0; border-bottom:1px dotted rgba(90,60,25,.4); }
+.lose { font-size:14px; line-height:1.7; padding:10px 12px; border:1px solid var(--wax); border-radius:6px; background:rgba(138,43,31,.08); }
+.wide .row { border-color:#6a4a8a; background:rgba(160,130,220,.12); }
+
+html[data-s="eat"] .book-eat, html[data-s="eat"] .dim,
+html[data-s="camp"] .book-camp, html[data-s="camp"] .dim,
+html[data-s="death"] .book-death, html[data-s="death"] .dim { display:block; }
+html[data-s="eat"] .hud-only, html[data-s="camp"] .hud-only, html[data-s="death"] .hud-only { visibility:hidden; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <img class="bg" src="bg-p31-clean.png" alt="">
+
+  <!-- 기본 HUD -->
+  <div class="paper seal hud-only">
+    <div style="position:relative;text-align:center"><div class="d">1일</div><div class="w sm">☀ 낮 · 맑음</div><div class="t">2:59</div><div class="w sm">잿더미 들판</div></div>
+  </div>
+
+  <div class="paper jars hud-only">
+    <div class="h"><span>배 칸</span><span class="sm">3 + 잠금 1</span></div>
+    <div class="jar empty"><span class="no">1</span>빈 칸 — 쓰러뜨린 마물 곁에서 Q</div>
+    <div class="jar empty"><span class="no">2</span>빈 칸</div>
+    <div class="jar lock">🔒 4번째 칸 · 캠프 강화로 연다</div>
+    <div class="sm" style="margin-top:4px">힘: 없음 · 배가 비었다</div>
+  </div>
+
+  <div class="paper vit hud-only">
+    <div class="hp"><span>♥</span><div class="bar"><i></i></div><span>7/10</span></div>
+    <div class="m">🔸 정수 <b>0</b> · 🪵 나무 <b>3</b><br>짐 <b>1/10</b> · 🦌 날 사슴 <b>1</b><br><span class="sm">바람 잔잔 · 냄새 0</span></div>
+  </div>
+
+  <div class="paper tab hud-only">
+    <div class="r"><span>👥 생존자</span><b>0/2</b></div>
+    <div class="r"><span>🔎 단서</span><b>0/8</b></div>
+    <div class="r"><span>📖 요리책</span><b>0/6</b></div>
+    <div class="r"><span>📓 수첩 (Tab)</span><b>열기</b></div>
+  </div>
+
+  <div class="paper note hud-only">🔎 단서 — 먹은 기억 <span class="sm">· 갈래 A · 한 장을 더 모으면 바위 언덕이 열린다</span></div>
+
+  <div class="paper prompt hud-only"><span class="kbd">E</span> 굴 · 캠프 <span class="sm">맡기기 · 좁은 강화 · <span class="kbd">C</span> 부엌 · <span class="kbd">Z</span> 잠</span></div>
+
+  <div class="paper stat hud-only"><span class="k">지금 힘</span> 없음 — <span class="kbd">Q</span> 먹으면 배에 담는다 · <span class="kbd">1</span>~<span class="kbd">6</span> 기술 · <span class="kbd">Tab</span> 수첩 · <span class="kbd">H</span> 안내</div>
+
+  <!-- 창: 어두운 막 + 펼친 수첩 -->
+  <div class="dim"></div>
+
+  <!-- 먹기 · 요리 (왼쪽: 먹기 목록 · 오른쪽: 요리 판) -->
+  <div class="paper book book-eat">
+    <div class="pg l">
+      <div class="eb">🍖 먹기 <span class="kbd">Q</span></div>
+      <h2>배에 담을 것 <span class="sm">· 배 0/3</span></h2>
+      <div class="note2">날것은 힘이 세지만 탈이 날 수 있다(약초가 막는다). 섞은 요리는 두 힘을 한 칸에 각 ×0.8로 나눈다.</div>
+      <div class="row"><span class="ic">🦌</span><span class="tx"><b>사슴 구이</b><small>공격 +12% · 기술 돌진 · 오래 간다</small></span><span class="btn wax">먹는다</span></div>
+      <div class="row"><span class="ic">🐗</span><span class="tx"><b>날 멧돼지</b><small>힘 ×2 · 탈 위험 · 짐 +6 (타기)</small></span><span class="btn wax">먹는다</span></div>
+      <div class="row"><span class="ic">🫐</span><span class="tx"><b>열매 섞음 요리</b><small>재생 +0.6/초 · 칸 소화 약함</small></span><span class="btn">동료에게</span></div>
+    </div>
+    <div class="pg r">
+      <div class="eb">🔥 요리 <span class="kbd">C</span> · 모닥불</div>
+      <h2>재료 하나면 구이, 둘이면 섞기</h2>
+      <div class="pot">
+        <div class="slot on"><div><div class="ic">🐗</div>날 멧돼지</div></div>
+        <div class="slot on"><div><div class="ic">🫐</div>열매</div></div>
+      </div>
+      <div class="prev"><b>🐗 + 🫐 → ❔ 처음 보는 조합</b><br><span class="sm">무엇이 될지 아직 모른다 · 굽는 동안 냄새가 쌓여 바람을 탄다 · 밤 습격 위험 ↑</span></div>
+      <div class="row" style="margin-top:10px"><span class="ic">🌿</span><span class="tx">약초 <small>날것의 탈을 막는다 · 재료 ×1</small></span><span class="btn">더 넣기</span></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><span class="btn">닫기 Esc</span><span class="btn wax">굽는다</span></div>
+    </div>
+  </div>
+
+  <!-- 캠프 -->
+  <div class="paper book book-camp">
+    <div class="pg l">
+      <div class="eb">⛺ 굴 · 캠프 · 죽으면 여기서 깨어난다</div>
+      <h2>맡기고, 데려가고, 다진다</h2>
+      <div class="sr"><span>🦌 사슴 고기 <span class="sm">짐 2 · 맡김 0</span></span><span><span class="btn">맡기기</span> <span class="btn off">찾기</span></span></div>
+      <div class="sr"><span>🫐 열매 <span class="sm">짐 1 · 맡김 3</span></span><span><span class="btn">맡기기</span> <span class="btn">찾기</span></span></div>
+      <div class="sr"><span>🏹 사냥꾼 <span class="sm">⛺ 기다리는 동료</span></span><span class="btn">데려간다</span></div>
+      <div class="note2" style="margin-top:14px">부엌: <span class="kbd">C</span> 요리 (냄새 ×0.4, 캠프 레시피) · <span class="kbd">Z</span> 잠</div>
+    </div>
+    <div class="pg r">
+      <div class="eb">🔧 좁은 강화 · 이 캠프에서</div>
+      <h2>정수 <span class="sm">🔸 4</span></h2>
+      <div class="row"><span class="ic">🍖</span><span class="tx"><b>배 칸 +1</b><small>배가 한 칸 더 열린다</small></span><span class="btn">🔸4</span></div>
+      <div class="row"><span class="ic">🔪</span><span class="tx"><b>베기 속도</b><small>공격 +8% · 1/3</small></span><span class="btn">🔸2</span></div>
+      <div class="row"><span class="ic">🔥</span><span class="tx"><b>부엌 냄새 줄이기</b><small>캠프 요리 냄새 ×0.4 → ×0.3</small></span><span class="btn">🔸3</span></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px"><span class="btn">닫기 Esc</span></div>
+    </div>
+  </div>
+
+  <!-- 죽음 -->
+  <div class="paper book book-death wide">
+    <div class="pg l">
+      <div class="eb">💀 2일 · 쓰러졌다</div>
+      <h2>정신이 흐려지는 동안 몸이 기억한다</h2>
+      <div class="lose">잃는 것: 배 속 2칸 · 재료 3 · 요리 1<br>동료(🏹 사냥꾼)는 흩어진다 · 그동안 굴마다 마물이 는다</div>
+      <div class="note2" style="margin-top:10px">남는 것: 🔸 정수 · 요리책 · 단서 · 캠프 · 맡긴 재료 · 길들인 레벨</div>
+      <div style="display:flex;gap:8px;margin-top:22px"><span class="btn">여기서 끝내고 설문</span><span class="btn wax">⛺ 굴에서 깨어난다</span></div>
+    </div>
+    <div class="pg r">
+      <div class="eb">🌌 넓은 강화 — 죽어야 얻는 큰 그림 · 🔸 4</div>
+      <div class="row"><span class="ic">🧬</span><span class="tx"><b>배 칸 소화 느리게</b><small>모든 칸 -15% 속도</small></span><span class="btn">🔸5</span></div>
+      <div class="row"><span class="ic">🐾</span><span class="tx"><b>길들이기 힌트</b><small>좋아하는 먹이 한 번 더 알려 줌</small></span><span class="btn">🔸3</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.documentElement.dataset.s = new URLSearchParams(location.search).get('s') || 'hud';
+</script>
+</body>
+</html>

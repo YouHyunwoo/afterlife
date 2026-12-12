@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>디오라마 화면용 HUD 스타일 30종</title>
+<!--
+  사용자가 정한 인게임 화면(쿼터뷰 디오라마, 픽셀 질감 3D, 밝은 숲 색) 위에
+  같은 정보를 30가지 스타일로 그린 비교 시안. ?st=1..30 으로 고른다.
+  스타일 = 재질(sk) × 배치(ly) × 글꼴 × 체력 표시 × 배 칸 모양의 조합 + 재질별 장식.
+  그림·아이콘은 모두 이 파일의 SVG와 CSS로 새로 그렸다.
+-->
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#121b1c}
+body{position:relative;font-family:var(--font);color:var(--ink)}
+.bg{position:absolute;inset:0;background:url(bg-ref-diorama.png) center/cover;image-rendering:pixelated}
+svg.i{width:1em;height:1em;display:inline-block;vertical-align:-.14em;fill:currentColor;flex:none}
+.hud>*{position:absolute}
+.hidden{display:none!important}
+
+/* ---------- 공통 패널 ---------- */
+.pn{background:var(--pbg);color:var(--ink);border-radius:var(--rad,10px);padding:10px 16px;box-sizing:border-box}
+.pn small{color:var(--sub)}
+.k{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;box-sizing:border-box;border-radius:calc(var(--rad,10px)/2);background:var(--acc);color:var(--accInk);font-weight:800;margin-right:8px;font-size:15px}
+.clock{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
+.clock .sun{font-size:28px;color:var(--sun,#ffcf4a)}
+.clock small{display:block;font-size:14px;font-weight:500}
+.hp .lab{display:flex;justify-content:space-between;font-size:15px;font-weight:700;margin-bottom:5px;gap:20px}
+.hp .bar{height:14px;border-radius:calc(var(--rad,10px)/2);background:var(--track);overflow:hidden}
+.hp .bar i{display:block;height:100%;width:70%;background:var(--hp)}
+.hp .hearts{display:flex;gap:3px;font-size:24px;color:var(--hp)}
+.hp .hearts .o{color:var(--track)}
+.hp .pips{display:flex;gap:4px}
+.hp .pips i{width:18px;height:18px;background:var(--hp);border-radius:calc(var(--rad,10px)/3)}
+.hp .pips i.o{background:var(--track)}
+.hp .ringwrap{display:flex;align-items:center;gap:10px}
+.hp .ring{width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--hpc) 70%,var(--trackc) 0);-webkit-mask:radial-gradient(circle,transparent 17px,#000 18px);mask:radial-gradient(circle,transparent 17px,#000 18px)}
+.hp .ringwrap b{font-size:18px}
+.belly{display:flex;gap:10px;align-items:flex-end}
+.belly .t{font-size:14px;font-weight:700;margin-bottom:4px}
+.plate{position:relative;width:76px;height:76px;display:grid;place-items:center;background:var(--slot);border-radius:var(--srad,50%);box-shadow:var(--slotsh,none)}
+.plate .ic{font-size:38px;color:var(--icon)}
+.plate .g{position:absolute;inset:-5px;border-radius:inherit;background:conic-gradient(var(--dg) var(--p),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%)}
+.plate .nm{position:absolute;bottom:-22px;left:-16px;right:-16px;text-align:center;font-size:13px;font-weight:700;white-space:nowrap}
+.plate .pc{position:absolute;top:-8px;right:-10px;font-size:13px;font-weight:800;background:var(--acc);color:var(--accInk);border-radius:9px;padding:0 6px;line-height:19px}
+.plate.empty .ic,.plate.lock .ic{color:var(--dim)}
+.belly.sq .plate{--srad:calc(var(--rad,10px)*.6)}
+.belly.sq .plate .g{inset:auto 6px 6px 6px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--dg) var(--p),var(--trackc) var(--p));-webkit-mask:none;mask:none}
+.belly.hex .plate{--srad:0;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);width:84px}
+.belly.hex .plate .g{inset:auto 18px 8px 18px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--dg) var(--p),var(--trackc) var(--p));-webkit-mask:none;mask:none}
+.belly.hex .plate .pc{top:4px;right:16px}
+.belly.card .plate{width:86px;height:104px;--srad:calc(var(--rad,10px)*.7);padding-top:0;align-content:start;padding-top:12px}
+.belly.card .plate .nm{position:static;margin-top:4px;font-size:13px}
+.belly.card .plate .g{inset:auto 10px 8px 10px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--dg) var(--p),var(--trackc) var(--p));-webkit-mask:none;mask:none}
+.belly.card .plate .ic{font-size:36px;justify-self:center}
+.belly .plate.lock{width:50px;height:50px}
+.belly.card .plate.lock{height:104px;width:52px;padding-top:36px}
+.belly.card .nmwrap{display:grid;justify-items:center}
+.rail{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700}
+.rail .r{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.rail .r .ic{color:var(--acc2,var(--acc))}
+.prompt{font-size:17px;font-weight:700;display:flex;align-items:center;white-space:nowrap}
+.alert{text-align:center;font-size:20px;font-weight:800;white-space:nowrap}
+.alert small{display:block;font-size:14px;font-weight:500;margin-top:2px}
+.alert .ic{color:var(--acc2,var(--acc));margin-right:6px}
+
+/* ---------- 배치 ---------- */
+/* A 모서리 */
+.lyA .clock{left:32px;top:28px}
+.lyA .hp{left:32px;top:104px;min-width:300px}
+.lyA .rail{right:32px;top:28px}
+.lyA .belly{left:50%;bottom:28px;transform:translateX(-50%);padding:12px 18px 30px}
+.lyA .prompt{left:1239px;top:470px;transform:translateX(-50%)}
+.lyA .alert{left:50%;top:28px;transform:translateX(-50%)}
+/* B 하단 띠 */
+.lyB .clock{right:32px;top:28px}
+.lyB .alert{left:50%;top:28px;transform:translateX(-50%)}
+.lyB .hp{left:300px;bottom:28px;min-width:300px}
+.lyB .belly{left:50%;bottom:28px;transform:translateX(-50%) translateX(120px);padding:12px 18px 30px}
+.lyB .rail{right:32px;bottom:28px}
+.lyB .prompt{left:1239px;top:470px;transform:translateX(-50%)}
+/* C 왼쪽 세로 기둥 */
+.lyC .clock{left:32px;top:28px;width:250px}
+.lyC .hp{left:32px;top:110px;width:250px}
+.lyC .belly{left:32px;top:220px;width:250px;flex-wrap:wrap;padding:12px 16px 32px;row-gap:34px}
+.lyC .belly .t{width:100%}
+.lyC .rail{right:32px;bottom:28px}
+.lyC .alert{right:32px;top:28px}
+.lyC .prompt{left:1239px;top:470px;transform:translateX(-50%)}
+/* D 상단 띠 */
+.lyD .clock{left:32px;top:24px}
+.lyD .hp{left:300px;top:24px;min-width:280px}
+.lyD .belly{left:50%;top:24px;transform:translateX(-50%) translateX(140px);padding:12px 18px 30px}
+.lyD .rail{right:32px;top:24px}
+.lyD .alert{left:50%;bottom:40px;transform:translateX(-50%)}
+.lyD .prompt{left:1239px;top:470px;transform:translateX(-50%)}
+/* E 좌하단 묶음 */
+.lyE .clock{right:32px;top:28px}
+.lyE .hp{left:32px;bottom:150px;min-width:260px}
+.lyE .belly{left:32px;bottom:28px;padding:10px 14px 28px}
+.lyE .rail{right:32px;bottom:28px}
+.lyE .alert{left:50%;top:28px;transform:translateX(-50%)}
+.lyE .prompt{left:1239px;top:470px;transform:translateX(-50%)}
+/* F 세계에 붙은 말풍선 */
+.lyF .clock{left:50%;top:22px;transform:translateX(-50%)}
+.lyF .hp{left:1043px;top:205px;transform:translateX(-50%)}
+.lyF .belly{left:860px;top:540px;transform:translateX(-50%);padding:10px 14px 28px}
+.lyF .rail{right:32px;bottom:28px}
+.lyF .alert{left:1300px;top:290px}
+.lyF .prompt{left:1239px;top:470px;transform:translateX(-50%)}
+.lyF .hp::after,.lyF .alert::after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:var(--pbg)}
+.lyF .alert::after{left:24px}
+
+/* ---------- 재질 장식 ---------- */
+/* 픽셀 계단 테두리 */
+.px .pn{border-radius:0;box-shadow:0 -4px 0 var(--pbd),0 4px 0 var(--pbd),-4px 0 0 var(--pbd),4px 0 0 var(--pbd),inset 0 4px 0 var(--hi),inset 0 -4px 0 var(--lo),6px 8px 0 rgba(0,0,0,.35)}
+.px .plate{border-radius:0;box-shadow:0 0 0 3px var(--pbd),inset 0 -4px 0 var(--lo)}
+.px .k,.px .plate .pc{border-radius:0}
+.px .hp .bar{border-radius:0;box-shadow:0 0 0 3px var(--pbd)}
+/* 고전 RPG 창 */
+.navy .pn{border:3px solid #f4f4ff;border-radius:8px;box-shadow:0 0 0 2px #0a0f2a,0 6px 0 rgba(0,0,0,.35);background:linear-gradient(#3a4fb0,#141c5a)}
+/* 부드러운 크림 */
+.soft .pn{box-shadow:0 6px 0 var(--lo),0 10px 20px rgba(0,0,0,.35)}
+/* 나무 판 */
+.plank .pn{background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 22px),linear-gradient(#a8743f,#7a4e26);box-shadow:inset 0 2px 0 rgba(255,220,170,.5),inset 0 -3px 0 rgba(0,0,0,.3),0 5px 0 #4a2c14,0 8px 16px rgba(0,0,0,.4)}
+/* 동화책 굵은 선 */
+.ink .pn{border:3px solid #2a1c14;box-shadow:5px 6px 0 #2a1c14}
+.ink .plate{border:3px solid #2a1c14}
+/* 스티커 */
+.sticker .pn{border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 14px rgba(0,0,0,.35)}
+.sticker .clock{rotate:-2deg}.sticker .hp{rotate:1.5deg}.sticker .rail{rotate:2deg}.sticker .alert{rotate:-1deg}
+/* 반투명 유리 */
+.glass .pn{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.35);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+/* 칠판 */
+.chalk .pn{background:#2f4a3a;border:6px solid #8a5a32;box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 6px 14px rgba(0,0,0,.4);text-shadow:0 0 1px rgba(255,255,255,.6)}
+.chalk .plate{background:transparent;border:2px dashed rgba(255,255,255,.7)}
+/* 천 깃발 */
+.ribbon .pn{border-radius:0;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);padding-left:30px;padding-right:30px;box-shadow:inset 0 3px 0 rgba(255,255,255,.2),inset 0 -3px 0 rgba(0,0,0,.25)}
+.ribbon .belly{clip-path:none;border-radius:12px}
+/* 가죽 바느질 */
+.leather .pn{background:radial-gradient(ellipse at 30% 20%,#9a6236,#6a3c1c);box-shadow:inset 0 0 0 5px #6a3c1c,inset 0 0 0 6px #e8c48a,0 6px 12px rgba(0,0,0,.45);outline:2px dashed rgba(240,210,160,.7);outline-offset:-10px}
+/* 청동 */
+.brass .pn{background:#1f1a14;box-shadow:inset 0 0 0 2px #2a2016,inset 0 0 0 5px #c8963e,inset 0 0 0 7px #6a4a1a,0 6px 14px rgba(0,0,0,.5)}
+/* 흙 도자기 */
+.clay .pn{box-shadow:inset 0 4px 0 rgba(255,220,190,.35),inset 0 -6px 0 rgba(0,0,0,.2),0 6px 0 #6e3420,0 10px 16px rgba(0,0,0,.4)}
+.clay .plate{box-shadow:inset 0 4px 6px rgba(0,0,0,.35)}
+/* 보석 테 */
+.jewel .pn{background:#17121f;border:3px solid #6a4ab0;box-shadow:0 0 0 3px #d7b85a,0 0 18px rgba(130,90,220,.5)}
+/* 지도 */
+.map .pn{background:#ecdcb2;background-image:radial-gradient(rgba(120,80,30,.18) 1px,transparent 1.5px);background-size:12px 12px;border:2px solid #7a5a32;box-shadow:0 6px 12px rgba(0,0,0,.4);outline:1px dashed #7a5a32;outline-offset:-7px}
+/* 쿼터뷰 블록(디오라마 타일처럼 옆면이 보인다) */
+.iso .pn{border-radius:6px;background:linear-gradient(#7fb04a,#5e8c34);box-shadow:0 4px 0 #4a6e28,0 8px 0 #8a5a32,0 14px 0 #6a4224,0 18px 14px rgba(0,0,0,.45);color:#fffbe8;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.iso .plate{background:#d9b978;box-shadow:0 4px 0 #a88448}
+/* 외곽선만 */
+.line .pn{background:transparent;border:2px solid rgba(255,255,255,.85);text-shadow:0 1px 3px #000}
+.line .plate{background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.8)}
+/* 사탕 */
+.candy .pn{background:linear-gradient(#ffd6e8,#ffb3cf);box-shadow:inset 0 3px 0 #fff,0 5px 0 #d47aa0,0 10px 16px rgba(0,0,0,.35)}
+/* 어두운 아늑 */
+.dusk .pn{background:rgba(20,30,34,.92);border:1px solid rgba(255,200,120,.35);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+/* 등불 빛 */
+.lantern .pn{background:radial-gradient(ellipse at 50% 120%,rgba(255,170,70,.35),transparent 60%),#1c1712;border:1px solid #6a4a22;box-shadow:0 0 16px rgba(255,160,60,.35),inset 0 0 12px rgba(255,160,60,.2)}
+/* 종이 오림 */
+.papercut .pn{box-shadow:4px 4px 0 #c9b48a,8px 8px 0 #9c8a64,10px 12px 14px rgba(0,0,0,.4)}
+/* 나무 팻말 */
+.sign .pn{background:linear-gradient(#b07a42,#8a5a2c);border-radius:4px;box-shadow:inset 0 2px 0 rgba(255,230,190,.45),0 4px 0 #5a3618,0 8px 14px rgba(0,0,0,.45)}
+.sign .pn::before,.sign .pn::after{content:"";position:absolute;top:8px;width:7px;height:7px;border-radius:50%;background:#3a2412;box-shadow:inset 1px 1px 0 rgba(255,255,255,.3)}
+.sign .pn::before{left:7px}.sign .pn::after{right:7px}
+.sign .belly.pn::before,.sign .belly.pn::after{top:auto;bottom:8px}
+/* 천 자수 */
+.stitch .pn{background:#efe3c8;background-image:linear-gradient(90deg,rgba(0,0,0,.04) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.04) 1px,transparent 1px);background-size:6px 6px;outline:3px dashed #b0442e;outline-offset:-8px;box-shadow:0 6px 12px rgba(0,0,0,.4)}
+/* 글자만(픽셀 외곽선 글씨) */
+.bare .pn{background:transparent;padding:4px 6px;text-shadow:2px 0 0 #10161a,-2px 0 0 #10161a,0 2px 0 #10161a,0 -2px 0 #10161a,2px 2px 0 #10161a,-2px 2px 0 #10161a,2px -2px 0 #10161a,-2px -2px 0 #10161a}
+.bare .plate{background:rgba(16,22,26,.55);box-shadow:0 0 0 3px #10161a}
+/* 반투명 그라데이션 띠 + 금선 */
+.hd .pn{background:linear-gradient(90deg,rgba(10,12,24,.0),rgba(10,12,24,.82) 12%,rgba(10,12,24,.82) 88%,rgba(10,12,24,0));border-radius:0;border-top:1px solid rgba(230,200,130,.7);border-bottom:1px solid rgba(230,200,130,.7);padding-left:40px;padding-right:40px}
+.hd .plate{border-radius:0;box-shadow:0 0 0 1px rgba(230,200,130,.8)}
+/* 작은 칩 */
+.chip .pn{border-radius:999px;padding:6px 16px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.chip .belly.pn,.chip .hp.pn{border-radius:26px}
+.chip .rail{background:none!important;box-shadow:none!important;padding:0}
+.chip .rail .r{background:var(--pbg);border-radius:999px;padding:6px 14px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+/* 잎·덩굴 장식 */
+.vine .pn{border:4px solid #7a4e26;box-shadow:0 6px 12px rgba(0,0,0,.4)}
+.vine .pn::before{content:"";position:absolute;left:-12px;top:-14px;width:44px;height:30px;background:radial-gradient(ellipse at 30% 60%,#6fae3e 40%,transparent 42%),radial-gradient(ellipse at 70% 40%,#8cc850 38%,transparent 40%);rotate:-20deg}
+.vine .pn::after{content:"";position:absolute;right:-10px;bottom:-12px;width:40px;height:26px;background:radial-gradient(ellipse at 40% 50%,#5e9a34 40%,transparent 42%),radial-gradient(ellipse at 75% 55%,#8cc850 36%,transparent 38%);rotate:15deg}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3.5 12.6A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 8.5 6.6Z"/></symbol>
+  <symbol id="roast" viewBox="0 0 24 24"><path d="M3 21 9 15" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="11" cy="13" r="3.3"/><circle cx="14.5" cy="9.5" r="3.3"/><circle cx="18" cy="6" r="3"/></symbol>
+  <symbol id="berry" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><circle cx="16" cy="14" r="4"/><circle cx="12" cy="18.5" r="4"/><path d="M12 10c0-4 2-6 5-7-1 3-2 5-5 7Z"/></symbol>
+  <symbol id="plate" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="10" ry="5" fill="none" stroke="currentColor" stroke-width="2.2"/><ellipse cx="12" cy="13.4" rx="5.5" ry="2.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="clue" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m14.5 14.5 6 6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="mate" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 4-8 8-8s8 3 8 8Z"/></symbol>
+  <symbol id="fire" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></g></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6Z"/></symbol>
+</svg>
+
+<div class="bg"></div>
+<div class="hud" id="hud"></div>
+
+<script>
+// [이름, 재질, 배치, 글꼴, 체력 표시, 배 칸 모양, 색 묶음]
+const F = {px:'"Galmuri9","Noto Sans KR"', round:'"Paperlogy","Noto Sans KR"', serif:'"Noto Serif KR"', sans:'"Noto Sans KR"'};
+const P = {
+  wood:   {pbg:'#6b4a2e',pbd:'#2a1a0e',hi:'#9a7048',lo:'#4a3018',ink:'#fbe9c8',sub:'#e0c49a',acc:'#ffcf4a',accInk:'#2a1a0e',hp:'#e8434a',track:'#3a2414',slot:'#4a3018',icon:'#ffd9a0',dim:'#8a6a4a',dg:'#8fd16b'},
+  parch:  {pbg:'#ecd8a8',pbd:'#4a2e14',hi:'#fff2cc',lo:'#c9a86a',ink:'#3d2814',sub:'#7a5a32',acc:'#b0442e',accInk:'#fff4dc',hp:'#c23a2a',track:'#d4bc86',slot:'#dcc48c',icon:'#6a3a1a',dim:'#b49a68',dg:'#5e9a34'},
+  stone:  {pbg:'#5d6670',pbd:'#22282e',hi:'#8a949e',lo:'#3e454c',ink:'#f2f2ea',sub:'#c8ccd0',acc:'#8fd0ff',accInk:'#12202a',hp:'#ff6a5a',track:'#2e343a',slot:'#3e454c',icon:'#e8ecf0',dim:'#6e7680',dg:'#8fd16b'},
+  leaf:   {pbg:'#3f6b3a',pbd:'#1a2e18',hi:'#6a9a52',lo:'#2a4a26',ink:'#f2f8d8',sub:'#c8e0a8',acc:'#ffe066',accInk:'#1a2e18',hp:'#ff7a6a',track:'#24401f',slot:'#2a4a26',icon:'#fff0b0',dim:'#5a8048',dg:'#ffe066'},
+  navy:   {pbg:'#24308a',ink:'#ffffff',sub:'#c8d0ff',acc:'#ffe066',accInk:'#141c5a',hp:'#ff6a7a',track:'#0e1440',slot:'#101a52',icon:'#fff3c0',dim:'#4a58a8',dg:'#7ae0a0'},
+  cream:  {pbg:'#fff5e1',lo:'#e2c89a',ink:'#5a3a1e',sub:'#9a7a52',acc:'#e8873a',accInk:'#fff',hp:'#ff6b6b',track:'#f0dcb8',slot:'#f6e6c4',icon:'#c06a1a',dim:'#d8bc90',dg:'#7cc46a'},
+  plank:  {pbg:'#94603a',ink:'#fff4dc',sub:'#ffe0b0',acc:'#ffd25a',accInk:'#4a2c14',hp:'#ff6b5a',track:'#5a3618',slot:'#6a4224',icon:'#ffe0a8',dim:'#a8805a',dg:'#9ad26a'},
+  book:   {pbg:'#fff6e0',ink:'#2a1c14',sub:'#6a5038',acc:'#ffcf3a',accInk:'#2a1c14',hp:'#f05a4a',track:'#ead8b4',slot:'#ffe9b8',icon:'#2a1c14',dim:'#b8a07a',dg:'#5eb84a'},
+  sticker:{pbg:'#3aa0d8',ink:'#ffffff',sub:'#e0f4ff',acc:'#ffd23a',accInk:'#1a3a5a',hp:'#ff5a6a',track:'#1e6a98',slot:'#2a84ba',icon:'#fff',dim:'#7ab8e0',dg:'#ffd23a'},
+  glass:  {pbg:'rgba(255,255,255,.12)',ink:'#ffffff',sub:'rgba(255,255,255,.75)',acc:'#ffffff',accInk:'#1a2a30',hp:'#ff7a7a',track:'rgba(255,255,255,.2)',slot:'rgba(255,255,255,.14)',icon:'#fff',dim:'rgba(255,255,255,.4)',dg:'#9af0a0'},
+  chalk:  {pbg:'#2f4a3a',ink:'#f4f4ec',sub:'#cfe0d0',acc:'#ffe08a',accInk:'#2f4a3a',hp:'#ff9a8a',track:'rgba(255,255,255,.18)',slot:'transparent',icon:'#fff',dim:'rgba(255,255,255,.4)',dg:'#ffe08a'},
+  red:    {pbg:'#b8402e',ink:'#fff4e0',sub:'#ffd8c0',acc:'#ffd25a',accInk:'#5a1a10',hp:'#fff4e0',track:'#7a2418',slot:'#8a2c1e',icon:'#ffe0b0',dim:'#d8806a',dg:'#ffd25a'},
+  leather:{pbg:'#7a4824',ink:'#fbe6c4',sub:'#e8c48a',acc:'#e8c48a',accInk:'#3a1e0c',hp:'#ff7a5a',track:'#4a2a12',slot:'#5a3418',icon:'#ffe0b0',dim:'#a07a54',dg:'#a8d86a'},
+  brass:  {pbg:'#1f1a14',ink:'#f4e4c0',sub:'#c8a870',acc:'#c8963e',accInk:'#1f1a14',hp:'#e8574a',track:'#3a2e1e',slot:'#2e2618',icon:'#f0c878',dim:'#6a5a3e',dg:'#c8963e'},
+  clay:   {pbg:'#c8643e',ink:'#fff0e0',sub:'#ffd8c0',acc:'#fff0e0',accInk:'#8a3a20',hp:'#fff0e0',track:'#8a3a20',slot:'#a84a2a',icon:'#ffe8d0',dim:'#d88a6a',dg:'#ffe08a'},
+  jewel:  {pbg:'#17121f',ink:'#f4ecff',sub:'#c8b8e8',acc:'#d7b85a',accInk:'#17121f',hp:'#ff5a8a',track:'#2e2440',slot:'#241c34',icon:'#e8d0ff',dim:'#5a4a7a',dg:'#5ae0c0'},
+  map:    {pbg:'#ecdcb2',ink:'#3a2a18',sub:'#7a5a32',acc:'#b0442e',accInk:'#fff4dc',hp:'#b0442e',track:'#d6c290',slot:'#e2cfa0',icon:'#5a3a1a',dim:'#b8a072',dg:'#4a7a3a'},
+  iso:    {pbg:'#6e9e40',ink:'#fffbe8',sub:'#e8f4c8',acc:'#ffe066',accInk:'#3a5a1a',hp:'#ff6a5a',track:'#3e6a24',slot:'#d9b978',icon:'#6a3a1a',dim:'#a88a58',dg:'#ff9a3a'},
+  line:   {pbg:'transparent',ink:'#ffffff',sub:'rgba(255,255,255,.8)',acc:'#ffffff',accInk:'#10161a',hp:'#ffffff',track:'rgba(255,255,255,.25)',slot:'transparent',icon:'#fff',dim:'rgba(255,255,255,.4)',dg:'#ffffff'},
+  candy:  {pbg:'#ffc4dc',lo:'#d47aa0',ink:'#7a2a50',sub:'#a8507a',acc:'#7ad0e8',accInk:'#1a4a5a',hp:'#ff5a8a',track:'#ffe0ee',slot:'#fff0f6',icon:'#e8508a',dim:'#e8a8c4',dg:'#7ad0e8'},
+  dusk:   {pbg:'rgba(20,30,34,.92)',ink:'#f4ead8',sub:'#b8ab94',acc:'#ffb45a',accInk:'#1a1208',hp:'#ff7a5a',track:'#2e3e44',slot:'#24343a',icon:'#ffd9a0',dim:'#4e6066',dg:'#ffb45a'},
+  lantern:{pbg:'#1c1712',ink:'#ffe8c0',sub:'#d0a870',acc:'#ffa040',accInk:'#1c1712',hp:'#ff7a4a',track:'#3a2a1a',slot:'#2a2016',icon:'#ffc070',dim:'#5a4630',dg:'#ffa040'},
+  paper:  {pbg:'#f4ead2',ink:'#4a3a2a',sub:'#8a7458',acc:'#5a8a6a',accInk:'#fff',hp:'#d8604a',track:'#e0d2b0',slot:'#e8dcc0',icon:'#5a8a6a',dim:'#c0ae8a',dg:'#d8904a'},
+  sign:   {pbg:'#9a6a38',ink:'#fff2d8',sub:'#ffe0b0',acc:'#3a2412',accInk:'#ffe0b0',hp:'#ff6a4a',track:'#5a3618',slot:'#7a4e26',icon:'#ffe0a8',dim:'#b08458',dg:'#9ad26a'},
+  stitch: {pbg:'#efe3c8',ink:'#4a2a1a',sub:'#8a6040',acc:'#b0442e',accInk:'#fff',hp:'#b0442e',track:'#ddcca8',slot:'#e4d4b2',icon:'#b0442e',dim:'#c0a880',dg:'#4a8a4a'},
+  bare:   {pbg:'transparent',ink:'#ffffff',sub:'#dfe8e0',acc:'#ffe066',accInk:'#10161a',hp:'#ff5a5a',track:'#2a3438',slot:'transparent',icon:'#ffe0a0',dim:'#7a8a8a',dg:'#8fe07a'},
+  hd:     {pbg:'rgba(10,12,24,.82)',ink:'#f4ecd8',sub:'#c8b890',acc:'#e6c882',accInk:'#10121e',hp:'#e86a5a',track:'rgba(255,255,255,.15)',slot:'rgba(10,12,24,.82)',icon:'#f4dca0',dim:'#5a5a6a',dg:'#e6c882'},
+  chipW:  {pbg:'#ffffff',ink:'#2a3438',sub:'#6a7a80',acc:'#2a3438',accInk:'#fff',hp:'#ff5a5a',track:'#e4eaec',slot:'#f0f4f4',icon:'#e8873a',dim:'#c0cacc',dg:'#5ab84a'},
+  vine:   {pbg:'#f2e2bc',ink:'#3a2a14',sub:'#7a6040',acc:'#5e9a34',accInk:'#fff',hp:'#e0503a',track:'#ddc898',slot:'#e6d4a8',icon:'#7a4e26',dim:'#b8a070',dg:'#5e9a34'},
+  bubble: {pbg:'#ffffff',ink:'#2a2a2a',sub:'#707070',acc:'#ffb43a',accInk:'#2a2a2a',hp:'#ff5a5a',track:'#eaeaea',slot:'#f4f4f4',icon:'#e8873a',dim:'#c8c8c8',dg:'#5ab84a'},
+};
+const S = [
+ ['픽셀 나무 창','px','A','px','hearts','sq','wood'],
+ ['픽셀 양피지','px','C','px','pips','sq','parch'],
+ ['픽셀 돌 창','px','B','px','bar','sq','stone'],
+ ['픽셀 잎 창','px','E','px','hearts','circle','leaf'],
+ ['고전 RPG 파란 창','navy','A','px','bar','sq','navy'],
+ ['부드러운 크림','soft','A','round','hearts','circle','cream'],
+ ['나무 판자','plank','B','round','bar','circle','plank'],
+ ['동화책 굵은 선','ink','A','round','hearts','card','book'],
+ ['스티커 배지','sticker','E','round','pips','circle','sticker'],
+ ['반투명 유리','glass','D','sans','bar','circle','glass'],
+ ['칠판 분필','chalk','C','round','pips','circle','chalk'],
+ ['천 깃발','ribbon','D','serif','bar','sq','red'],
+ ['가죽 바느질','leather','A','serif','hearts','circle','leather'],
+ ['청동 테','brass','B','serif','bar','hex','brass'],
+ ['흙 도자기','clay','E','round','ring','circle','clay'],
+ ['보석 테','jewel','A','serif','ring','hex','jewel'],
+ ['낡은 지도','map','C','serif','pips','card','map'],
+ ['쿼터뷰 블록','iso','A','round','hearts','sq','iso'],
+ ['외곽선만','line','E','sans','bar','circle','line'],
+ ['사탕 젤리','candy','A','round','hearts','circle','candy'],
+ ['어두운 아늑','dusk','B','sans','ring','circle','dusk'],
+ ['등불 빛','lantern','E','serif','bar','circle','lantern'],
+ ['종이 오림','papercut','C','round','pips','card','paper'],
+ ['나무 팻말','sign','A','round','hearts','sq','sign'],
+ ['천 자수','stitch','D','round','hearts','sq','stitch'],
+ ['글자만 외곽선','bare','A','px','hearts','circle','bare'],
+ ['어두운 띠와 금선','hd','B','px','bar','sq','hd'],
+ ['작은 흰 칩','chip','E','sans','ring','circle','chipW'],
+ ['세계 말풍선','soft','F','round','hearts','circle','bubble'],
+ ['잎 덩굴 나무 틀','vine','A','round','hearts','card','vine'],
+];
+const st = Math.min(30, Math.max(1, +(new URLSearchParams(location.search).get('st') || 1)));
+const [name, sk, ly, font, hpT, plT, pal] = S[st-1];
+const root = document.documentElement, body = document.body;
+body.classList.add(sk, 'ly' + ly);
+root.style.setProperty('--font', F[font]);
+for (const [k,v] of Object.entries(P[pal])) root.style.setProperty('--' + k, v);
+root.style.setProperty('--hpc', P[pal].hp); root.style.setProperty('--trackc', P[pal].track);
+root.style.setProperty('--rad', font === 'px' ? '0px' : (sk === 'candy' || sk === 'clay' || sk === 'soft' ? '18px' : '10px'));
+
+const ico = id => `<svg class="i ic"><use href="#${id}"/></svg>`;
+const hearts = Array.from({length:10},(_,k)=>`<svg class="i ${k<7?'':'o'}"><use href="#heart"/></svg>`).join('');
+const pips = `<div class="pips">${Array.from({length:10},(_,k)=>`<i class="${k<7?'':'o'}"></i>`).join('')}</div>`;
+const hpBody = {hearts:`<div class="hearts">${hearts}</div>`, pips, bar:`<div class="bar"><i></i></div>`,
+  ring:`<div class="ringwrap"><div class="ring"></div><b>7 / 10</b></div>`}[hpT];
+const plates = [{id:'roast',nm:'사슴 구이',p:62},{id:'berry',nm:'열매 요리',p:30},{id:'plate',nm:'빈 접시',p:0,c:'empty'},{id:'lock',nm:'',p:0,c:'lock'}];
+const plateHTML = plates.map(x => {
+  const inner = plT === 'card'
+    ? `${ico(x.id)}${x.nm?`<span class="nm">${x.nm}</span>`:''}`
+    : `${ico(x.id)}${x.nm?`<span class="nm">${x.nm}</span>`:''}`;
+  return `<div class="plate ${x.c||''}" style="--p:${x.p}%">${x.c?'':'<span class="g"></span>'}${inner}${x.p?`<span class="pc">${x.p}%</span>`:''}</div>`;
+}).join('');
+
+const hud = document.getElementById('hud');
+hud.innerHTML = `
+  <div class="clock pn">${'<svg class="i sun"><use href="#sun"/></svg>'}<span>3일째 · 낮<small>해 질 때까지 02:40</small></span></div>
+  <div class="hp pn"><div class="lab"><span>체력</span><span>${hpT==='ring'?'':'7 / 10'}</span></div>${hpBody}</div>
+  <div class="belly pn ${plT}">${plateHTML}</div>
+  <div class="rail pn"><div class="r">${ico('clue')}단서 1 / 4</div><div class="r">${ico('mate')}동료 2</div><div class="r">${ico('fire')}캠프 120m</div></div>
+  <div class="prompt pn"><span class="k">E</span>문을 두드린다</div>
+  <div class="alert pn">${ico('star')}새 단서를 찾았다<small>빛나는 돌문 · 푸른 결정</small></div>`;
+if (ly === 'C') hud.querySelector('.belly').insertAdjacentHTML('afterbegin', '<div class="t">배 칸</div>');
+if (ly === 'F') { hud.querySelector('.hp .lab').innerHTML = '<span>체력 7 / 10</span>'; }
+</script>
+</body>
+</html>
