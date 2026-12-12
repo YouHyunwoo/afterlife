@@ -295,3 +295,78 @@ export function treeFall(pan = 0) {
 export function ignite(pan = 0) {
   if (ok('ignite', 0.3)) noise({ type: 'bandpass', f: 600, f2: 2400, q: 0.8, dur: 0.5, vol: 0.12, attack: 0.04, pan });
 }
+
+// ── P31 굶주린 전사의 요리(덧붙임) ──
+// 고기가 지글거리는 소리: 굽는 동안 짧게 여러 번
+export function sizzle(pan = 0) {
+  if (!ok('sizzle', 0.09)) return;
+  noise({ type: 'highpass', f: 2600 + Math.random() * 1800, q: 0.6, dur: 0.12 + Math.random() * 0.1, vol: 0.05 + Math.random() * 0.04, pan });
+  if (Math.random() < 0.3) tone({ f: 1800 + Math.random() * 1200, type: 'sine', dur: 0.03, vol: 0.03, pan });
+}
+// 다 구웠다: 불똥 튀는 소리 + 따뜻한 두 음
+export function cooked() {
+  if (!ok('cooked', 0.3)) return;
+  noise({ type: 'bandpass', f: 3200, q: 1.5, dur: 0.08, vol: 0.08 });
+  tone({ f: 523.25, type: 'triangle', at: 0.05, dur: 0.25, vol: 0.08, wet: 0.3 });
+  tone({ f: 659.25, type: 'triangle', at: 0.14, dur: 0.35, vol: 0.08, wet: 0.3 });
+}
+// 먹기: 씹는 소리 세 번
+export function chomp() {
+  if (!ok('chomp', 0.2)) return;
+  for (let i = 0; i < 3; i++) noise({ type: 'lowpass', f: 700 - i * 80, q: 1, at: i * 0.11, dur: 0.07, vol: 0.16 });
+  tone({ f: 180, f2: 120, type: 'sine', at: 0.32, dur: 0.12, vol: 0.08 });
+}
+// 날것의 탈: 꾸르륵
+export function sick() {
+  if (!ok('sick', 0.5)) return;
+  tone({ f: 140, f2: 90, type: 'sawtooth', dur: 0.4, vol: 0.05, lp: 500 });
+  tone({ f: 110, f2: 160, type: 'sawtooth', at: 0.35, dur: 0.3, vol: 0.04, lp: 500 });
+}
+// 레시피 발견 · 단서: 반짝이는 네 음
+export function discover() {
+  if (!ok('discover', 0.5)) return;
+  chord(659.25, [0, 4, 7, 12], 0, 0.9, 0.08, 'triangle', 0.08);
+}
+export function clue() {
+  if (!ok('clue', 0.5)) return;
+  chord(392, [0, 7, 10, 14], 0, 1.4, 0.07, 'sine', 0.12);
+  noise({ type: 'bandpass', f: 5000, q: 2, dur: 0.6, vol: 0.03, wet: 0.6 });
+}
+// 잠: 낮게 가라앉는 음 / 깸: 날카로운 경고
+export function sleep() { if (ok('sleep', 1)) chord(220, [0, -5, -12], 0, 1.4, 0.05, 'sine', 0.2); }
+export function wake() {
+  if (!ok('wake', 0.6)) return;
+  tone({ f: 880, f2: 1320, type: 'square', dur: 0.12, vol: 0.05, lp: 2400 });
+  tone({ f: 880, f2: 1320, type: 'square', at: 0.16, dur: 0.12, vol: 0.05, lp: 2400 });
+}
+// 길들임: 부드러운 오르는 음
+export function tame() { if (ok('tame', 0.5)) chord(349.23, [0, 4, 9, 12], 0, 1.1, 0.07, 'triangle', 0.1); }
+// 캠프에 불을 붙임
+export function camp() {
+  if (!ok('camp', 0.5)) return;
+  noise({ type: 'bandpass', f: 600, f2: 2400, q: 0.8, dur: 0.6, vol: 0.1, attack: 0.04 });
+  chord(293.66, [0, 4, 7], 0.2, 1.2, 0.06, 'triangle', 0.09);
+}
+// 죽음: 연보라 사후 장면으로 빨려 드는 소리
+export function death() {
+  if (!ok('death', 1)) return;
+  tone({ f: 440, f2: 110, type: 'sine', dur: 1.6, vol: 0.09, wet: 0.8 });
+  noise({ type: 'lowpass', f: 1200, f2: 200, q: 0.6, dur: 1.6, vol: 0.06, wet: 0.7 });
+}
+export function upgrade() { if (ok('upgrade', 0.15)) chord(523.25, [0, 7, 12], 0, 0.5, 0.07, 'triangle', 0.05); }
+// 기술
+export function dash() { if (ok('dash', 0.2)) noise({ f: 400, f2: 2600, q: 0.9, dur: 0.3, vol: 0.12 }); }
+export function charge() { if (ok('charge', 0.2)) { noise({ type: 'lowpass', f: 400, q: 0.7, dur: 0.4, vol: 0.2 }); tone({ f: 90, f2: 60, type: 'sawtooth', dur: 0.3, vol: 0.06, lp: 400 }); } }
+export function bite() { if (ok('bite', 0.1)) { noise({ type: 'bandpass', f: 1400, f2: 500, q: 2, dur: 0.12, vol: 0.2 }); tone({ f: 150, f2: 90, type: 'square', dur: 0.1, vol: 0.06, lp: 900 }); } }
+export function shell() { if (ok('shell', 0.3)) { tone({ f: 330, type: 'triangle', dur: 0.6, vol: 0.06, wet: 0.5 }); tone({ f: 495, type: 'sine', at: 0.05, dur: 0.6, vol: 0.05, wet: 0.5 }); } }
+export function spit() { if (ok('spit', 0.08)) noise({ type: 'bandpass', f: 1800, f2: 700, q: 3, dur: 0.14, vol: 0.12 }); }
+export function roar() {
+  if (!ok('roar', 0.8)) return;
+  tone({ f: 120, f2: 70, type: 'sawtooth', dur: 1.0, vol: 0.09, attack: 0.08, lp: 700 });
+  noise({ type: 'lowpass', f: 600, q: 0.6, dur: 1.0, vol: 0.1, attack: 0.08 });
+}
+export function slam() {
+  if (!ok('slam', 0.4)) return;
+  noise({ type: 'lowpass', f: 260, f2: 60, q: 0.6, dur: 0.9, vol: 0.32, attack: 0.005 });
+  tone({ f: 70, f2: 40, type: 'sine', dur: 0.6, vol: 0.18 });
+}
